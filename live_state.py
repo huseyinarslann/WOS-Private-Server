@@ -1,0 +1,709 @@
+"""Live game-state helpers shared by mock_server, features_live and tests.
+
+Keeps the mock server's login-time pushes and runtime timers aligned with the
+persistent GameState (alliance, VIP, survivors, furniture workstations,
+soldier stacks, building queues, arena, adventure, world marches).
+"""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+MOCK_UID = 200217707
+MOCK_SERVER_ID = 1001
+MOCK_AID = 10001
+ALLIANCE_NAME = "MockLegion"
+# The client's world scene addresses kingdoms by their 1-based index in
+# WorldMapHelper._maps (GetKingdomID / GetReqMapRange args.kid), NOT by the
+# server id.  With kingdom_count=1 every world object/march must use kid=1,
+# otherwise clicks (IsPick) look in an empty per-kid data manager.
+WORLD_KID = 1
+# Player power shown in the HUD / profile / rankings (50 trillion) and the
+# default figure (avatar) id from player_image_conf (1001 = male chief; 1002 =
+# female chief; 1003..1083 = hero figures owned via hero 17 conditions).
+POWER = 50_000_000_000_000
+DEFAULT_IMAGE = 1001
+# Max chief gear (lords_equipment_config: strength_level 54 / star 3 / t_level 6)
+LORDS_EQUIP_MAX = {1: 10540, 2: 20540, 3: 30540, 4: 40540, 5: 50540, 6: 60540}
+# Default enemy alliance occupying the Sunfire Castle during war (so the
+# player's alliance can attack and capture it).
+ENEMY_OCCUPANT = {
+    "aid": 10002, "abbr": "RGN", "name": "RagnarLegion",
+    "uid": 200217708, "nick": "Ragnar", "flag": 3, "flag_bg": 4,
+}
+
+# Building levels seeded for a playable mid-game village (furnace 22 so that
+# config-driven upgrades/costs/prerequisites from data/build_levels.json are
+# reachable with the starter resources).  Levels follow the real game rule
+# "other buildings <= furnace level".
+DEFAULT_LEVELS = {
+    301: 22,
+    302: 21, 303: 21, 304: 21, 305: 21,
+    306: 10, 307: 10,
+    308: 10, 309: 10, 310: 10, 311: 10, 312: 10, 313: 10, 314: 10, 315: 10,
+    316: 1, 318: 1, 319: 1, 320: 1,
+    321: 20, 322: 20, 323: 20, 324: 20, 325: 21,
+    326: 1, 327: 20, 329: 20, 330: 1, 331: 20, 332: 10,
+    335: 1, 341: 1, 342: 1,
+}
+# Decorative buildings that the client requires extra quest/bubble data for.
+# With these in building_info (or city entity list) the client's city->world
+# transition hangs on the cloud loading screen after req_world_kingdom_info
+# (see make_shelter_info comment in mock_server.py). Never seed them.
+EXCLUDED_BUILDINGS = (317, 328, 333, 334, 336, 337, 338, 339, 340)
+BUILDINGS_REV = 2
+
+# Furniture config ids used by the city (fid -> (type, is_station)).
+FURNITURE_INFO = {
+    101: (1, False), 102: (1, False), 103: (2, False), 104: (3, False),
+    105: (4, False), 106: (5, False), 107: (6, False), 108: (7, False), 109: (8, False),
+    201: (9, True), 202: (9, True), 203: (9, True), 204: (10, False),
+    205: (11, False), 206: (11, False), 208: (12, False), 209: (13, False),
+    210: (14, False), 211: (15, False), 212: (16, False), 213: (17, False),
+    214: (54, True), 215: (55, True), 216: (56, True),
+    301: (18, True), 302: (18, True), 303: (18, True), 304: (18, True),
+    305: (18, True), 306: (18, True), 307: (19, False), 308: (20, False),
+    309: (21, False), 310: (22, False), 311: (23, False),
+    312: (57, True), 313: (58, True), 314: (59, True),
+    401: (24, True), 402: (24, True), 403: (24, True), 404: (24, True),
+    405: (24, True), 406: (24, True), 407: (25, False), 408: (26, False),
+    409: (27, False), 410: (28, False), 411: (29, False), 412: (51, True),
+    501: (30, True), 502: (30, True), 503: (30, True), 504: (30, True),
+    505: (30, True), 506: (30, True), 507: (31, False), 508: (32, False),
+    509: (33, False), 510: (34, False), 511: (35, False), 512: (52, True),
+    601: (0, True), 602: (0, True), 603: (0, True), 604: (0, True),
+    605: (0, True), 607: (37, False), 608: (38, False), 609: (39, False),
+    610: (40, False), 611: (41, False), 612: (53, True),
+    701: (42, True), 702: (43, False), 703: (43, False), 704: (43, False),
+    705: (43, False), 706: (43, False), 707: (43, False), 708: (44, False),
+    709: (45, False), 710: (46, False), 711: (47, False), 712: (48, False),
+}
+
+# building bid -> level -> [(conf_fid, furniture_lv)] (from game_config_default_buildXXX)
+FURNITURE_TEMPLATES = {
+    302: {30: [(401, 40), (402, 40), (403, 40), (404, 40), (405, 40), (406, 40),
+               (407, 20), (408, 20), (409, 20), (410, 20), (411, 20)],
+          10: [(401, 20), (402, 20), (403, 20), (404, 20), (405, 20), (406, 20),
+               (407, 20), (408, 20), (409, 20), (410, 20), (411, 20)],
+          1: [(401, 2)]},
+    303: {30: [(501, 40), (502, 40), (503, 40), (504, 40), (505, 40), (506, 40),
+               (507, 20), (508, 20), (509, 20), (510, 20), (512, 20)],
+          10: [(501, 20), (502, 20), (503, 20), (504, 20), (505, 20), (506, 20),
+               (507, 20), (508, 20), (509, 20), (510, 20), (512, 20)],
+          1: [(501, 2)]},
+    304: {30: [(601, 40), (602, 40), (603, 40), (604, 40), (605, 40), (606, 40),
+               (607, 20), (608, 20), (609, 20), (610, 20), (611, 20)],
+          10: [(601, 20), (602, 20), (603, 20), (604, 20), (605, 20), (606, 20),
+               (607, 20), (608, 20), (609, 20), (610, 20), (611, 20)],
+          1: [(601, 2)]},
+    305: {30: [(301, 40), (302, 40), (303, 40), (304, 40), (305, 40), (306, 40),
+               (307, 20), (308, 20), (309, 20), (310, 20), (311, 20)],
+          10: [(301, 20), (302, 20), (303, 20), (304, 20), (305, 20), (306, 20),
+               (307, 20), (308, 20), (309, 20), (310, 20), (311, 20)],
+          1: [(301, 2)]},
+    306: {10: [(201, 20), (202, 20), (203, 20), (205, 20), (206, 20),
+               (208, 20), (209, 20), (210, 20), (211, 20), (212, 20), (213, 20)],
+          1: [(201, 2), (205, 2), (208, 2)]},
+    307: {10: [(701, 20), (702, 20), (703, 20), (704, 20), (705, 20), (706, 20),
+               (707, 20), (708, 20), (709, 20), (710, 20), (711, 20), (712, 20)],
+          1: [(701, 2), (702, 2), (703, 2)]},
+}
+for _bid in range(308, 316):
+    FURNITURE_TEMPLATES[_bid] = {
+        10: [(101, 20), (102, 20), (103, 20), (104, 20), (105, 20), (108, 20),
+             (109, 20), (106, 20), (107, 20)],
+        1: [(101, 2), (103, 2)],
+    }
+
+KITCHEN_FOODS = [101] * 20
+DEFAULT_SOLDIERS = {11000: 500, 21000: 500, 31000: 500}
+
+
+def _now() -> int:
+    return int(time.time())
+
+
+def template_for(bid: int, lv: int) -> list[tuple[int, int]]:
+    table = FURNITURE_TEMPLATES.get(int(bid))
+    if not table:
+        return []
+    keys = sorted(k for k in table if k <= max(1, int(lv)))
+    if not keys:
+        return list(table[min(table)])
+    return list(table[keys[-1]])
+
+
+def default_alliance(now: int | None = None) -> dict:
+    now = now or _now()
+    return {
+        "aid": MOCK_AID, "name": ALLIANCE_NAME, "abbr": "MCKL",
+        "flag": [1], "flag_bg": [2], "lv": 5, "exp": 1000, "public": True,
+        "notice": "Welcome to %s!" % ALLIANCE_NAME,
+        "manifesto": "Whiteout Survival mock alliance", "language": 1,
+        "leader": MOCK_UID, "leader_name": "Dave", "join_time": now,
+        "members": [{
+            "uid": MOCK_UID, "name": "Dave", "rank": 5, "power": POWER,
+            "kill_num": 0, "online": True, "join_time": now, "lv": 30,
+            "image": DEFAULT_IMAGE, "last_online": now, "week_donate": 0, "total_donate": 0,
+            "aid": MOCK_AID,
+        }],
+        "helps": [], "science": {}, "buildings": [], "chests": [],
+        "trap": {"donate": 0, "score": 0}, "applys": [], "invites": [],
+    }
+
+
+def default_queues() -> dict:
+    return {
+        "next_qid": 2,
+        "map": {
+            "1": {
+                "qid": 1,
+                "base": {"qtype": 1, "purchased_endtime": -1, "first_activion": False},
+                "status": 1, "end_time": 0, "total_time": 0, "help_id": 0,
+                "bid": 0, "target_lv": 0, "base_lv": 0,
+            },
+        },
+    }
+
+
+_VALID_SURVIVOR_IMG_IDS = list(range(1, 16)) + [17]
+
+
+def _seed_survivors(now: int) -> list[dict]:
+    # 16 survivors = 2 per dorm (conf 101/102 bed furniture)
+    out = []
+    sid = 1
+    for bid in range(308, 316):
+        for conf in (101, 102):
+            if sid > 16:
+                break
+            bed_fid = bid * 1_000_000 + conf
+            img_id = _VALID_SURVIVOR_IMG_IDS[sid - 1]
+            out.append({
+                "sid": sid, "status": 0, "fid_source": bed_fid, "fid_work": 0,
+                "fid_ibed": 0, "cure_end_time": 0, "img_id": img_id, "name_id": sid,
+                "total_cure_time": 0, "is_sick": False,
+                "birth": now - (22 + (sid % 15)) * 365 * 86400,
+                "occupation": 0,
+            })
+            sid += 1
+    return out
+
+
+def _furniture_entry(bid: int, conf: int, lv: int, sid_list: list[int] | None = None) -> dict:
+    ftype, _station = FURNITURE_INFO.get(conf, (0, False))
+    return {
+        "fid": bid * 1_000_000 + conf,
+        "base": {"conf_fid": conf, "type": ftype, "lv": lv},
+        "work_endtime": 0, "remaining_mti": 0,
+        "sid_list": list(sid_list or []), "output_after_buff": 0,
+    }
+
+
+def sync_furniture(data: dict) -> None:
+    """Rebuild building furniture lists + sid assignments from survivors."""
+    survivors = data.get("survivors") or []
+    by_bed: dict[int, list[int]] = {}
+    by_work: dict[int, list[int]] = {}
+    for s in survivors:
+        if int(s.get("fid_source") or 0):
+            by_bed.setdefault(int(s["fid_source"]), []).append(int(s["sid"]))
+        if int(s.get("fid_work") or 0):
+            by_work.setdefault(int(s["fid_work"]), []).append(int(s["sid"]))
+    for bid_s, b in data.get("buildings", {}).items():
+        bid = int(bid_s)
+        lv = int(b.get("lv", 0))
+        furn = []
+        for conf, flv in template_for(bid, lv):
+            fid = bid * 1_000_000 + conf
+            sids = by_bed.get(fid, []) if conf in (101, 102) and 308 <= bid <= 315 else []
+            if FURNITURE_INFO.get(conf, (0, False))[1]:
+                sids = (sids or []) + by_work.get(fid, [])
+            furn.append(_furniture_entry(bid, conf, flv, sids))
+        b["furniture"] = furn
+
+
+def ensure_seed(state) -> None:
+    """Idempotently initialise live-only state sections (state lock held by caller or safe)."""
+    with state.lock:
+        d = state.data
+        now = _now()
+        if not state.alliance():
+            d["alliance"] = default_alliance(now)
+        # buildings defaults (fresh state)
+        blds = d.setdefault("buildings", {})
+        for bid, lv in DEFAULT_LEVELS.items():
+            if str(bid) not in blds:
+                blds[str(bid)] = {"lv": lv, "status": 0, "qid": 0, "furniture": []}
+        for bid in EXCLUDED_BUILDINGS:
+            blds.pop(str(bid), None)
+        if int(d.get("buildings_rev") or 0) < BUILDINGS_REV:
+            # one-time migration: re-seed a playable mid-game city and top up
+            # starter resources so config-driven upgrade costs are reachable
+            for bid, lv in DEFAULT_LEVELS.items():
+                blds[str(bid)] = {"lv": lv, "status": 0, "qid": 0, "furniture": []}
+            res = d.setdefault("resources", {})
+            for rid in ("102", "103", "104", "105"):
+                res[rid] = max(int(res.get(rid, 0)), 120_000_000)
+            d["queues"] = default_queues()
+            d["buildings_rev"] = BUILDINGS_REV
+        cur_surv = d.get("survivors") or []
+        if not cur_surv or any(int(s.get("img_id", 0)) not in _VALID_SURVIVOR_IMG_IDS
+                               for s in cur_surv if isinstance(s, dict)):
+            d["survivors"] = _seed_survivors(now)
+        elif not d.get("survivors") or len(cur_surv) > 32:
+            d["survivors"] = cur_surv[:32]
+        # soldiers: seed only when empty
+        sold = d.setdefault("soldiers", {})
+        sold.setdefault("idle", {})
+        sold.setdefault("wounded", {})
+        sold.setdefault("training", {})
+        if not sold["idle"] and not sold["wounded"] and not sold["training"]:
+            sold["idle"] = {str(k): int(v) for k, v in DEFAULT_SOLDIERS.items()}
+        # queues
+        q = d.get("queues")
+        if not isinstance(q, dict) or "map" not in q:
+            d["queues"] = default_queues()
+        else:
+            for qid, entry in list(q["map"].items()):
+                entry.setdefault("bid", 0)
+                entry.setdefault("target_lv", 0)
+                entry.setdefault("base_lv", 0)
+                entry.setdefault("status", 1)
+                entry.setdefault("base", {"qtype": 1, "purchased_endtime": -1,
+                                          "first_activion": False})
+        # arena
+        d.setdefault("arena", {
+            "base": {
+                "hero_array": [50000, 50001, 50002], "free_times_use": 0,
+                "buy_times": 0, "left_times": 5, "last_reset_ts": now,
+                "challenge_hero": [50000, 50001, 50002], "read_report_id": 0,
+                "refresh_opponent_times": 5, "refresh_opponent_ts": now,
+                "daily_reward": False,
+            },
+            "rank": 120, "reports": [], "next_report": 681001,
+            "defence_heroes": [50000, 50001, 50002],
+            "opponent_refresh_ts": now, "daily_claimed": False,
+        })
+        # adventure PVE
+        d.setdefault("adventure", {"pass_checkpoint": 0, "hang_start_time": 0,
+                                   "checkpoints": {}})
+        # VIP sanity
+        v = d.setdefault("vip", {})
+        v.setdefault("vip_lv", 5)
+        v.setdefault("vip_exp", 1200)
+        v.setdefault("vip_active_endtime", 0)
+        v.setdefault("get_daily_exp_ts", 0)
+        v.setdefault("get_daily_gift_ts", 0)
+        v.setdefault("uncollected_daily_gift", [])
+        v.setdefault("vip_init_time", now - 30 * 86400)
+        v.setdefault("vip_upgrade_time", now - 10 * 86400)
+        v.setdefault("frozen", {"state": 0, "frozen_day": 0, "cd_start_ts": 0})
+        # world marches container
+        w = d.setdefault("world", {})
+        w.setdefault("marches", {})
+        w.setdefault("city_point", {"x": 512, "y": 512})
+        # chat counters
+        c = d.setdefault("chat", {})
+        c.setdefault("messages", [])
+        c.setdefault("next_mid", 1)
+        # hero recruitment (search) state + one-time starter keys so item-cost
+        # draws are testable; free_search_times regenerates 1/300s up to 5.
+        hs = d.setdefault("hero_search", {})
+        if "free_fresh_ts" not in hs:
+            hs["free_fresh_ts"] = now
+            hs["free_search_times"] = max(int(hs.get("free_search_times") or 0), 5)
+        hs.setdefault("total_score", 0)
+        hs.setdefault("search_time", {})
+        hs.setdefault("draw_seq", 0)
+        hs.setdefault("epic_free_ts", 0)
+        hs.setdefault("first_rewards", {})
+        if not hs.get("starter_granted"):
+            bp = d.setdefault("backpack", {})
+            bp["600001"] = int(bp.get("600001", 0)) + 10
+            bp["600002"] = int(bp.get("600002", 0)) + 3
+            hs["starter_granted"] = True
+        # produced resources accumulator
+        d.setdefault("produced_resources", {})
+        # profile avatar/figure id (player_image_conf); 1001 = default chief
+        misc = d.setdefault("misc", {})
+        if not misc.get("image"):
+            misc["image"] = DEFAULT_IMAGE
+        sync_furniture(d)
+        state.save()
+
+
+# ---------------------------------------------------------------------------
+# data builders for pushes
+# ---------------------------------------------------------------------------
+
+def player_image(data: dict) -> int:
+    """Current figure/avatar id (player_image_conf) from state (default 1001)."""
+    try:
+        return int((data.get("misc") or {}).get("image") or DEFAULT_IMAGE)
+    except (TypeError, ValueError):
+        return DEFAULT_IMAGE
+
+
+_BUILD_POWER_CFG = None
+_SOLDIER_TIER_POWER = [3, 3, 5, 8, 12, 18, 25, 35, 50, 70, 100, 178]
+
+
+def compute_power(data: dict) -> int:
+    """Player power derived from current progress: buildings (client config
+    per-level power), heroes (level + stars), soldiers by tier, chief gear."""
+    global _BUILD_POWER_CFG
+    total = 0
+    try:
+        if _BUILD_POWER_CFG is None:
+            p = Path(__file__).resolve().parent / "data" / "build_levels.json"
+            _BUILD_POWER_CFG = json.loads(p.read_text("utf-8")).get("buildings", {}) if p.exists() else {}
+        for bid, b in (data.get("buildings") or {}).items():
+            lv = str(int((b or {}).get("lv", 0) or 0))
+            lvcfg = ((_BUILD_POWER_CFG.get(str(bid)) or {}).get("levels") or {}).get(lv) or {}
+            total += int(lvcfg.get("power") or 0)
+    except Exception:  # noqa: BLE001
+        pass
+    for h in (data.get("heroes") or {}).values():
+        if isinstance(h, dict):
+            total += int(h.get("lev", 1) or 1) * 1200 + int(h.get("star", 1) or 1) * 60000
+    for sid, cnt in ((data.get("soldiers") or {}).get("idle") or {}).items():
+        try:
+            tier = (int(sid) // 100) % 100
+            tier = max(1, min(12, tier if tier else 12))
+            total += int(cnt) * _SOLDIER_TIER_POWER[tier - 1]
+        except Exception:  # noqa: BLE001
+            pass
+    eq = data.get("equipment") or {}
+    total += len(eq.get("lords") or {}) * 250000
+    total += len(eq.get("hero_gear") or {}) * 20000
+    return int(total) if total > 0 else POWER
+
+
+def base_info(data: dict, now: int | None = None) -> dict:
+    """notify_base_info / req_player_modify_image.result payload from state."""
+    now = now or _now()
+    misc = data.get("misc") or {}
+    power = int(misc.get("power") or compute_power(data))
+    furnace = 30
+    try:
+        furnace = int(((data.get("buildings") or {}).get("301") or {}).get("lv", 30) or 30)
+    except (TypeError, ValueError):
+        pass
+    return {
+        "nickName": data.get("nickname", "Dave"),
+        "lv": int(misc.get("lv") or 30),
+        "exp": 123456,
+        "uid": MOCK_UID,
+        "power": power,
+        "kid": WORLD_KID,
+        "modify_name": bool(misc.get("modify_name", False)),
+        "image": player_image(data),
+        "register_time": int(data.get("created") or (now - 86400)),
+        "fid": 1001,
+        "login_day": 7,
+        "total_offline_time": 3600,
+        "stove_lv": furnace,
+        "power_map": {1: {"k": 1, "v": power}},
+        "continuous_login_day": 3,
+        "power_update_time": now,
+        "today_online_time": 120,
+        "init_kid": WORLD_KID,
+        "init_kid_show": False,
+    }
+
+
+def power_update(data: dict, now: int | None = None) -> dict:
+    """notify_player_power_update payload (updates the HUD power label live)."""
+    now = now or _now()
+    misc = data.get("misc") or {}
+    power = int(misc.get("power") or compute_power(data))
+    return {"power": power, "power_map": {1: {"k": 1, "v": power}},
+            "power_update_time": now}
+
+
+def pet_push(data: dict) -> dict:
+    pets = data.get("pets") or {}
+    out = []
+    for k, p in sorted(pets.items(), key=lambda kv: int(kv[0])):
+        if not isinstance(p, dict):
+            continue
+        out.append({
+            "id": int(p.get("id") or k), "lv": int(p.get("lv", 1)),
+            "break_lv": int(p.get("break_lv", 0)),
+            "attr": list(p.get("attr") or []), "wash_attr": list(p.get("wash_attr") or []),
+            "is_unlock": bool(p.get("is_unlock", True)),
+            "pet_domestication_info": p.get("pet_domestication_info") or {
+                "type": 1, "last_time": 0, "count": 0, "value": 0, "total_count": 0},
+        })
+    return {"info": out}
+
+
+def pet_ex_push(data: dict) -> dict:
+    return {"info": {"play_time": 0, "play_nums": 0,
+                     "show_pet_id": int((data.get("misc") or {}).get("pet_show") or 55001),
+                     "skill_event_info": [], "use_skill_info": [],
+                     "is_get_upgrade_item": True, "wash_count": 0}}
+
+
+def lords_equipment_push(data: dict) -> dict:
+    eq = data.get("equipment") or {}
+    lords = eq.get("lords") or {}
+    items = []
+    for pid in range(1, 7):
+        cur = lords.get(str(pid)) or {}
+        items.append({"e_pid": pid, "lords_equipment": {
+            "equipid": int(cur.get("equip_id") or LORDS_EQUIP_MAX.get(pid, 1000 + pid * 1000)),
+            "gems": {}}})
+    return {"lords_equipments": items, "equip_show": bool(eq.get("lords_show", True))}
+
+
+def opinion_ensure(data: dict) -> dict:
+    op = data.setdefault("opinion", {})
+    op.setdefault("satisfaction", 60)
+    op.setdefault("max_satisfaction", 60)
+    op.setdefault("last_max_satisfaction", 60)
+    op.setdefault("satisfaction_history", [60, 60, 60])
+    op.setdefault("next_id", 100)
+    if "opinion_list" not in op:
+        op["opinion_list"] = [
+            {"id": 1, "type": 1, "sid": 1, "img_id": 1, "name_id": 1, "content_id": 1,
+             "is_anonymity": False, "choice_id": 0, "select_id": 0},
+            {"id": 2, "type": 2, "sid": 2, "img_id": 1, "name_id": 1, "content_id": 2,
+             "is_anonymity": False, "choice_id": 0, "select_id": 0},
+        ]
+    return op
+
+
+def opinion_push(data: dict) -> dict:
+    op = opinion_ensure(data)
+    return {
+        "opinion_list": list(op.get("opinion_list") or []),
+        "emergency_opinion_list": list(op.get("emergency_opinion_list") or []),
+        "satisfaction": int(op.get("satisfaction", 0)),
+        "max_satisfaction": int(op.get("max_satisfaction", 0)),
+        "emergency_end_cd": 0,
+        "last_max_satisfaction": int(op.get("last_max_satisfaction", 0)),
+        "satisfaction_history": list(op.get("satisfaction_history") or []),
+    }
+
+
+def shelter_info(data: dict) -> dict:
+    now = _now()
+    sync_furniture(data)
+    out = []
+    for bid_s, b in sorted(data.get("buildings", {}).items(), key=lambda kv: int(kv[0])):
+        bid = int(bid_s)
+        lv = int(b.get("lv", 0))
+        if lv <= 0:
+            continue
+        status = int(b.get("status", 0))
+        qid = int(b.get("qid", 0)) if status else 0
+        entry = {
+            "bid": bid,
+            "base": {"lv": lv, "status": status, "furniture": b.get("furniture", [])},
+            "qid": qid,
+        }
+        if bid == 301:
+            stove = data.get("stove", {})
+            entry["switch"] = int(stove.get("switch", 1))
+            entry["overdrive"] = int(stove.get("overdrive", 0))
+        if bid == 306:
+            entry["foods"] = list(KITCHEN_FOODS)
+            entry["production_food_id"] = 0
+        out.append(entry)
+    return {"building_info": out, "city_map": 1}
+
+
+def survivors_push(data: dict) -> dict:
+    return {
+        "survivor_list": [dict(s) for s in data.get("survivors", [])],
+        "riot_data": {},
+        "guide_selected": True,
+    }
+
+
+def resource_list(data: dict) -> list[dict]:
+    return [{"id": int(k), "count": int(v)} for k, v in data.get("resources", {}).items()
+            if int(v) != 0 or int(k) in (101, 102, 103, 104, 105)]
+
+
+def backpack_list(data: dict) -> list[dict]:
+    return [{"id": int(k), "count": int(v)} for k, v in data.get("backpack", {}).items()
+            if int(v) > 0]
+
+
+def soldier_push(data: dict) -> dict:
+    idle = data.get("soldiers", {}).get("idle", {})
+    soldiers = [{"id": int(k), "count": int(v)} for k, v in idle.items() if int(v) > 0]
+    return {"formation": [], "soldier": soldiers, "prefab": [], "auto_join_prefab": {}}
+
+
+def barrack_push(data: dict) -> dict:
+    training = data.get("soldiers", {}).get("training", {})
+    items = []
+    for bid, tr in training.items():
+        if not isinstance(tr, dict):
+            continue
+        items.append({
+            "bid": int(tr.get("bid") or bid),
+            "soldier_id": int(tr.get("soldier_id") or 0),
+            "soldier_num": int(tr.get("soldier_num") or 0),
+            "finish_ts": int(tr.get("finish_ts") or 0),
+            "total_time": int(tr.get("total_time") or 0),
+            "from_soldier_id": int(tr.get("from_soldier_id") or 0),
+            "qid": int(tr.get("qid") or 0),
+        })
+    return {"data": items, "first_infantry_train": False}
+
+
+def queue_list(data: dict) -> list[dict]:
+    qmap = data.get("queues", {}).get("map", {})
+    out = []
+    for q in qmap.values():
+        base = q.get("base") or {}
+        out.append({
+            "qid": int(q.get("qid", 0)),
+            "base": {
+                "qtype": int(base.get("qtype", 1)),
+                "purchased_endtime": int(base.get("purchased_endtime", -1)),
+                "first_activion": bool(base.get("first_activion", False)),
+            },
+            "status": int(q.get("status", 1)),
+            "end_time": int(q.get("end_time", 0)),
+            "total_time": int(q.get("total_time", 0)),
+            "help_id": int(q.get("help_id", 0)),
+        })
+    return out
+
+
+def vip_push(data: dict) -> dict:
+    v = data.get("vip", {})
+    return {
+        "vip_lv": int(v.get("vip_lv", 0)),
+        "vip_exp": int(v.get("vip_exp", 0)),
+        "vip_active_endtime": int(v.get("vip_active_endtime", 0)),
+        "get_daily_exp_ts": int(v.get("get_daily_exp_ts", 0)),
+        "get_daily_gift_ts": int(v.get("get_daily_gift_ts", 0)),
+        "uncollected_daily_gift": list(v.get("uncollected_daily_gift", [])),
+        "vip_init_time": int(v.get("vip_init_time", 0)),
+        "vip_upgrade_time": int(v.get("vip_upgrade_time", 0)),
+        "frozen": dict(v.get("frozen") or {"state": 0, "frozen_day": 0, "cd_start_ts": 0}),
+    }
+
+
+def user_alliance(data: dict) -> dict:
+    a = data.get("alliance")
+    if not a:
+        return {
+            "aid": 0, "first": True, "rank": 0, "invites": [], "applys": [],
+            "donate": {"diamond_count": 0, "diamond_expired_time": 0, "resource_count": 0},
+            "day_receive_time": 0, "week_receive_time": 0, "anonymity": False,
+            "join_time": 0, "trap_time": 0, "fort_list": [], "auto_move_end": False,
+            "diversion_permit": False,
+        }
+    return {
+        "aid": int(a["aid"]), "first": False, "rank": 5, "invites": [], "applys": [],
+        "donate": {"diamond_count": 0, "diamond_expired_time": 0, "resource_count": 0},
+        "day_receive_time": 0, "week_receive_time": 0, "anonymity": False,
+        "join_time": int(a.get("join_time", _now())), "trap_time": 0,
+        "fort_list": [], "auto_move_end": False, "diversion_permit": False,
+    }
+
+
+def alliance_struct(data: dict) -> dict | None:
+    a = data.get("alliance")
+    if not a:
+        return None
+    now = _now()
+    return {
+        "aid": int(a["aid"]), "name": a.get("name", ALLIANCE_NAME),
+        "abbr": a.get("abbr", "MCKL"),
+        "flag": a.get("flag", [1]) if isinstance(a.get("flag"), list) else [a.get("flag", 1)],
+        "flag_bg": a.get("flag_bg", [1]) if isinstance(a.get("flag_bg"), list) else [a.get("flag_bg", 1)],
+        "lv": int(a.get("lv", 1)), "exp": int(a.get("exp", 0)),
+        "public": bool(a.get("public", True)),
+        "count": max(1, len(a.get("members", [])) or 1),
+        "notice": a.get("notice", "Mock alliance"),
+        "manifesto": a.get("manifesto", "Whiteout mock"),
+        "condition": {"level": 1, "power": 0},
+        "language": int(a.get("language", 1)),
+        "leader": MOCK_UID, "leader_name": data.get("nickname", "Dave"),
+        "power": POWER, "power_rank": 1, "notice_uid": MOCK_UID,
+        "apply_num": 0, "member_max": 100, "resource": [],
+        "resource_produce": [], "notice_time": now, "active_time": now,
+        "honor_level": 1, "duel_grade": 0,
+    }
+
+
+def our_occupant(data: dict) -> dict:
+    """Our alliance as a Sunfire Castle occupant entry."""
+    a = data.get("alliance") or default_alliance()
+    return {"aid": int(a.get("aid", MOCK_AID)), "abbr": a.get("abbr", "MCKL"),
+            "name": a.get("name", ALLIANCE_NAME), "uid": MOCK_UID,
+            "nick": data.get("nickname", "Dave"), "flag": 1, "flag_bg": 2}
+
+
+def capital_occupant(data: dict) -> dict:
+    """Current holder of the Sunfire Castle (data.capital_war.occupant) or our alliance."""
+    cw = data.get("capital_war") or {}
+    occ = cw.get("occupant")
+    if isinstance(occ, dict) and occ.get("aid"):
+        return occ
+    return our_occupant(data)
+
+
+def capital_president_data(data: dict, now: int | None = None) -> dict:
+    now = now or _now()
+    cw = data.get("capital_war") or {}
+    occ = capital_occupant(data)
+    return {
+        "office_map": [], "dominance": int(cw.get("dominance", 1000)),
+        "skill_info_map": [], "gift_data": {"uid_set": [], "gift_map": []},
+        "uid": int(occ.get("uid", MOCK_UID)), "abbr": occ.get("abbr", "MCKL"),
+        "nickName": occ.get("nick", data.get("nickname", "Dave")), "image": DEFAULT_IMAGE,
+        "aid": int(occ.get("aid", MOCK_AID)),
+        "manifesto": cw.get("manifesto", "Mock kingdom"),
+        "term": int(cw.get("term", 1)),
+        "kingdom_name": cw.get("kingdom_name", "MockKingdom"),
+        "kingdom_flag": int(cw.get("kingdom_flag", 1)),
+        "modify_manifesto_ts": int(cw.get("manifesto_ts", 0)),
+        "modify_name_ts": 0, "kid": WORLD_KID, "vassal_kid": 0,
+        "aname": occ.get("name", ALLIANCE_NAME),
+        "modify_name_count": 0, "manifesto_like_id": 0,
+        "office_mode": int(cw.get("office_mode", 0)),
+        "office_mode_ts": int(cw.get("office_mode_ts", 0)),
+        "is_cross_mode": False,
+    }
+
+
+def capital_init_push(data: dict, now: int | None = None) -> dict:
+    now = now or _now()
+    cw = data.get("capital_war") or {}
+    a = data.get("alliance") or default_alliance(now)
+    state = int(cw.get("state") if cw.get("state") is not None else 4)
+    endtime = int(cw.get("endtime") or 0) or (now + 7 * 86400)
+    show_state = cw.get("show_state")
+    show_state = state if show_state is None else int(show_state)
+    show_endtime = int(cw.get("show_endtime") or 0) or endtime
+    term_start = int(cw.get("term_start_ts") or (now - 3600))
+    term_end = int(cw.get("term_end_ts") or (now + 7 * 86400))
+    occ = capital_occupant(data)
+    return {
+        "state": state,
+        "endtime": endtime,
+        "president_data": capital_president_data(data, now),
+        "is_winner": bool(cw.get("is_winner", state == 4)),
+        "elect_endtime": int(cw.get("elect_endtime") or 0),
+        "show_state": show_state,
+        "show_endtime": show_endtime,
+        "is_first": False,
+        "buff_map": [], "president": int(occ.get("uid", MOCK_UID)), "is_cross_mode": False,
+        "vassal_kid": 0, "buff_office": 0, "buff_change_ts": 0, "group": 1,
+        "ban_office_apply": [], "ban_apply": False,
+        "office_mode": int(cw.get("office_mode", 0)),
+        "office_mode_ts": int(cw.get("office_mode_ts", 0)),
+        "apply_slot": [],
+        "term_info": {"term_start_ts": term_start, "term_end_ts": term_end},
+    }

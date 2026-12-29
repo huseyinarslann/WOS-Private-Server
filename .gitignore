@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.tmp
+mock_state.json
+mock_state.json.tmp
+*.log
+.venv/
+venv/
+.idea/
+.vscode/

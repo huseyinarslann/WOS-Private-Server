@@ -1,0 +1,2307 @@
+"""Live-client corrective handlers (overrides minimal mock handlers).
+
+Focus: make the features the user actually taps in the Android client work:
+building queue/upgrade, survivor assignment + furniture workstations, troops
+(train/upgrade/finish), adventure PVE (Kesif/kasif) + intelligence battles,
+world marches (gather/attack/scout lifecycle), VIP state, chat send responses.
+
+Imported by mock_server after features_war so its handlers take precedence.
+"""
+from __future__ import annotations
+
+import time
+
+import features
+import live_state
+from features import MOCK_AID, MOCK_UID, ok, push
+
+UPDATED: set[str] = set()
+
+
+def hl(*names):
+    def deco(fn):
+        for n in names:
+            features.HANDLERS[n] = fn
+            features.GENERIC.discard(n)
+            UPDATED.add(n)
+        return fn
+    return deco
+
+
+def _now() -> int:
+    return int(time.time())
+
+
+def _push(srv, conn, name, data):
+    try:
+        srv.send_push(conn, name, data)
+    except Exception as e:  # noqa: BLE001
+        try:
+            srv.log("[live-push] %s failed: %r" % (name, e))
+        except Exception:  # noqa: BLE001
+            pass
+
+
+# ===========================================================================
+# chat send (kingdom / alliance / etc.) — response needs mid + msg echo
+# ===========================================================================
+
+def _chat_store(srv, req):
+    st = srv.state
+    now = _now()
+    req = req or {}
+    msg = str(req.get("msg") or "")
+    attrs = str(req.get("attrs") or "")
+    with st.lock:
+        ch = st.data.setdefault("chat", {})
+        n = int(ch.get("next_mid") or (len(ch.get("messages", [])) + 1))
+        ch["next_mid"] = n + 1
+        mid = "m%d_%d" % (now, n)
+        entry = {
+            "mid": mid, "ts": now, "uid": MOCK_UID, "name": st.data.get("nickname", "Dave"),
+            "msg": msg, "attrs": attrs, "proto": "chat",
+        }
+        msgs = ch.setdefault("messages", [])
+        msgs.append(entry)
+        if len(msgs) > 300:
+            del msgs[:-300]
+        st.save()
+    return mid, msg, now
+
+
+@hl("req_chat_send_kingdom", "req_chat_cross_capital_send_kingdom")
+def h_chat_send_kingdom(srv, conn, req):
+    mid, msg, now = _chat_store(srv, req)
+    return ok(rtmcode=0, mid=mid, msg=msg, broadcast_ts=now)
+
+
+@hl("req_chat_send_alliance", "req_chat_send_alliance_r4", "req_chat_send_room")
+def h_chat_send_alliance(srv, conn, req):
+    mid, msg, _now_ = _chat_store(srv, req)
+    return ok(rtmcode=0, mid=mid, msg=msg)
+
+
+@hl("req_chat_send_p2p")
+def h_chat_send_p2p(srv, conn, req):
+    mid, msg, _now_ = _chat_store(srv, req)
+    return ok(rtmcode=0, mid=mid, msg=msg, lv_limit=0)
+
+
+@hl("req_chat_send_to_uids")
+def h_chat_send_to_uids(srv, conn, req):
+    mid, msg, _now_ = _chat_store(srv, req)
+    return ok(rtmcode=0, mid=mid, msg=msg, beblocklist=[], lv_limit=[])
+
+
+@hl("req_chat_send_to_self")
+def h_chat_send_to_self(srv, conn, req):
+    mid, _msg, _now_ = _chat_store(srv, req)
+    return ok(rtmcode=0, mid=mid)
+
+
+# ===========================================================================
+# building queue / upgrade / speedup / cancel / help
+# ===========================================================================
+
+def _queues(st) -> dict:
+    q = st.data.get("queues")
+    if not isinstance(q, dict) or "map" not in q:
+        q = live_state.default_queues()
+        st.data["queues"] = q
+    return q
+
+
+def _idle_building_queue(st) -> dict | None:
+    q = _queues(st)
+    for ent in q["map"].values():
+        base = ent.get("base") or {}
+        if int(base.get("qtype", 1)) == 1 and int(ent.get("status", 1)) == 1:
+            return ent
+    return None
+
+
+def _finish_building_queue(srv, conn, qid: int, now: int | None = None):
+    """Complete one building queue and return pushes to send after state save."""
+    st = srv.state
+    now = now or _now()
+    pushes = []
+    with st.lock:
+        q = _queues(st)
+        ent = q["map"].get(str(qid)) or q["map"].get(qid)
+        if not ent or int(ent.get("status", 1)) != 2:
+            return pushes
+        bid = int(ent.get("bid") or 0)
+        target_lv = int(ent.get("target_lv") or 0)
+        ent["status"] = 1
+        ent["end_time"] = 0
+        ent["total_time"] = 0
+        ent["bid"] = 0
+        ent["target_lv"] = 0
+        ent["base_lv"] = 0
+        ent["help_id"] = 0
+        ent.pop("_paid", None)
+        pushes.append(("notify_queue_timeout", {"qid": int(ent["qid"])}))
+        if bid:
+            b = st.data["buildings"].get(str(bid))
+            if b is not None:
+                b["lv"] = max(int(b.get("lv", 1)), target_lv or (int(b.get("lv", 1)) + 1))
+                b["status"] = 0
+                b["qid"] = 0
+                live_state.sync_furniture(st.data)
+                pushes.append(("notify_building_upgrade_finish", {
+                    "bid": bid, "lv": int(b["lv"]), "furniture_list": b.get("furniture", []),
+                }))
+        st.save()
+    return pushes
+
+
+def _do_pushes(srv, conn, pushes):
+    for name, data in pushes:
+        _push(srv, conn, name, data)
+
+
+_BUILD_LEVELS = None
+
+
+def _build_cfg() -> dict:
+    global _BUILD_LEVELS
+    if _BUILD_LEVELS is None:
+        p = _Path(__file__).resolve().parent / "data" / "build_levels.json"
+        try:
+            _BUILD_LEVELS = json.loads(p.read_text("utf-8")).get("buildings", {})
+        except Exception:  # noqa: BLE001
+            _BUILD_LEVELS = {}
+    return _BUILD_LEVELS
+
+
+def _build_duration(cost_time: int) -> int:
+    """Real config costTime scaled for single-player playability (env-tunable)."""
+    import os
+    try:
+        scale = float(os.environ.get("WOS_BUILD_TIME_SCALE", "0.01"))
+    except ValueError:
+        scale = 0.01
+    try:
+        cap = int(os.environ.get("WOS_BUILD_TIME_CAP", "300"))
+    except ValueError:
+        cap = 300
+    t = max(1, int(round(int(cost_time) * scale)))
+    if cap > 0:
+        t = min(t, cap)
+    return t
+
+
+_RES_KEYS = ("101", "102", "103", "104", "105", "100101")
+
+
+def _pay_cost(st, cost: dict) -> bool:
+    for k, v in cost.items():
+        kk = str(k)
+        if kk in _RES_KEYS:
+            if st.res(kk) < int(v):
+                return False
+        elif st.item_count(kk) < int(v):
+            return False
+    for k, v in cost.items():
+        kk = str(k)
+        if kk in _RES_KEYS:
+            st.spend(kk, int(v))
+        else:
+            st.add_item(kk, -int(v))
+    return True
+
+
+def _refund_cost(st, cost: dict | None):
+    for k, v in (cost or {}).items():
+        kk = str(k)
+        if kk in _RES_KEYS:
+            st.add_res(kk, int(v))
+        else:
+            st.add_item(kk, int(v))
+
+
+@hl("req_upgrade_building")
+def h_upgrade_building(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    now = _now()
+    bid = int(req.get("bid") or 0)
+    use_diamond = bool(req.get("use_diamond"))
+    pushes = []
+    with st.lock:
+        b = st.building(bid)
+        if b is None:
+            return ok(code=3503)  # err_condition_not_enough_level
+        cur_lv = int(b.get("lv", 0))
+        target_lv = cur_lv + 1
+        bcfg = _build_cfg().get(str(bid)) or {}
+        lvcfg = (bcfg.get("levels") or {}).get(str(target_lv))
+        if lvcfg is None:
+            try:
+                srv.log("[live-upgrade] bid=%s lv=%s max (no cfg for %s)" % (bid, cur_lv, target_lv))
+            except Exception:  # noqa: BLE001
+                pass
+            return ok(code=3503)
+        pre = lvcfg.get("pre")
+        if pre:
+            pb, pl = int(pre[0]), int(pre[1])
+            if st.building_level(pb) < pl:
+                try:
+                    srv.log("[live-upgrade] bid=%s blocked: needs %s lv%s (has %s)" % (
+                        bid, pb, pl, st.building_level(pb)))
+                except Exception:  # noqa: BLE001
+                    pass
+                return ok(code=3503)  # err_condition_not_enough_level
+        cost = {str(k): int(v) for k, v in (lvcfg.get("cost") or {}).items()}
+        if not _pay_cost(st, cost):
+            return ok(code=51)  # err_item_not_enough
+        duration = _build_duration(lvcfg.get("time") or 0)
+        if use_diamond:
+            if st.res(101) < 50:
+                _refund_cost(st, cost)
+                return ok(code=51)
+            st.spend(101, 50)
+            b["lv"] = target_lv
+            b["status"] = 0
+            b["qid"] = 0
+            live_state.sync_furniture(st.data)
+            st.save()
+            _push(srv, conn, "notify_building_upgrade_finish", {
+                "bid": bid, "lv": target_lv, "furniture_list": b.get("furniture", []),
+            })
+            _push(srv, conn, "notify_resource_init", {"data": live_state.resource_list(st.data)})
+            return ok(qid=0, expert_reduce_time=0)
+        ent = _idle_building_queue(st)
+        if ent is None:
+            _refund_cost(st, cost)
+            st.save()
+            return ok(code=4206)  # no idle queue
+        qid = int(ent["qid"])
+        ent["status"] = 2
+        ent["end_time"] = now + duration
+        ent["total_time"] = duration
+        ent["bid"] = bid
+        ent["target_lv"] = target_lv
+        ent["base_lv"] = cur_lv
+        ent["help_id"] = 0
+        ent["_paid"] = cost
+        b["status"] = 1  # EntityUpgrade
+        b["qid"] = qid
+        st.save()
+        qlist = live_state.queue_list(st.data)
+        reslist = live_state.resource_list(st.data)
+    try:
+        srv.log("[live-upgrade] start bid=%s lv=%s->%s qid=%s dur=%ss end=%s cost=%s" % (
+            bid, cur_lv, target_lv, qid, duration, ent.get("end_time"), cost))
+    except Exception:  # noqa: BLE001
+        pass
+    _push(srv, conn, "notify_queue_info", {"queue_map": qlist})
+    _push(srv, conn, "notify_resource_init", {"data": reslist})
+    return ok(qid=qid, expert_reduce_time=0)
+
+
+@hl("req_upgrade_building_cancel")
+def h_upgrade_building_cancel(srv, conn, req):
+    st = srv.state
+    bid = int((req or {}).get("bid") or 0)
+    pushes = []
+    with st.lock:
+        q = _queues(st)
+        qid = 0
+        for ent in q["map"].values():
+            if int(ent.get("bid") or 0) == bid and int(ent.get("status", 1)) == 2:
+                qid = int(ent["qid"])
+                _refund_cost(st, ent.get("_paid"))
+                ent.pop("_paid", None)
+                ent["status"] = 1
+                ent["end_time"] = 0
+                ent["total_time"] = 0
+                ent["bid"] = 0
+                ent["target_lv"] = 0
+                ent["base_lv"] = 0
+                break
+        b = st.building(bid)
+        if b is not None:
+            b["status"] = 0
+            b["qid"] = 0
+        st.save()
+        if qid:
+            pushes.append(("notify_queue_cancel", {"qid": qid}))
+            pushes.append(("notify_queue_info", {"queue_map": live_state.queue_list(st.data)}))
+            pushes.append(("notify_resource_init", {"data": live_state.resource_list(st.data)}))
+    _do_pushes(srv, conn, pushes)
+    return ok()
+
+
+@hl("req_building_queue_speed")
+def h_building_queue_speed(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    qid = int(req.get("qid") or 0)
+    now = _now()
+    use_diamond = bool(req.get("use_diamond"))
+    pushes = []
+    with st.lock:
+        q = _queues(st)
+        ent = q["map"].get(str(qid)) or q["map"].get(qid)
+        if ent is not None and int(ent.get("status", 1)) == 2:
+            if use_diamond or req.get("items"):
+                ent["end_time"] = now - 1
+            else:
+                ent["end_time"] = max(now, int(ent.get("end_time", now)) - 5)
+        st.save()
+    if ent is not None and int(ent.get("end_time", 0)) <= now:
+        pushes = _finish_building_queue(srv, conn, qid, now)
+    elif ent is not None:
+        pushes = [("notify_queue_update", {"queue_map": live_state.queue_list(st.data)})]
+    _do_pushes(srv, conn, pushes)
+    return ok(give_change=[])
+
+
+@hl("req_purchase_queue_time")
+def h_purchase_queue_time(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    qid = int(req.get("qid") or 0)
+    now = _now()
+    cnt = max(1, int(req.get("count") or 1))
+    with st.lock:
+        q = _queues(st)
+        ent = q["map"].get(str(qid)) or q["map"].get(qid)
+        if ent is None:
+            ent = {"qid": qid, "base": {"qtype": 1, "purchased_endtime": -1,
+                                        "first_activion": False},
+                   "status": 1, "end_time": 0, "total_time": 0, "help_id": 0,
+                   "bid": 0, "target_lv": 0, "base_lv": 0}
+            q["map"][str(qid)] = ent
+            q["next_qid"] = max(int(q.get("next_qid", 1)), qid + 1)
+        ent["base"]["purchased_endtime"] = now + cnt * 2 * 86400
+        st.spend(101, 100 * cnt)
+        st.save()
+        qlist = live_state.queue_list(st.data)
+    _push(srv, conn, "notify_queue_info", {"queue_map": qlist})
+    return ok(purchased_endtime=int(ent["base"]["purchased_endtime"]))
+
+
+@hl("req_queue_ask_for_help")
+def h_queue_ask_for_help(srv, conn, req):
+    qid = int((req or {}).get("qid") or 0)
+    return ok(finish=False, help_num=1, help_max=20)
+
+
+# ===========================================================================
+# survivors / assignment (gorevlendirme)
+# ===========================================================================
+
+def _find_survivor(data, sid):
+    if sid is None:
+        return None
+    try:
+        want = int(sid)
+    except (TypeError, ValueError):
+        return None
+    for s in data.get("survivors", []):
+        if int(s.get("sid", -1)) == want:
+            return s
+    return None
+
+
+def _apply_survivor_assignment(data, sid, fid_work, typ):
+    s = _find_survivor(data, sid)
+    if s is None:
+        return False
+    if int(typ) == 1:
+        s["fid_work"] = int(fid_work or 0)
+    else:
+        s["fid_work"] = 0
+    return True
+
+
+@hl("req_survivor_send_or_fired")
+def h_survivor_send_or_fired(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    with st.lock:
+        live_state.ensure_seed(st)
+        _apply_survivor_assignment(st.data, req.get("sid"), req.get("fid_work"),
+                                   req.get("type") or 1)
+        live_state.sync_furniture(st.data)
+        st.save()
+    return ok()
+
+
+@hl("req_survivor_send_and_fired_batch")
+def h_survivor_batch(srv, conn, req):
+    st = srv.state
+    with st.lock:
+        live_state.ensure_seed(st)
+        for it in (req or {}).get("req_data") or []:
+            if isinstance(it, dict):
+                _apply_survivor_assignment(st.data, it.get("sid"), it.get("fid_work"),
+                                           it.get("type") or 1)
+        live_state.sync_furniture(st.data)
+        st.save()
+    return ok()
+
+
+@hl("req_survivor_work_start")
+def h_survivor_work_start(srv, conn, req):
+    st = srv.state
+    sid = int((req or {}).get("sid") or 0)
+    now = _now()
+    with st.lock:
+        s = _find_survivor(st.data, sid)
+        if s:
+            s["working"] = True
+            s["work_start_ts"] = now
+            st.save()
+    return ok(time=now)
+
+
+@hl("req_survivor_work_pause")
+def h_survivor_work_pause(srv, conn, req):
+    st = srv.state
+    now = _now()
+    with st.lock:
+        for sid in (req or {}).get("sid_list") or []:
+            s = _find_survivor(st.data, sid)
+            if s:
+                s["working"] = False
+                s["work_pause_ts"] = now
+        st.save()
+    return ok()
+
+
+@hl("req_survivor_sick")
+def h_survivor_sick(srv, conn, req):
+    st = srv.state
+    sid = int((req or {}).get("sid") or 0)
+    now = _now()
+    with st.lock:
+        s = _find_survivor(st.data, sid)
+        end = now + 30
+        bed = 307_000_702
+        if s is not None:
+            s["is_sick"] = True
+            s["status"] = 2
+            s["fid_ibed"] = bed
+            s["cure_end_time"] = end
+            s["total_cure_time"] = 30
+        st.save()
+    return ok(fid_ibed=bed, cure_end_time=end, total_cure_time=30)
+
+
+@hl("req_survivor_update_cure_end_time")
+def h_survivor_update_cure(srv, conn, req):
+    st = srv.state
+    sid = int((req or {}).get("sid") or 0)
+    with st.lock:
+        s = _find_survivor(st.data, sid)
+        if s is not None:
+            s["cure_end_time"] = int((req or {}).get("cure_end_time") or s.get("cure_end_time", 0))
+            st.save()
+    return ok()
+
+
+@hl("req_survivor_cure_finish")
+def h_survivor_cure_finish(srv, conn, req):
+    st = srv.state
+    sid = int((req or {}).get("sid") or 0)
+    with st.lock:
+        s = _find_survivor(st.data, sid)
+        if s is not None:
+            s["is_sick"] = False
+            s["status"] = 0
+            s["fid_ibed"] = 0
+            s["cure_end_time"] = 0
+            st.save()
+    return ok(suc=True)
+
+
+@hl("req_survivor_riot")
+def h_survivor_riot(srv, conn, req):
+    return ok(riot_data={"start_time": 0, "detect_time": 0})
+
+
+@hl("req_survivor_update_riot_detect_time")
+def h_survivor_riot_time(srv, conn, req):
+    return ok()
+
+
+@hl("req_hunting_tool_obtain")
+def h_hunting_tool(srv, conn, req):
+    return ok(work_endtime=_now() + 30)
+
+
+@hl("req_temp_survivor_confirm")
+def h_temp_survivor_confirm(srv, conn, req):
+    return ok()
+
+
+@hl("req_schedule_info")
+def h_schedule_info(srv, conn, req):
+    now = _now()
+    return ok(qtime_id=1, start_time=now, server_time=now)
+
+
+@hl("req_loaddata_4_survivor")
+def h_loaddata_4_survivor(srv, conn, req):
+    return ok()
+
+
+@hl("req_save_client_data")
+def h_save_client_data(srv, conn, req):
+    st = srv.state
+    with st.lock:
+        d = (req or {}).get("data") or {}
+        if isinstance(d, dict):
+            sv = st.data.setdefault("survivor", {})
+            if "law_point" in d:
+                sv["law_point"] = d.get("law_point")
+            if isinstance(d.get("survivor"), list):
+                sv["save"] = d.get("survivor")
+        st.save()
+    return ok()
+
+
+# ===========================================================================
+# barrack / soldiers
+# ===========================================================================
+
+def _barrack_bid(sid: int) -> int:
+    s = abs(int(sid))
+    if s >= 100000:
+        return 321
+    tier_group = (s // 10000) % 10  # 1 infantry, 2 lancer, 3 marksman
+    if tier_group == 2:
+        return 322
+    if tier_group == 3:
+        return 323
+    if s >= 20000:
+        return 322
+    if s >= 30000:
+        return 323
+    return 321
+
+
+def _from_soldier_id(sid: int) -> int:
+    if sid % 100 == 0 and sid >= 10200:
+        return sid - 100
+    if sid % 1000 > 1:
+        return sid - 1
+    return 0
+
+
+def _barrack_state(st, bid, sid, num, finish_ts, total_time, from_sid, qid=0):
+    return {"bid": int(bid), "soldier_id": int(sid), "soldier_num": int(num),
+            "finish_ts": int(finish_ts), "total_time": int(total_time),
+            "from_soldier_id": int(from_sid), "qid": int(qid)}
+
+
+def _start_barrack(srv, conn, req, upgrade=False):
+    st = srv.state
+    req = req or {}
+    sid = int(req.get("soldier_id") or (11200 if upgrade else 10100))
+    num = max(1, int(req.get("soldier_num") or 1))
+    immediate = bool(req.get("immediate"))
+    bid = _barrack_bid(sid)
+    from_sid = _from_soldier_id(sid) if upgrade else 0
+    now = _now()
+    duration = 20
+    final = "finish"
+    with st.lock:
+        sold = st.data.setdefault("soldiers", {})
+        idle = sold.setdefault("idle", {})
+        training = sold.setdefault("training", {})
+        if from_sid:
+            have = int(idle.get(str(from_sid), 0))
+            take = min(have, num)
+            if take > 0:
+                new_have = have - take
+                if new_have <= 0:
+                    idle.pop(str(from_sid), None)
+                else:
+                    idle[str(from_sid)] = new_have
+            if take > 0:
+                final = "del_from"
+        if immediate:
+            key = str(sid)
+            idle[key] = int(idle.get(key, 0)) + num
+            training.pop(str(bid), None)
+            st.save()
+            pushes = []
+            if from_sid:
+                pushes.append(("notify_soldier_update", {
+                    "type": "del", "data": [{"id": from_sid, "count": min(num, _amount_after_del(st, from_sid)) or num}]}))
+            pushes.append(("notify_soldier_update", {
+                "type": "add", "data": [{"id": sid, "count": num}]}))
+            _do_pushes(srv, conn, pushes)
+            return ok(barrack=_barrack_state(st, bid, 0, 0, 0, 0, 0, 0))
+        training[str(bid)] = _barrack_state(st, bid, sid, num, now + duration,
+                                             duration, from_sid, 0)
+        st.save()
+        bstate = dict(training[str(bid)])
+    if from_sid:
+        _push(srv, conn, "notify_soldier_update",
+              {"type": "del", "data": [{"id": from_sid, "count": num}]})
+    return ok(barrack=bstate)
+
+
+def _amount_after_del(st, sid):
+    # best effort for notification when immediate upgrade lacked idle count
+    return 0
+
+
+@hl("req_barrack_train_soldier")
+def h_barrack_train(srv, conn, req):
+    return _start_barrack(srv, conn, req, upgrade=False)
+
+
+@hl("req_barrack_upgrade_soldier")
+def h_barrack_upgrade(srv, conn, req):
+    return _start_barrack(srv, conn, req, upgrade=True)
+
+
+def _finish_barrack_training(srv, conn, bid: str, now: int | None = None):
+    st = srv.state
+    now = now or _now()
+    pushes = []
+    with st.lock:
+        training = st.data.setdefault("soldiers", {}).setdefault("training", {})
+        tr = training.get(str(bid))
+        if not isinstance(tr, dict) or int(tr.get("finish_ts", 0)) > now:
+            return pushes
+        training.pop(str(bid), None)
+        sid = int(tr.get("soldier_id") or 0)
+        num = int(tr.get("soldier_num") or 0)
+        if sid and num:
+            idle = st.data["soldiers"].setdefault("idle", {})
+            idle[str(sid)] = int(idle.get(str(sid), 0)) + num
+        st.save()
+        pushes.append(("notify_barrack_train_finish",
+                       {"bid": int(tr.get("bid") or bid), "auto_recruit": True}))
+        if sid and num:
+            pushes.append(("notify_soldier_update",
+                           {"type": "add", "data": [{"id": sid, "count": num}]}))
+    return pushes
+
+
+@hl("req_barrack_recruit_soldier")
+def h_barrack_recruit(srv, conn, req):
+    st = srv.state
+    now = _now()
+    result = []
+    pushes = []
+    for bid in (req or {}).get("arr_bid") or []:
+        pushes += _finish_barrack_training(srv, conn, str(bid), now)
+        tr = st.data.get("soldiers", {}).get("training", {}).get(str(bid))
+        if isinstance(tr, dict):
+            result.append({"code": 0, "bid": int(bid),
+                           "soldier_id": int(tr.get("soldier_id") or 0),
+                           "soldier_num": int(tr.get("soldier_num") or 0)})
+        else:
+            result.append({"code": 0, "bid": int(bid), "soldier_id": 0, "soldier_num": 0})
+    _do_pushes(srv, conn, pushes)
+    return ok(map_result=result)
+
+
+@hl("req_barrack_cancel_train")
+def h_barrack_cancel(srv, conn, req):
+    st = srv.state
+    bid = str(int((req or {}).get("bid") or 321))
+    pushes = []
+    with st.lock:
+        training = st.data.setdefault("soldiers", {}).setdefault("training", {})
+        tr = training.pop(bid, None)
+        if isinstance(tr, dict) and int(tr.get("from_soldier_id") or 0) > 0:
+            fid = int(tr["from_soldier_id"])
+            num = int(tr.get("soldier_num") or 0)
+            idle = st.data["soldiers"].setdefault("idle", {})
+            idle[str(fid)] = int(idle.get(str(fid), 0)) + num
+            pushes.append(("notify_soldier_update",
+                           {"type": "add", "data": [{"id": fid, "count": num}]}))
+        st.save()
+    _do_pushes(srv, conn, pushes)
+    return ok(items=[])
+
+
+@hl("req_barrack_speed_up")
+def h_barrack_speedup(srv, conn, req):
+    st = srv.state
+    bid = str(int((req or {}).get("bid") or 321))
+    now = _now()
+    with st.lock:
+        tr = st.data.get("soldiers", {}).get("training", {}).get(bid)
+        if isinstance(tr, dict):
+            tr["finish_ts"] = now - 1
+            st.save()
+    pushes = _finish_barrack_training(srv, conn, bid, now)
+    _do_pushes(srv, conn, pushes)
+    return ok(give_change=[])
+
+
+@hl("req_soldier_dismiss")
+def h_soldier_dismiss(srv, conn, req):
+    st = srv.state
+    sid = str(int((req or {}).get("id") or 0))
+    cnt = int((req or {}).get("count") or 0)
+    with st.lock:
+        idle = st.data.setdefault("soldiers", {}).setdefault("idle", {})
+        have = int(idle.get(sid, 0))
+        new = max(0, have - max(0, cnt))
+        if new:
+            idle[sid] = new
+        else:
+            idle.pop(sid, None)
+        st.save()
+    _push(srv, conn, "notify_soldier_update",
+          {"type": "del", "data": [{"id": int(sid), "count": cnt}]})
+    return ok()
+
+
+@hl("req_soldier_set_prefab")
+def h_soldier_set_prefab(srv, conn, req):
+    st = srv.state
+    prefab = (req or {}).get("prefab") or {}
+    with st.lock:
+        prefs = st.data.setdefault("soldiers", {}).setdefault("prefabs", [])
+        pid = int(prefab.get("id") or (len(prefs) + 1))
+        prefs.append({"id": pid, "prefab": prefab.get("prefab") or {}})
+        st.save()
+    return ok()
+
+
+@hl("req_soldier_set_auto_join_prefab")
+def h_soldier_set_auto(srv, conn, req):
+    st = srv.state
+    with st.lock:
+        st.data.setdefault("soldiers", {})["auto_join_prefab"] = (req or {}).get("prefab") or {}
+        st.save()
+    return ok()
+
+
+# ===========================================================================
+# adventure PVE (Kesif / kasif) + intelligence battles
+# ===========================================================================
+
+def _battle_data(seed: int = 123456, version: int = 1, **kw) -> dict:
+    import mock_server
+    return mock_server.make_battle_data(seed=seed, version=version, **kw)
+
+
+def _adv(st) -> dict:
+    return st.data.setdefault("adventure", {"pass_checkpoint": 0,
+                                             "hang_start_time": 0, "checkpoints": {}})
+
+
+@hl("req_begin_adventure_pve")
+def h_begin_adventure_pve(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    cp = int(req.get("checkpoint") or 1)
+    now = _now()
+    with st.lock:
+        adv = _adv(st)
+        if not adv.get("hang_start_time"):
+            adv["hang_start_time"] = now - 60
+        st.save()
+        hang = int(adv.get("hang_start_time") or now)
+    return ok(battle_troops_info=_battle_data(seed=cp * 1009 + 7, version=1),
+              is_fast=False, hang_start_time=hang, clear_reward=[])
+
+
+@hl("req_end_adventure_pve")
+def h_end_adventure_pve(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    cp = int(req.get("checkpoint") or 1)
+    now = _now()
+    rewards = [{"id": 102, "count": 500}, {"id": 103, "count": 500},
+               {"id": 101, "count": 20}]
+    with st.lock:
+        adv = _adv(st)
+        adv["pass_checkpoint"] = max(int(adv.get("pass_checkpoint", 0)), cp)
+        adv["hang_start_time"] = now
+        adv.setdefault("checkpoints", {})[str(cp)] = {"win": True, "ts": now}
+        for it in rewards:
+            if int(it["id"]) in (101, 102, 103, 104, 105):
+                st.add_res(it["id"], it["count"])
+            else:
+                st.add_item(it["id"], it["count"])
+        st.save()
+    _push(srv, conn, "notify_resource_init",
+          {"data": live_state.resource_list(st.data)})
+    return ok(is_win=True, hang_start_time=now, clear_reward=rewards)
+
+
+@hl("req_fast_adventure_pve")
+def h_fast_adventure_pve(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    cp = int(req.get("checkpoint") or 1)
+    now = _now()
+    rewards = [{"id": 102, "count": 1000}, {"id": 103, "count": 1000},
+               {"id": 101, "count": 30}]
+    with st.lock:
+        adv = _adv(st)
+        new_cp = cp + 2
+        adv["pass_checkpoint"] = max(int(adv.get("pass_checkpoint", 0)), new_cp)
+        adv["hang_start_time"] = now
+        for it in rewards:
+            st.add_res(it["id"], it["count"])
+        st.save()
+    _push(srv, conn, "notify_resource_init",
+          {"data": live_state.resource_list(st.data)})
+    return ok(pass_checkpoint=new_cp, clear_reward=rewards, hang_start_time=now)
+
+
+# intelligence (war intel radar) stateful
+def _intel(st) -> dict:
+    return st.data.setdefault("intel", {"next_id": 1, "events": {}, "level": 1, "exp": 0})
+
+
+@hl("req_intelligence_start_battle")
+def h_intel_start(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    iid = int(req.get("id") or 1)
+    with st.lock:
+        it = _intel(st)
+        ev = it["events"].setdefault(str(iid), {"id": iid, "status": 1, "ts": _now()})
+        ev["status"] = 2
+        st.save()
+    return ok(battle_troops_info=_battle_data(seed=5000 + iid, version=1))
+
+
+@hl("req_intelligence_end_battle")
+def h_intel_end(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    iid = int(req.get("id") or 1)
+    cancel = bool(req.get("cancel"))
+    with st.lock:
+        it = _intel(st)
+        ev = it["events"].setdefault(str(iid), {"id": iid, "status": 1, "ts": _now()})
+        ev["status"] = 3 if cancel else 4
+        ev["win"] = not cancel
+        if not cancel:
+            st.add_res(101, 20)
+        it["events"][str(iid)] = ev
+        st.save()
+    return ok(reward=[] if cancel else [{"k": 101, "v": 20}])
+
+
+@hl("req_intelligence_receive", "req_intelligence_receive_onekey", "req_intelligence_finish_all")
+def h_intel_receive(srv, conn, req):
+    st = srv.state
+    now = _now()
+    rewards = []
+    events = []
+    with st.lock:
+        it = _intel(st)
+        for eid, ev in it["events"].items():
+            if ev.get("status") in (1, 2, 4) and not ev.get("claimed"):
+                ev["claimed"] = True
+                ev["status"] = 5
+                events.append(int(eid))
+        if not events:
+            # create one claimable event so the reward button still works
+            eid = it["next_id"]
+            it["next_id"] += 1
+            it["events"][str(eid)] = {"id": eid, "status": 5, "claimed": True, "ts": now}
+            events.append(eid)
+        it["exp"] = int(it.get("exp", 0)) + 30
+        it["level"] = max(1, int(it.get("level", 1)) + (1 if it["exp"] >= 100 else 0))
+        st.add_res(101, 30)
+        st.add_item(500000, 1)
+        rewards.append({"k": 101, "v": 30})
+        st.save()
+        lv = int(it["level"])
+        exp = int(it["exp"])
+    return ok(level=lv, exp=exp, rewards=rewards, events=events)
+
+
+@hl("req_intelligence_play_animation", "req_intelligence_set_guide_tag")
+def h_intel_misc(srv, conn, req):
+    return ok()
+
+
+@hl("req_cheat_intelligence_finish", "req_cheat_intelligence_finish_all",
+    "req_cheat_intelligence_add_event")
+def h_cheat_intel(srv, conn, req):
+    st = srv.state
+    with st.lock:
+        it = _intel(st)
+        eid = int((req or {}).get("id") or it["next_id"])
+        it["next_id"] = max(int(it["next_id"]), eid + 1)
+        it["events"][str(eid)] = {"id": eid, "status": 5, "ts": _now()}
+        st.save()
+    lv = int(it.get("level", 1))
+    exp = int(it.get("exp", 0))
+    return ok(level=lv, exp=exp)
+
+
+# ===========================================================================
+# world map fog-of-war: whole map revealed (all_clear)
+# ===========================================================================
+
+def fog_tree_all_clear() -> dict:
+    """fog_cell_node with all_clear=true -> client's WorldMapFogCtrl/native fog
+    grid treats the whole 1200x1200 world map as revealed (no clouds)."""
+    return {"all_clear": True, "nodes": []}
+
+
+def fog_data_push() -> dict:
+    return {"map": fog_tree_all_clear(), "march_list": []}
+
+
+@hl("req_cheat_remove_fog")
+def h_cheat_remove_fog(srv, conn, req):
+    # The client's cheat view can also ask to clear a rect; answer with a fully
+    # cleared fog tree so OnReqCheatRemoveFog applies all_clear to the fog grid.
+    return ok(map=fog_tree_all_clear())
+
+
+# ===========================================================================
+# Sunfire Castle (capital war) phase control
+# ===========================================================================
+
+# game_config_default_capital_war_config.war_fight_time (5 hours)
+CAPITAL_WAR_FIGHT_TIME = 18000
+CAPITAL_POINT = (597, 597)
+# After our alliance captures the castle during the fight, the enemy alliance
+# counterattacks and retakes it after this many seconds (war keeps running).
+CAPITAL_COUNTERATTACK_DELAY = 180
+
+
+def _capital_war_obj(st, now: int) -> dict:
+    """world_mapobj payload for the state capital matching capital_war state
+    (occupant = data.capital_war.occupant, default own alliance)."""
+    cw = st.data.get("capital_war") or {}
+    occ = live_state.capital_occupant(st.data)
+    cstate = int(cw.get("state") if cw.get("state") is not None else 4)
+    cend = int(cw.get("endtime") or 0) or (now + 7 * 86400)
+    uid = int(occ.get("uid") or 0)
+    nick = str(occ.get("nick") or "")
+    wk = live_state.WORLD_KID
+    return {
+        "point": {"x": CAPITAL_POINT[0], "y": CAPITAL_POINT[1]}, "type": 20, "id": 1,
+        "map_capital": {
+            "id": 1, "state": cstate, "endtime": cend,
+            "aid": int(occ.get("aid") or 0), "abbr": str(occ.get("abbr") or ""),
+            "nick_name": nick, "uids": [], "occupy_endtime": cend, "is_monster": False,
+            "uid": uid, "aname": str(occ.get("name") or ""),
+            "flag": int(occ.get("flag") or 1), "flag_bg": int(occ.get("flag_bg") or 2),
+            "lord_name": nick, "def_kid": wk, "occupied_kid": wk,
+            "lord_uid": uid, "super_count": 0,
+        },
+    }
+
+
+def _capital_war_winner_info(st) -> dict:
+    a = st.data.get("alliance") or {}
+    return {"aid": int(a.get("aid", live_state.MOCK_AID)), "name": str(a.get("name", "MockLegion")),
+            "abbr": str(a.get("abbr", "MCKL")), "flag": 1, "flag_bg": 2}
+
+
+def set_capital_war_phase(st, phase: int, duration: int = 0, now: int | None = None) -> dict:
+    """Set capital war phase: 0 idle, 1 warning, 2 prepare, 3 fight (war time),
+    4 protected (president term active), 5 cross."""
+    now = now or _now()
+    with st.lock:
+        cw = st.data.setdefault("capital_war", {})
+        cw["state"] = int(phase)
+        cw["show_state"] = int(phase)
+        if duration:
+            end = now + int(duration)
+            cw["endtime"] = end
+            cw["show_endtime"] = end
+            cw["term_end_ts"] = end
+        elif int(phase) == 3:
+            cw["endtime"] = now + CAPITAL_WAR_FIGHT_TIME
+            cw["show_endtime"] = cw["endtime"]
+        cw["is_winner"] = (int(phase) == 4)
+        if int(phase) == 3:
+            cw.setdefault("goal_points", 520000)
+            # At war the castle is held by an enemy alliance unless an occupant
+            # was set explicitly (so the player can attack & capture it).
+            if not isinstance(cw.get("occupant"), dict):
+                cw["occupant"] = dict(live_state.ENEMY_OCCUPANT)
+            cw["occupied_at"] = now
+            cw["war_log"] = []
+        elif int(phase) == 4:
+            # president term: our alliance holds the castle, Dave is president
+            cw.pop("occupant", None)
+        st.save()
+        return dict(cw)
+
+
+@hl("req_cheat_capital_war_timeup")
+def h_cheat_capital_war_timeup(srv, conn, req):
+    st = srv.state
+    now = _now()
+    cw = set_capital_war_phase(st, 3, CAPITAL_WAR_FIGHT_TIME, now)
+    end = int(cw.get("endtime") or (now + CAPITAL_WAR_FIGHT_TIME))
+    _push(srv, conn, "notify_capital_war_update_state", {
+        "state": 3, "endtime": end, "show_state": 3, "show_endtime": end,
+        "is_first": False, "is_occupy": True, "group": 1,
+    })
+    _push(srv, conn, "notify_world_mapobj_update", {
+        "point": {"x": CAPITAL_POINT[0], "y": CAPITAL_POINT[1]},
+        "change": _capital_war_obj(st, now), "kid": live_state.WORLD_KID, "type": 20, "lod": 0,
+    })
+    return ok()
+
+
+def _capital_war_watch_info(st, now: int) -> dict:
+    """notify_capital_war_watch_info payload: current castle holder + occupation."""
+    cw = st.data.get("capital_war") or {}
+    occ = live_state.capital_occupant(st.data)
+    since = int(cw.get("occupied_at") or cw.get("term_start_ts") or now)
+    return {
+        "aid": int(occ.get("aid") or 0), "abbr": str(occ.get("abbr") or ""),
+        "aname": str(occ.get("name") or ""),
+        "points": int(cw.get("goal_points") or 0), "is_full": True,
+        "rank": 1,
+        "occupy_info": [{
+            "score": max(0, now - since), "time": since,
+            "abbr": str(occ.get("abbr") or ""), "aname": str(occ.get("name") or ""),
+            "aid": int(occ.get("aid") or 0),
+        }],
+        "flag": int(occ.get("flag") or 1), "flag_bg": int(occ.get("flag_bg") or 2),
+        "nick_name": str(occ.get("nick") or ""),
+        "occupied_kid": live_state.WORLD_KID,
+    }
+
+
+def _capture_capital(st, now: int) -> dict:
+    """Our alliance captures the Sunfire Castle during the fight phase.
+
+    The war keeps running (capital_war.state stays 3 until endtime); the castle
+    is simply held by our alliance now (occupant = own alliance) and can be
+    shown with our banner on the world map while war music keeps playing.
+    """
+    with st.lock:
+        cw = st.data.setdefault("capital_war", {})
+        cw["occupant"] = live_state.our_occupant(st.data)
+        cw["occupied_at"] = now
+        cw["goal_points"] = int(cw.get("goal_points") or 0) + 5000
+        cw.setdefault("war_log", []).append({
+            "ts": now, "aid": int(cw["occupant"]["aid"]), "uid": MOCK_UID,
+            "nick": cw["occupant"].get("nick", "Dave"), "event": "occupy",
+        })
+        st.save()
+        return {"state": int(cw.get("state") if cw.get("state") is not None else 3),
+                "endtime": int(cw.get("endtime") or 0),
+                "goal_points": int(cw["goal_points"])}
+
+
+def _enemy_retake_capital(st, now: int) -> dict:
+    """RagnarLegion counterattacks while the war runs: castle flips back."""
+    with st.lock:
+        cw = st.data.setdefault("capital_war", {})
+        occ = dict(live_state.ENEMY_OCCUPANT)
+        cw["occupant"] = occ
+        cw["occupied_at"] = now
+        cw.setdefault("war_log", []).append({
+            "ts": now, "aid": int(occ["aid"]), "uid": int(occ["uid"]),
+            "nick": occ.get("nick", ""), "event": "occupy",
+        })
+        st.save()
+        return {"state": int(cw.get("state") if cw.get("state") is not None else 3),
+                "endtime": int(cw.get("endtime") or 0)}
+
+
+def _finalize_capital_war(st, now: int) -> dict:
+    """War timer expired (state 3 -> 4): whichever alliance holds the castle
+    when the fight ends wins the term."""
+    with st.lock:
+        cw = st.data.setdefault("capital_war", {})
+        occ = live_state.capital_occupant(st.data)
+        ours = int(occ.get("aid") or 0) == live_state.MOCK_AID
+        end = now + 7 * 86400
+        cw["state"] = 4
+        cw["show_state"] = 4
+        cw["endtime"] = end
+        cw["show_endtime"] = end
+        cw["term_start_ts"] = now
+        cw["term_end_ts"] = end
+        cw["is_winner"] = bool(ours)
+        cw["term"] = int(cw.get("term", 1)) + 1
+        if ours:
+            cw.pop("occupant", None)  # capital_occupant falls back to our alliance
+            cw["president_uid"] = MOCK_UID
+            cw["president_name"] = st.data.get("nickname", "Dave")
+            winner = _capital_war_winner_info(st)
+        else:
+            cw["occupant"] = dict(occ)
+            cw["president_uid"] = int(occ.get("uid") or 0)
+            cw["president_name"] = str(occ.get("nick") or "Ragnar")
+            winner = {"aid": int(occ.get("aid") or 0), "name": str(occ.get("name") or ""),
+                      "abbr": str(occ.get("abbr") or ""),
+                      "flag": int(occ.get("flag") or 1), "flag_bg": int(occ.get("flag_bg") or 2)}
+        cw.setdefault("war_log", []).append({
+            "ts": now, "aid": int(occ.get("aid") or 0), "uid": int(occ.get("uid") or 0),
+            "nick": str(occ.get("nick") or ""), "event": "win",
+        })
+        st.save()
+        return {"ours": ours, "endtime": end, "winner": winner,
+                "president": int(cw["president_uid"])}
+
+
+@hl("watch_capital_war_info")
+def h_watch_capital_war_info(srv, conn, req):
+    now = _now()
+    _push(srv, conn, "notify_capital_war_watch_info",
+          _capital_war_watch_info(srv.state, now))
+    return ok()
+
+
+# ===========================================================================
+# world map marches (gather / attack / scout) with lifecycle
+# ===========================================================================
+
+def _world(st):
+    return st.data.setdefault("world", {})
+
+
+def _find_world_obj(srv, x, y, typ=None):
+    try:
+        return srv._find_mapobj(int(x), int(y), typ)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _push_march_add(srv, conn, march):
+    """Own march added: world map display (notify_world_march_add) and the
+    client's self-march bookkeeping (notify_player_march_add, drives the
+    İntikal list / march counter / CheckHasIdleMarch)."""
+    kid = live_state.WORLD_KID
+    _push(srv, conn, "notify_world_march_add", {"march": march, "kid": kid})
+    _push(srv, conn, "notify_player_march_add", {"march": march, "kid": kid})
+
+
+def _push_march_update(srv, conn, march):
+    kid = live_state.WORLD_KID
+    mid = int(march.get("id") or 0)
+    mtype = int(march.get("type") or 0)
+    _push(srv, conn, "notify_world_march_update", {
+        "id": mid, "owner": MOCK_UID, "type": mtype, "change": march, "kid": kid})
+    _push(srv, conn, "notify_player_march_update", {
+        "id": mid, "type": mtype, "change": march, "kid": kid})
+
+
+def _push_march_del(srv, conn, mid, mtype):
+    kid = live_state.WORLD_KID
+    _push(srv, conn, "notify_world_march_del", {
+        "id": int(mid), "owner": MOCK_UID, "type": int(mtype), "kid": kid})
+    _push(srv, conn, "notify_player_march_del", {
+        "id": int(mid), "type": int(mtype), "ret_code": 0, "kid": kid})
+
+
+def _norm_pairs(raw):
+    """Normalise sproto *pair_int_int / *keyed structs into [(k, v)].
+
+    pysproto decodes keyed arrays either as {k: {'k': k, 'v': v}} or
+    {k: v} or [{k, v}, ...]; handle all shapes.
+    """
+    out = []
+    if isinstance(raw, dict):
+        for k, v in raw.items():
+            if isinstance(v, dict):
+                kk = int(v.get("k", k))
+                vv = int(v.get("v", v.get("count", 1)) or 1)
+            else:
+                kk = int(k)
+                vv = int(v or 1)
+            out.append((kk, vv))
+    elif isinstance(raw, list):
+        for it in raw:
+            if isinstance(it, dict):
+                kk = int(it.get("k", it.get("id", 0)) or 0)
+                vv = int(it.get("v", it.get("count", 1)) or 1)
+                if kk:
+                    out.append((kk, vv))
+            elif isinstance(it, (int, float)):
+                out.append((int(it), 1))
+    return out
+
+
+def _march_squad(req, state):
+    form = (req or {}).get("formation") or {}
+    heroes = [{"k": k, "v": v} for k, v in _norm_pairs(form.get("hero_id"))]
+    soldiers = [{"id": k, "count": v, "minor_wound": 0}
+                for k, v in _norm_pairs(form.get("soldier"))]
+    if not soldiers:
+        # sensible default: use a slice of idle troops
+        idle = state.data.get("soldiers", {}).get("idle", {})
+        for sid_s, cnt in idle.items():
+            if int(cnt) > 0 and len(soldiers) < 3:
+                soldiers.append({"id": int(sid_s), "count": min(100, int(cnt)),
+                                 "minor_wound": 0})
+    if not heroes:
+        heroes = [{"k": 50000, "v": 1}]
+    return {"id": 1, "hero_id": heroes, "soldier": soldiers}
+
+
+def world_march_create(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    now = _now()
+    mtype = int(req.get("type") or 4)
+    endpoint = req.get("endpoint") or {"x": 518, "y": 514}
+    ex, ey = int(endpoint.get("x") or 518), int(endpoint.get("y") or 514)
+    cp = _world(st).get("city_point") or {"x": 512, "y": 512}
+    sx, sy = int(cp.get("x", 512)), int(cp.get("y", 512))
+    # locate target object
+    target = None
+    want_type = {4: 2, 8: 2, 3: 3, 25: 105, 1: 1, 2: 1, 20: 20, 22: 20,
+                 21: 24, 23: 24}.get(mtype)
+    target = _find_world_obj(srv, ex, ey, want_type)
+    if target is None:
+        target = _find_world_obj(srv, ex, ey)
+    target_type = int(target.get("type", 0)) if target else 0
+    target_obj_id = int(target.get("id", 0)) if target else 0
+    tpayload = {}
+    if target:
+        for k, v in target.items():
+            if isinstance(v, dict):
+                tpayload = v
+                break
+    travel = 5
+    mid = 0
+    with st.lock:
+        w = _world(st)
+        mid = int(w.get("next_march_id") or 5752001)
+        w["next_march_id"] = mid + 1
+        squad = _march_squad(req, st)
+        march = {
+            "id": mid, "owner": MOCK_UID,
+            "startpoint": {"x": sx, "y": sy},
+            "endpoint": {"x": ex, "y": ey},
+            "move_startpoint": {"x": float(sx), "y": float(sy)},
+            "move_endpoint": {"x": float(ex), "y": float(ey)},
+            "starttime": now, "endtime": now + travel,
+            "move_split_segment": [],
+            "state": 2, "type": mtype,
+            "squad_list": squad, "formationid": 1,
+            "target_type": target_type, "aid": 0, "battletime": 0,
+            "kid": live_state.WORLD_KID, "world_kid": live_state.WORLD_KID,
+            "_phase": "going", "_target_obj_id": target_obj_id,
+            "_travel": travel,
+        }
+        extra = req.get("extra") or {}
+        if mtype == 4:
+            rid = int(tpayload.get("id") or 0)
+            if not rid:
+                # derive from point nearest known resource
+                try:
+                    import mock_server
+                    for r_id, rx, ry in mock_server.WORLD_RESOURCES:
+                        if abs(rx - ex) <= 1 and abs(ry - ey) <= 1:
+                            rid = r_id
+                            break
+                except Exception:  # noqa: BLE001
+                    pass
+            if not rid:
+                rid = 1250101
+            march["collect_resource"] = {
+                "refresh_id": rid,
+                "target": target_obj_id or ex * 10000 + ey,
+                "target_aid": 0, "target_side": 0,
+            }
+            march["_refresh_id"] = rid
+            march["_collect_time"] = 12
+        elif mtype == 3:
+            monster_id = int(extra.get("monsterid") or tpayload.get("id") or 7100001)
+            march["atk_monster"] = {"monster_id": monster_id}
+            march["_monster_id"] = monster_id
+            march["_work_time"] = 3
+        elif mtype == 8:
+            rid = int(tpayload.get("id") or 1250101)
+            march["recon_resource"] = {
+                "refresh_id": rid, "target": target_obj_id,
+                "target_aid": 0, "target_side": 0,
+            }
+            march["_refresh_id"] = rid
+        elif mtype == 1:
+            march["recon_city"] = {"target": target_obj_id or 200217708,
+                                   "target_aid": 0, "target_side": 0}
+        elif mtype in (2, 100):
+            march["atk_city"] = {"target": target_obj_id or 200217708,
+                                 "target_aid": 0, "target_side": 0}
+            march["_work_time"] = 3
+        elif mtype in (25, 101):
+            march["atk_world_boss"] = {
+                "monster_id": int(extra.get("monsterid") or 1)}
+            march["_work_time"] = 3
+        elif mtype == 20:
+            march["atk_capital"] = {"targetid": target_obj_id or 1}
+            march["_work_time"] = 3
+        elif mtype == 22:
+            # recon_capital ("Gözetle" on the Sunfire Castle popup)
+            march["recon_capital"] = {
+                "targetid": target_obj_id or 1, "target_aid": 0, "target_side": 0}
+        elif mtype == 21:
+            # atk_tower (Sunfire towers, map type 24)
+            march["atk_tower"] = {"targetid": target_obj_id or 0}
+            march["_work_time"] = 3
+            march["_tower_id"] = target_obj_id or 0
+        elif mtype == 23:
+            # recon_tower
+            march["recon_tower"] = {
+                "targetid": target_obj_id or 0, "target_aid": 0, "target_side": 0}
+        else:
+            march["_work_time"] = 3
+        w["marches"][str(mid)] = march
+        st.save()
+    _push_march_add(srv, conn, march)
+    return ok(march_info=march)
+
+
+@hl("req_world_march_recall")
+def h_world_march_recall(srv, conn, req):
+    st = srv.state
+    mid = str(int((req or {}).get("id") or 0))
+    removed = None
+    with st.lock:
+        w = _world(st)
+        removed = (w.get("marches") or {}).pop(mid, None)
+        st.save()
+    if removed:
+        _push_march_del(srv, conn, int(removed.get("id") or mid),
+                        int(removed.get("type") or 0))
+    return ok()
+
+
+@hl("req_world_march_off_work")
+def h_world_march_off_work(srv, conn, req):
+    return h_world_march_recall(srv, conn, req)
+
+
+def _resource_reward_for(rid: int) -> tuple[int, int]:
+    res = (rid // 100) % 10
+    lvl = rid % 100 or 1
+    res_id = {1: 102, 2: 103, 3: 104, 4: 105}.get(res, 103)
+    return res_id, max(100, 300 * min(9, lvl))
+
+
+# ===========================================================================
+# arena (stateful opponents, fights, reports, rank, daily reward)
+# ===========================================================================
+
+def _arena(st) -> dict:
+    a = st.data.setdefault("arena", {})
+    now = _now()
+    base = a.setdefault("base", {})
+    base.setdefault("hero_array", [50000, 50001, 50002])
+    base.setdefault("free_times_use", 0)
+    base.setdefault("buy_times", 0)
+    base.setdefault("left_times", 5)
+    base.setdefault("last_reset_ts", now)
+    base.setdefault("challenge_hero", [50000, 50001, 50002])
+    base.setdefault("read_report_id", 0)
+    base.setdefault("refresh_opponent_times", 5)
+    base.setdefault("refresh_opponent_ts", now)
+    base.setdefault("daily_reward", False)
+    a.setdefault("rank", 120)
+    a.setdefault("reports", [])
+    a.setdefault("next_report", 681001)
+    a.setdefault("defence_heroes", [50000, 50001, 50002])
+    a.setdefault("daily_claimed", False)
+    return a
+
+
+def _arena_base(st) -> dict:
+    b = dict(_arena(st)["base"])
+    b["hero_array"] = list(b.get("hero_array") or [])
+    b["challenge_hero"] = list(b.get("challenge_hero") or [])
+    return b
+
+
+def _arena_opponents(now: int) -> list[dict]:
+    out = []
+    for i, (uid, name, power) in enumerate((
+            (200217708, "MockEnemy1", 28123456),
+            (200217709, "MockEnemy2", 27555123),
+            (200217710, "MockEnemy3", 26999876),
+            (200217711, "MockEnemy4", 26555123))):
+        out.append({
+            "type": 0, "id": uid, "scores": 1500 - i * 10,
+            "player_info": {
+                "nickName": name, "lv": 30, "uid": uid, "offline_time": 3600,
+                "power": power, "image": 1, "vip": 5, "language": "tr",
+                "kid": live_state.WORLD_KID, "fid": 1001, "stove_lv": 30,
+            },
+            "defence_power": power - 500000, "no_opponent_info": False,
+        })
+    return out
+
+
+def arena_dispatch(srv, conn, name, req):
+    st = srv.state
+    req = req or {}
+    now = _now()
+    if name in ("req_arena_get_opponent", "req_arena_slg_get_opponent"):
+        return ok(opponents=_arena_opponents(now))
+    if name in ("req_arena_refresh_opponent", "req_arena_slg_refresh_opponent"):
+        with st.lock:
+            a = _arena(st)
+            base = a["base"]
+            base["refresh_opponent_times"] = max(0, int(base.get("refresh_opponent_times", 0)))
+            base["refresh_opponent_ts"] = now
+            base["last_reset_ts"] = base.get("last_reset_ts", now)
+            st.save()
+        return ok(opponents=_arena_opponents(now),
+                  refresh_opponent_times=int(base.get("refresh_opponent_times", 0)),
+                  refresh_opponent_ts=now)
+    if name == "req_arena_set_defence_heroes":
+        heroes = list(req.get("hero_array") or [])
+        with st.lock:
+            a = _arena(st)
+            a["base"]["hero_array"] = heroes
+            a["defence_heroes"] = heroes
+            st.save()
+        return ok()
+    if name in ("req_arena_get_defence_team_info", "req_arena_slg_get_defence_team_info"):
+        with st.lock:
+            a = _arena(st)
+            heroes = list(a.get("base", {}).get("hero_array") or [50000, 50001, 50002])
+            hmap = []
+            for i, hid in enumerate(heroes):
+                if int(hid or 0) > 0:
+                    hmap.append({"pos": i + 1, "id": int(hid), "lv": 30, "star": 3,
+                                 "training_lev": 0})
+        return ok(hero_map=hmap, hero_list=hmap, soldier_map=[], expert_effect_map=[],
+                  expert_list=[], power=live_state.POWER)
+    if name == "req_arena_fight":
+        opp = int(req.get("opponent_id") or 200217708)
+        heroes = list(req.get("hero_array") or [])
+        with st.lock:
+            a = _arena(st)
+            base = a["base"]
+            rid = int(a.get("next_report") or 681001)
+            a["next_report"] = rid + 1
+            old_rank = int(a.get("rank") or 120)
+            new_rank = max(1, old_rank - 24)
+            win = True
+            rep = {
+                "id": rid, "atk_id": MOCK_UID, "atk_score_origin": 1500,
+                "atk_score_new": 1520, "def_type": int(req.get("opponent_type") or 0),
+                "def_id": opp, "def_score_origin": 1500, "def_score_new": 1480,
+                "win": win, "revenged": False, "atk_attack_power": live_state.POWER,
+                "atk_defence_power": 28765432, "def_defence_power": 28000000,
+                "time": now, "is_slg": False,
+            }
+            a["rank"] = new_rank
+            base["left_times"] = max(0, int(base.get("left_times", 0)) - 1)
+            base["free_times_use"] = int(base.get("free_times_use", 0)) + 1
+            if heroes:
+                base["challenge_hero"] = heroes
+            a["reports"].append(rep)
+            if len(a["reports"]) > 50:
+                del a["reports"][:-50]
+            rewards = [{"id": 100001, "count": 50}, {"id": 100002, "count": 10}]
+            for rw in rewards:
+                st.add_item(int(rw["id"]), int(rw["count"]))
+            st.save()
+            base_out = _arena_base(st)
+        use_heroes = [int(h) for h in (heroes or base_out.get("challenge_hero") or [50000, 50001, 50002]) if int(h or 0) >= 50000]
+        return ok(base=base_out, report=rep, rank_old=old_rank, rank_new=new_rank,
+                  rewards=rewards,
+                  battle_data=_battle_data(seed=rid, version=1, battle_type=2,
+                                           me_win=win, me_heroes=use_heroes),
+                  pawn_status=[{"index": i, "hp": 100 if win else 0} for i in range(6)],
+                  reward_expert_effect_map=[])
+    if name == "req_arena_slg_fight":
+        with st.lock:
+            a = _arena(st)
+            rid = int(a.get("next_report") or 681001)
+            a["next_report"] = rid + 1
+            rep = {
+                "id": rid, "atk_id": MOCK_UID, "atk_score_origin": 1500,
+                "atk_score_new": 1520, "def_type": int(req.get("opponent_type") or 0),
+                "def_id": int(req.get("opponent_id") or 200217708),
+                "def_score_origin": 1500, "def_score_new": 1480, "win": True,
+                "revenged": False, "atk_attack_power": live_state.POWER,
+                "atk_defence_power": 28765432, "def_defence_power": 28000000,
+                "time": now, "is_slg": True,
+            }
+            a["reports"].append(rep)
+            st.save()
+            base_out = _arena_base(st)
+        return ok(base=base_out, report=rep, rank_old=120, rank_new=96,
+                  rewards=[{"id": 100001, "count": 50}], fight_result={"win": True},
+                  reward_expert_effect_map=[])
+    if name == "req_arena_report":
+        return ok(reports=list(_arena(st).get("reports", [])))
+    if name in ("req_arena_get_battle_data",):
+        bd = _battle_data(seed=654321, version=1, battle_type=2)
+        return ok(battle_data=bd, atk_attack_power=live_state.POWER,
+                  def_defence_power=28765432)
+    if name == "req_arena_slg_get_battle_data":
+        return ok(battle_data=b"", atk_attack_power=live_state.POWER,
+                  def_defence_power=28765432)
+    if name == "req_arena_get_daily_reward":
+        with st.lock:
+            a = _arena(st)
+            if not a["base"].get("daily_reward"):
+                a["base"]["daily_reward"] = True
+                a["daily_claimed"] = True
+                st.add_res(101, 50)
+                st.save()
+            base_out = _arena_base(st)
+        return ok(base=base_out)
+    if name == "req_arena_buy_challenge_times":
+        n = max(1, int(req.get("buy_times") or 1))
+        with st.lock:
+            a = _arena(st)
+            a["base"]["buy_times"] = int(a["base"].get("buy_times", 0)) + n
+            a["base"]["left_times"] = int(a["base"].get("left_times", 0)) + n
+            st.save()
+            base_out = _arena_base(st)
+        return ok(base=base_out)
+    if name == "req_arena_read_report":
+        with st.lock:
+            a = _arena(st)
+            a["base"]["read_report_id"] = int(req.get("report_id") or 0)
+            st.save()
+        return ok()
+    if name in ("req_arena_rank_range", "req_arena_slg_rank_range"):
+        a = _arena(st)
+        sc = 1520
+        uid = MOCK_UID
+        row = {"key": uid, "value": [sc]}
+        list_data = [row,
+                     {"key": 200217708, "value": [1500]},
+                     {"key": 200217709, "value": [1490]},
+                     {"key": 200217710, "value": [1480]}]
+        return ok(list_data=list_data, data=row, rank=int(a.get("rank", 120)),
+                  cross_groupid=0)
+    if name == "req_arena_slg_get_formation_info":
+        return ok(attack_formation={}, defence_formation={}, troop_limit=100000)
+    if name == "req_arena_slg_set_defence_formation":
+        return ok(troop_limit=100000, power=live_state.POWER)
+    if name == "req_arena_slg_get_share_battle_data":
+        return ok(battle_data=b"", atk_attack_power=live_state.POWER,
+                  def_defence_power=28765432, battle_ts=now)
+    return ok()
+
+
+# ===========================================================================
+# hero search / recruitment (config-driven gacha; fixes HeroRecruitResultView)
+# ===========================================================================
+
+import random as _random
+
+_HERO_RECRUIT = None
+
+
+def _hero_recruit_cfg() -> dict:
+    global _HERO_RECRUIT
+    if _HERO_RECRUIT is None:
+        p = _Path(__file__).resolve().parent / "data" / "hero_recruit_data.json"
+        try:
+            _HERO_RECRUIT = json.loads(p.read_text("utf-8"))
+        except Exception:  # noqa: BLE001
+            _HERO_RECRUIT = {"drops": {}, "search_conf": {}, "box_cost_score": 720}
+    return _HERO_RECRUIT
+
+
+def _hs_prepare(data: dict, now: int) -> dict:
+    """Ensures the hero_search state block exists and regenerates free searches."""
+    hs = data.setdefault("hero_search", {})
+    hs.setdefault("free_search_times", 0)
+    hs.setdefault("free_fresh_ts", now)
+    hs.setdefault("total_score", 0)
+    hs.setdefault("search_time", {})
+    hs.setdefault("draw_seq", 0)
+    hs.setdefault("epic_free_ts", 0)
+    hs.setdefault("first_rewards", {})
+    conf = _hero_recruit_cfg()["search_conf"].get("1", {})
+    cap = int(conf.get("max_times", 5))
+    interval = max(1, int(conf.get("time_interval", 300)))
+    free = int(hs.get("free_search_times", 0))
+    last = int(hs.get("free_fresh_ts") or now)
+    if now > last and free < cap:
+        gain = (now - last) // interval
+        if gain > 0:
+            free = min(cap, free + int(gain))
+            last = last + int(gain) * interval
+            hs["free_search_times"] = free
+            hs["free_fresh_ts"] = last
+    elif free >= cap:
+        hs["free_fresh_ts"] = max(last, now) if now > last else last
+    return hs
+
+
+def _hs_search_time_list(hs: dict, now: int) -> list[dict]:
+    conf = _hero_recruit_cfg()["search_conf"].get("1", {})
+    cap = int(conf.get("max_times", 5))
+    interval = int(conf.get("time_interval", 300))
+    free = int(hs.get("free_search_times", 0))
+    if free >= cap:
+        nxt = (now // 86400 + 1) * 86400
+    else:
+        nxt = int(hs.get("free_fresh_ts", now)) + interval
+    return [
+        {"search_type": 1, "time": int(nxt)},
+        {"search_type": 2, "time": int(hs.get("epic_free_ts", 0) or 0)},
+    ]
+
+
+def hero_search_push(data: dict, now: int | None = None) -> dict:
+    now = now or _now()
+    hs = _hs_prepare(data, now)
+    return {
+        "free_search_times": int(hs.get("free_search_times", 0)),
+        "total_score": int(hs.get("total_score", 0)),
+        "search_time": _hs_search_time_list(hs, now),
+        "high_lev_first_rearch": False,
+        "epic_first_rearch": bool(hs.get("first_rewards", {}).get("2")),
+    }
+
+
+def _hs_draw(rng, drop_id) -> tuple[int, int]:
+    rates = _hero_recruit_cfg()["drops"].get(str(drop_id)) or []
+    total = sum(int(r[2]) for r in rates)
+    if total <= 0:
+        return 500000, 1
+    roll = rng.randrange(total)
+    acc = 0
+    for iid, amount, weight in rates:
+        acc += int(weight)
+        if roll < acc:
+            return int(iid), int(amount)
+    return int(rates[-1][0]), int(rates[-1][1])
+
+
+def _hs_apply_item(st, hs, iid: int, amount: int, now: int, changes: list,
+                   backpack_delta: dict, raw: dict):
+    raw[iid] = raw.get(iid, 0) + amount
+    if 50000 <= iid <= 50069:
+        # hero card: unlock when missing, otherwise convert to hero shards
+        if st.hero(iid) is None:
+            import mock_server as _ms
+            st.data["heroes"][str(iid)] = _ms.make_hero(iid, now)
+            c = next((x for x in changes if x["hero"] == iid), None)
+            if c:
+                c["num"] += amount
+            else:
+                changes.append({"hero": iid, "num": amount})
+        else:
+            shard = 500000 + (iid - 50000)
+            st.add_item(shard, amount)
+            backpack_delta[shard] = backpack_delta.get(shard, 0) + amount
+            c = next((x for x in changes if x["hero"] == iid), None)
+            if c:
+                c["num"] += amount
+            else:
+                changes.append({"hero": iid, "num": amount})
+    elif 500000 <= iid < 500100:
+        # hero shard item
+        st.add_item(iid, amount)
+        backpack_delta[iid] = backpack_delta.get(iid, 0) + amount
+        hid = 50000 + (iid - 500000)
+        c = next((x for x in changes if x["hero"] == hid), None)
+        if c:
+            c["num"] += amount
+        else:
+            changes.append({"hero": hid, "num": amount})
+    elif iid in (101, 102, 103, 104, 105):
+        st.add_res(iid, amount)
+    else:
+        st.add_item(iid, amount)
+        backpack_delta[iid] = backpack_delta.get(iid, 0) + amount
+
+
+def hero_search_times(srv, conn, req):
+    """req_hero_search_times: real gacha with weights, costs and state updates."""
+    st = srv.state
+    req = req or {}
+    now = _now()
+    cfg = _hero_recruit_cfg()
+    stype = int(req.get("search_type") or 1)
+    cost_type = int(req.get("cost_type") or 1)
+    times = int(req.get("times") or 1)
+    if stype not in (1, 2, 3):
+        stype = 1
+    times = 10 if times > 1 else 1
+    sconf = cfg["search_conf"].get(str(stype), {})
+    with st.lock:
+        hs = _hs_prepare(st.data, now)
+        if stype == 3:
+            cost = int(cfg.get("box_cost_score", 720)) * times
+            if int(hs.get("total_score", 0)) < cost:
+                return ok(code=4206)  # err_cost_item_fail
+            hs["total_score"] = int(hs["total_score"]) - cost
+        elif stype == 1:
+            free = int(hs.get("free_search_times", 0))
+            use_free = min(free, times) if cost_type == 1 else 0
+            need = times - use_free
+            item = int(sconf.get("cost_item", 600001))
+            if need > 0:
+                if st.item_count(item) < need:
+                    return ok(code=51)  # err_item_not_enough
+                st.add_item(item, -need)
+            hs["free_search_times"] = free - use_free
+            if use_free > 0 and free >= int(sconf.get("max_times", 5)):
+                hs["free_fresh_ts"] = now
+        else:  # stype == 2 (EPIC, free every 48h else silver key)
+            free = 0
+            if cost_type == 1 and now >= int(hs.get("epic_free_ts", 0) or 0):
+                free = 1
+            need = times - free
+            item = int(sconf.get("cost_item", 600002))
+            if need > 0:
+                if st.item_count(item) < need:
+                    return ok(code=51)  # err_item_not_enough
+                st.add_item(item, -need)
+            hs["epic_free_ts"] = now + int(sconf.get("time_interval", 172800))
+        score_gain = int(sconf.get("score", 0)) * times
+        if score_gain:
+            hs["total_score"] = min(99999999, int(hs.get("total_score", 0)) + score_gain)
+        hs["draw_seq"] = int(hs.get("draw_seq", 0)) + 1
+        seq = int(hs["draw_seq"])
+        rng = _random.Random(((int(st.data.get("uid") or 0) + 7) * 1000003) ^ (seq * 7919) ^ (now & 0xFFFFFF))
+        raw = {}
+        changes = []
+        backpack_delta = {}
+        if stype == 2 and not hs["first_rewards"].get("2") and sconf.get("first_reward"):
+            fr = sconf["first_reward"]
+            _hs_apply_item(st, hs, int(fr[0]), int(fr[1]), now, changes, backpack_delta, raw)
+            hs["first_rewards"]["2"] = True
+        for _ in range(times):
+            iid, amt = _hs_draw(rng, sconf.get("drop_id", 800001))
+            _hs_apply_item(st, hs, iid, amt, now, changes, backpack_delta, raw)
+            fd = int(sconf.get("fixed_drop") or 0)
+            if fd:
+                fi, fa = _hs_draw(rng, fd)
+                _hs_apply_item(st, hs, fi, fa, now, changes, backpack_delta, raw)
+            fx = sconf.get("fixed_reward")
+            if fx:
+                _hs_apply_item(st, hs, int(fx[0]), int(fx[1]), now, changes, backpack_delta, raw)
+        if not raw:
+            _hs_apply_item(st, hs, 500000, 1, now, changes, backpack_delta, raw)
+        st.save()
+        push_data = hero_search_push(st.data, now)
+        stime = _hs_search_time_list(hs, now)
+        free_now = int(hs.get("free_search_times", 0))
+    if backpack_delta:
+        _push(srv, conn, "notify_backpack_update", {
+            "type": "add",
+            "data": [{"id": k, "count": v} for k, v in backpack_delta.items()],
+        })
+    _push(srv, conn, "notify_hero_search_data", push_data)
+    reward_before = [{"id": k, "count": v} for k, v in raw.items()]
+    sort_reward = [{"id": 1, "reward": [{"id": k, "count": v} for k, v in raw.items()]}]
+    return ok(hero_change_map=changes, search_time=stime,
+              reward_before_change=reward_before, sort_reward=sort_reward,
+              free_search_times=free_now)
+
+
+# ===========================================================================
+# market / shop (store catalog)
+# ===========================================================================
+
+import json
+from pathlib import Path as _Path
+
+_SHOP_CATALOG = None
+
+
+def _shop_catalog() -> dict:
+    global _SHOP_CATALOG
+    if _SHOP_CATALOG is None:
+        p = _Path(__file__).resolve().parent / "data" / "shop_catalog.json"
+        try:
+            _SHOP_CATALOG = json.loads(p.read_text("utf-8"))
+        except Exception:  # noqa: BLE001
+            _SHOP_CATALOG = {"stores": {}, "fixed": {}, "meta": {}}
+    return _SHOP_CATALOG
+
+
+def _shop_state(st) -> dict:
+    s = st.data.setdefault("shop", {})
+    s.setdefault("buys", {})
+    s.setdefault("refresh", {})
+    s.setdefault("first_refresh", {})
+    return s
+
+
+def _shop_items(store_id: int) -> list[dict]:
+    cat = _shop_catalog()
+    return (cat.get("fixed", {}).get(str(store_id))
+            or cat.get("stores", {}).get(str(store_id))
+            or [])
+
+
+def _shop_goods_list(st, store_id: int) -> list[dict]:
+    shop = _shop_state(st)
+    out = []
+    for i, it in enumerate(_shop_items(store_id)):
+        cid = int(it["conf_id"])
+        bought = int(shop["buys"].get("%s:%s" % (store_id, cid), 0))
+        out.append({"id": cid, "conf_id": cid, "buy_count": bought, "tag": 0,
+                    "grid_id": i + 1, "unlock_ts": 0})
+    return out
+
+
+def _shop_payload(st, store_id: int, now: int | None = None) -> dict:
+    now = now or _now()
+    shop = _shop_state(st)
+    sid = str(store_id)
+    if sid not in shop["first_refresh"]:
+        shop["first_refresh"][sid] = now
+    return {
+        "id": int(store_id),
+        "goods": _shop_goods_list(st, store_id),
+        "last_refresh_ts": now,
+        "refresh_times": int(shop["refresh"].get(sid, 0)),
+        "first_refresh_time": int(shop["first_refresh"][sid]),
+        "expert_count": 0,
+    }
+
+
+@hl("req_shop_info_array")
+def h_shop_info_array(srv, conn, req):
+    st = srv.state
+    now = _now()
+    ids = []
+    for x in (req or {}).get("arr_id") or []:
+        try:
+            ids.append(int(x))
+        except (TypeError, ValueError):
+            pass
+    if not ids:
+        ids = [101, 201, 301, 701, 801]
+    with st.lock:
+        # keep a record of requested shop tabs
+        st.data.setdefault("shop", {})["info_array_ids"] = ids
+        st.data["shop"]["info_array_calls"] = int(
+            st.data["shop"].get("info_array_calls", 0)) + 1
+        infos = [_shop_payload(st, sid, now) for sid in ids]
+        st.save()
+    return ok(map_info=infos)
+
+
+@hl("req_shop_info")
+def h_shop_info(srv, conn, req):
+    st = srv.state
+    sid = int((req or {}).get("shop_id") or 101)
+    now = _now()
+    with st.lock:
+        info = _shop_payload(st, sid, now)
+        st.save()
+    return ok(info=info)
+
+
+@hl("req_shop_refresh")
+def h_shop_refresh(srv, conn, req):
+    st = srv.state
+    sid = int((req or {}).get("shop_id") or 101)
+    now = _now()
+    with st.lock:
+        shop = _shop_state(st)
+        key = str(sid)
+        shop["refresh"][key] = int(shop["refresh"].get(key, 0)) + 1
+        info = _shop_payload(st, sid, now)
+        st.save()
+    return ok(info=info)
+
+
+@hl("req_shop_buy")
+def h_shop_buy(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    sid = int(req.get("shop_id") or 0)
+    gid = int(req.get("goods_id") or 0)
+    cnt = max(1, int(req.get("count") or 1))
+    now = _now()
+    items = _shop_items(sid)
+    it = next((x for x in items if int(x["conf_id"]) == gid), None)
+    if it is None:
+        # search all catalogs by conf_id
+        cat = _shop_catalog()
+        for group in ("fixed", "stores"):
+            for slist in cat.get(group, {}).values():
+                for x in slist:
+                    if int(x["conf_id"]) == gid:
+                        it = x
+                        break
+                if it:
+                    break
+            if it:
+                break
+    if it is None:
+        it = {"conf_id": gid, "item_id": gid, "price": 0, "currency": 101, "limit": 0}
+    with st.lock:
+        shop = _shop_state(st)
+        key = "%s:%s" % (sid, gid)
+        total = int(shop["buys"].get(key, 0)) + cnt
+        shop["buys"][key] = total
+        price = int(it.get("price") or 0)
+        cur = int(it.get("currency") or 101)
+        if price > 0 and cur in st.data.get("resources", {}):
+            st.spend(cur, price * cnt)
+        item_id = int(it.get("item_id") or gid)
+        st.add_item(item_id, cnt)
+        st.save()
+    good = {"id": gid, "conf_id": gid, "buy_count": total, "tag": 0,
+            "grid_id": 1, "unlock_ts": 0}
+    _push(srv, conn, "notify_backpack_update",
+          {"type": "add", "data": [{"id": item_id, "count": cnt}]})
+    return ok(goods=good, new_goods=good)
+
+
+# ===========================================================================
+# likes / alliance announcement likes
+# ===========================================================================
+
+def _likes(st) -> dict:
+    return st.data.setdefault("likes", {"selected": {}, "counts": {}, "options": {}
+                                        if False else {}})
+
+
+@hl("req_like_get")
+def h_like_get(srv, conn, req):
+    st = srv.state
+    lid = int((req or {}).get("id") or 0)
+    with st.lock:
+        lk = _likes(st)
+        cnt = int(lk["counts"].get(str(lid), 1))
+        lk["counts"][str(lid)] = cnt
+        st.save()
+    return ok(value=cnt)
+
+
+@hl("req_like_incr")
+def h_like_incr(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    lid = int(req.get("id") or 0)
+    cancel = bool(req.get("cancel"))
+    with st.lock:
+        lk = _likes(st)
+        key = str(lid)
+        cur = int(lk["counts"].get(key, 1))
+        was = bool(lk["selected"].get(key))
+        if cancel and was:
+            cur = max(0, cur - 1)
+        elif not cancel and not was:
+            cur += 1
+        lk["selected"][key] = not cancel
+        lk["counts"][key] = cur
+        st.save()
+    return ok(value=cur)
+
+
+@hl("req_like_get_all_options_value", "req_like_incr_single_option")
+def h_like_options(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    lid = int(req.get("id") or 0)
+    opt = int(req.get("option") or 0)
+    with st.lock:
+        lk = _likes(st)
+        om = lk.setdefault("options", {}).setdefault(str(lid), {})
+        if "option" in req:
+            cur = int(om.get(str(opt), 0))
+            om[str(opt)] = max(0, cur + (-1 if req.get("cancel") else 1))
+        if not om:
+            om["1"] = 1
+        vmap = [{"k": int(k), "v": int(v)} for k, v in om.items()]
+        st.save()
+    return ok(value_map=vmap)
+
+
+@hl("req_alliance_cur_notice_like_data")
+def h_alliance_notice_like(srv, conn, req):
+    st = srv.state
+    with st.lock:
+        lk = _likes(st)
+        ad = lk.setdefault("alliance_notice", {"like": 3, "unlike": 0, "type": 0})
+        st.save()
+    return ok(like_data=dict(ad))
+
+
+@hl("req_alliance_like_notice")
+def h_alliance_like_notice(srv, conn, req):
+    st = srv.state
+    req = req or {}
+    typ = int(req.get("type") or 0)
+    with st.lock:
+        lk = _likes(st)
+        ad = lk.setdefault("alliance_notice", {"like": 3, "unlike": 0, "type": 0})
+        old = int(ad.get("type", 0))
+        if typ == 1:
+            if old == 1:
+                ad["like"] = max(0, int(ad["like"]) - 1)
+                ad["type"] = 0
+            else:
+                if old == 2:
+                    ad["unlike"] = max(0, int(ad["unlike"]) - 1)
+                ad["like"] = int(ad["like"]) + 1
+                ad["type"] = 1
+        elif typ == 2:
+            if old == 2:
+                ad["unlike"] = max(0, int(ad["unlike"]) - 1)
+                ad["type"] = 0
+            else:
+                if old == 1:
+                    ad["like"] = max(0, int(ad["like"]) - 1)
+                ad["unlike"] = int(ad["unlike"]) + 1
+                ad["type"] = 2
+        st.save()
+    return ok(like=int(ad["like"]), unlike=int(ad["unlike"]), last_time=_now())
+
+
+# ===========================================================================
+# timers (called by mock_server heartbeat/background tick)
+# ===========================================================================
+
+def tick(srv, conn, now: int | None = None):
+    now = now or _now()
+    st = srv.state
+    due_queues = []
+    due_barracks = []
+    march_events = []
+    with st.lock:
+        q = st.data.get("queues")
+        if isinstance(q, dict):
+            for ent in (q.get("map") or {}).values():
+                if int(ent.get("status", 1)) == 2 and int(ent.get("end_time", 0)) <= now:
+                    due_queues.append(int(ent["qid"]))
+        training = st.data.get("soldiers", {}).get("training") or {}
+        for bid, tr in training.items():
+            if isinstance(tr, dict) and int(tr.get("finish_ts", 0)) <= now:
+                due_barracks.append(str(bid))
+        w = st.data.get("world") or {}
+        marches = w.get("marches") or {}
+        for mid, m in list(marches.items()):
+            if not isinstance(m, dict):
+                continue
+            mtype = int(m.get("type") or 0)
+            state = int(m.get("state") or 0)
+            if state == 2 and int(m.get("endtime") or 0) <= now:
+                if mtype == 4:
+                    m["state"] = 3
+                    m["_phase"] = "working"
+                    m["_work_end"] = now + int(m.get("_collect_time") or 12)
+                    m["endtime"] = m["_work_end"]
+                elif mtype in (1, 8):
+                    m["state"] = 4
+                    m["_phase"] = "returning"
+                    m["endtime"] = now + int(m.get("_travel") or 5)
+                    if mtype == 8:
+                        crid = int(m.get("_refresh_id") or 1250101)
+                        it = _intel(st)
+                        eid = int(it.get("next_id") or 1)
+                        it["next_id"] = eid + 1
+                        it.setdefault("events", {})[str(eid)] = {
+                            "id": eid, "status": 5, "ts": now, "resource_id": crid}
+                else:
+                    m["state"] = 3
+                    m["_phase"] = "working"
+                    m["_work_end"] = now + int(m.get("_work_time") or 3)
+                    m["endtime"] = m["_work_end"]
+                march_events.append(("update", mid, dict(m)))
+                ex, ey = int(m["endpoint"]["x"]), int(m["endpoint"]["y"])
+                if mtype == 3:
+                    march_events.append(("monster_anim", mid, {"x": ex, "y": ey, "win": False, "ts": now}))
+                elif mtype == 4:
+                    march_events.append(("resource_mark", mid, {"x": ex, "y": ey, "march_id": int(m["id"])}))
+                elif mtype in (1, 8):
+                    march_events.append(("scout_mail", mid, {"x": ex, "y": ey, "kind": mtype}))
+            elif state == 3 and int(m.get("_work_end") or m.get("endtime") or 0) <= now:
+                ex, ey = int(m["endpoint"]["x"]), int(m["endpoint"]["y"])
+                if mtype == 4:
+                    rid = int(m.get("_refresh_id") or 1250101)
+                    res_id, amt = _resource_reward_for(rid)
+                    st.add_res(res_id, amt)
+                    m["_reward"] = [{"id": res_id, "count": amt}]
+                    march_events.append(("resource", mid, [{"id": res_id, "count": amt}]))
+                elif mtype in (2, 3, 20, 25, 100, 101):
+                    st.add_res(101, 5)
+                    st.add_res(102, 200)
+                    st.add_res(103, 200)
+                    m["battleresult"] = 1
+                    march_events.append(("resource", mid, [
+                        {"id": 102, "count": 200}, {"id": 103, "count": 200},
+                        {"id": 101, "count": 5}]))
+                    if mtype == 20:
+                        cap = _capture_capital(st, now)
+                        march_events.append(("capital_capture", mid, cap))
+                    if mtype == 21:
+                        tid = int(m.get("_tower_id") or 0)
+                        if tid:
+                            tws = w.setdefault("towers", {})
+                            tw = dict(tws.get(str(tid)) or {})
+                            tw.update({"state": 0, "aid": live_state.MOCK_AID,
+                                       "uid": MOCK_UID, "abbr": "MCKL",
+                                       "name": "MockLegion", "nick": st.data.get("nickname", "Dave"),
+                                       "flag": 1, "flag_bg": 2, "endtime": now + 3600})
+                            tws[str(tid)] = tw
+                            march_events.append(("tower_capture", mid, {"tower_id": tid, "x": ex, "y": ey}))
+                    if mtype == 3:
+                        march_events.append(("monster_anim", mid, {"x": ex, "y": ey, "win": True, "ts": now}))
+                        w.setdefault("monster_respawns", []).append({"x": ex, "y": ey, "at": now + 12})
+                    if mtype in (2, 3, 20, 21, 100):
+                        march_events.append(("battle_mail", mid, {"x": ex, "y": ey, "type": mtype}))
+                elif mtype == 4:
+                    pass
+                if mtype == 4:
+                    march_events.append(("resource_mark", mid, {"x": ex, "y": ey, "march_id": 0}))
+                elif mtype == 22:
+                    march_events.append(("scout_mail", mid, {"x": ex, "y": ey, "kind": mtype}))
+                m["state"] = 4
+                m["_phase"] = "returning"
+                m["endtime"] = now + int(m.get("_travel") or 5)
+                march_events.append(("update", mid, dict(m)))
+            elif state == 4 and int(m.get("endtime") or 0) <= now:
+                marches.pop(mid, None)
+                march_events.append(("del", mid, dict(m)))
+        # respawn monsters whose death animation finished
+        rs = w.get("monster_respawns") or []
+        if rs:
+            left = []
+            for r in rs:
+                if int(r.get("at") or 0) <= now:
+                    march_events.append(("monster_anim", 0, {"x": r["x"], "y": r["y"], "win": False, "ts": 0}))
+                else:
+                    left.append(r)
+            w["monster_respawns"] = left
+        # Sunfire Castle: when the 5h fight timer expires, the alliance holding
+        # the castle becomes the winner (protected term 4, 7 days president).
+        cw = st.data.get("capital_war") or {}
+        if int(cw.get("state", -1)) == 3 and 0 < int(cw.get("endtime") or 0) <= now:
+            war_end = _finalize_capital_war(st, now)
+            march_events.append(("capital_end", 0, war_end))
+            cw = st.data.get("capital_war") or {}
+        if int(cw.get("state", -1)) == 3:
+            occ = live_state.capital_occupant(st.data)
+            elapsed = now - int(cw.get("occupied_at") or now)
+            if (int(occ.get("aid") or 0) == live_state.MOCK_AID
+                    and elapsed >= CAPITAL_COUNTERATTACK_DELAY):
+                retake = _enemy_retake_capital(st, now)
+                march_events.append(("capital_enemy_retake", 0, retake))
+        if due_queues or due_barracks or march_events:
+            st.save()
+    for qid in due_queues:
+        pushes = _finish_building_queue(srv, conn, qid, now)
+        _do_pushes(srv, conn, pushes)
+    for bid in due_barracks:
+        pushes = _finish_barrack_training(srv, conn, bid, now)
+        _do_pushes(srv, conn, pushes)
+    for kind, mid, payload in march_events:
+        if kind == "update":
+            _push_march_update(srv, conn, payload)
+        elif kind == "del":
+            _push_march_del(srv, conn, int(payload.get("id") or mid),
+                            int(payload.get("type") or 0))
+        elif kind == "resource":
+            _push(srv, conn, "notify_resource_update",
+                  {"type": "add", "data": payload})
+        elif kind == "monster_anim":
+            obj = _find_world_obj(srv, payload["x"], payload["y"], 3)
+            if obj and isinstance(obj.get("map_monster"), dict):
+                mm = obj["map_monster"]
+                change = {"point": obj["point"], "type": 3, "id": int(obj.get("id") or 0),
+                          "map_monster": {"id": mm.get("id"), "atk_point": mm.get("atk_point") or {"x": payload["x"], "y": payload["y"]},
+                                          "win": bool(payload.get("win")), "time": int(payload.get("ts") or 0)}}
+                _push(srv, conn, "notify_world_mapobj_update", {
+                    "point": obj["point"], "change": change, "kid": live_state.WORLD_KID,
+                    "type": 3, "lod": 0})
+        elif kind == "tower_capture":
+            obj = _find_world_obj(srv, payload.get("x", 0), payload.get("y", 0), 24)
+            if obj:
+                _push(srv, conn, "notify_world_mapobj_update", {
+                    "point": obj["point"], "change": obj, "kid": live_state.WORLD_KID,
+                    "type": 24, "lod": 0})
+        elif kind == "resource_mark":
+            obj = _find_world_obj(srv, payload["x"], payload["y"], 2)
+            if obj and isinstance(obj.get("map_resource"), dict):
+                mr = obj["map_resource"]
+                change = {"point": obj["point"], "type": 2, "id": int(obj.get("id") or 0),
+                          "map_resource": {"id": mr.get("id"), "uid": int(mr.get("uid") or 0), "aid": int(mr.get("aid") or 0),
+                                           "march_id": int(payload.get("march_id") or 0), "kid": live_state.WORLD_KID}}
+                _push(srv, conn, "notify_world_mapobj_update", {
+                    "point": obj["point"], "change": change, "kid": live_state.WORLD_KID,
+                    "type": 2, "lod": 0})
+        elif kind == "battle_mail":
+            import features as _feat
+            mid_mail = _feat.add_mail(srv, title="Savaş Raporu",
+                                      content="Hedef X:%d Y:%d saldırıldı. Sonuç: Zafer!" % (payload["x"], payload["y"]),
+                                      rewards=[{"id": 101, "count": 5}])
+            mtail = srv.state.data["mail"]["mails"][-1]
+            _push(srv, conn, "notify_new_mail_syn", {"mail_cover_info": _feat._mail_cover(mtail)})
+            try:
+                import features_gameplay as _fg
+                _push(srv, conn, "notify_mail_type_info_syn", {"infolist": _fg.mail_type_infos(st.data)})
+            except Exception:  # noqa: BLE001
+                pass
+        elif kind == "scout_mail":
+            import features as _feat
+            mid_mail = _feat.add_mail(srv, title="Gözetleme Raporu",
+                                      content="X:%d Y:%d bölgesi gözetlendi. Detaylar ektedir." % (payload["x"], payload["y"]),
+                                      rewards=[])
+            mtail = srv.state.data["mail"]["mails"][-1]
+            _push(srv, conn, "notify_new_mail_syn", {"mail_cover_info": _feat._mail_cover(mtail)})
+            try:
+                import features_gameplay as _fg
+                _push(srv, conn, "notify_mail_type_info_syn", {"infolist": _fg.mail_type_infos(st.data)})
+            except Exception:  # noqa: BLE001
+                pass
+        elif kind == "capital_capture":
+            # Occupied by our alliance during the fight: war continues (state 3)
+            # with our banner on the castle; timer keeps running.
+            end = int(payload.get("endtime") or now)
+            _push(srv, conn, "notify_capital_war_update_state", {
+                "state": 3, "endtime": end, "show_state": 3, "show_endtime": end,
+                "is_first": False, "is_occupy": True, "group": 1,
+            })
+            _push(srv, conn, "notify_capital_war_watch_info",
+                  _capital_war_watch_info(st, now))
+            _push(srv, conn, "notify_world_mapobj_update", {
+                "point": {"x": CAPITAL_POINT[0], "y": CAPITAL_POINT[1]},
+                "change": _capital_war_obj(st, now), "kid": live_state.WORLD_KID,
+                "type": 20, "lod": 0,
+            })
+        elif kind == "capital_enemy_retake":
+            end = int(payload.get("endtime") or now)
+            _push(srv, conn, "notify_capital_war_update_state", {
+                "state": 3, "endtime": end, "show_state": 3, "show_endtime": end,
+                "is_first": False, "is_occupy": True, "group": 1,
+            })
+            _push(srv, conn, "notify_capital_war_watch_info",
+                  _capital_war_watch_info(st, now))
+            _push(srv, conn, "notify_world_mapobj_update", {
+                "point": {"x": CAPITAL_POINT[0], "y": CAPITAL_POINT[1]},
+                "change": _capital_war_obj(st, now), "kid": live_state.WORLD_KID,
+                "type": 20, "lod": 0,
+            })
+        elif kind == "capital_end":
+            end = int(payload.get("endtime") or now)
+            winner = payload.get("winner") or _capital_war_winner_info(st)
+            _push(srv, conn, "notify_capital_war_update_state", {
+                "state": 4, "endtime": end, "show_state": 4, "show_endtime": end,
+                "is_first": False, "is_occupy": True, "group": 1,
+                "winner_alliance": winner,
+            })
+            if payload.get("ours"):
+                _push(srv, conn, "notify_capital_war_win", {
+                    "elect_endtime": end,
+                    "president": int(payload.get("president") or MOCK_UID),
+                    "is_cross_mode": False, "vassal_kid": 0,
+                })
+                _push(srv, conn, "notify_capital_war_president_data", {
+                    "president_data": live_state.capital_president_data(st.data, now),
+                    "is_full": True,
+                })
+            _push(srv, conn, "notify_capital_war_watch_info",
+                  _capital_war_watch_info(st, now))
+            _push(srv, conn, "notify_world_mapobj_update", {
+                "point": {"x": CAPITAL_POINT[0], "y": CAPITAL_POINT[1]},
+                "change": _capital_war_obj(st, now), "kid": live_state.WORLD_KID,
+                "type": 20, "lod": 0,
+            })
