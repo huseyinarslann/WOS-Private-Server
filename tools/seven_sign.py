@@ -138,7 +138,11 @@ def h_one_click(srv, conn, req):
 
 def install():
     global _ORIG_DAY, _ORIG_ALL
-    _ORIG_DAY = features.HANDLERS.get("req_getaward_byday")
-    _ORIG_ALL = features.HANDLERS.get("req_seven_sign_one_click_award")
+    cur_day = features.HANDLERS.get("req_getaward_byday")
+    cur_all = features.HANDLERS.get("req_seven_sign_one_click_award")
+    if cur_day is not None and cur_day is not h_getaward_byday:
+        _ORIG_DAY = cur_day
+    if cur_all is not None and cur_all is not h_one_click:
+        _ORIG_ALL = cur_all
     features.HANDLERS["req_getaward_byday"] = h_getaward_byday
     features.HANDLERS["req_seven_sign_one_click_award"] = h_one_click

@@ -138,7 +138,10 @@ def init_payload(data: dict) -> dict | None:
 def h_unlock_module(srv, conn, req):
     st = srv.state
     if not st.data.get("natural_start"):
-        return _ORIG["req_unlock_module"](srv, conn, req)
+        orig = _ORIG.get("req_unlock_module")
+        if orig is None or orig is h_unlock_module:
+            return ok()
+        return orig(srv, conn, req)
     mid = _int((req or {}).get("module"))
     entry = config()["modules"].get(str(mid))
     if not isinstance(entry, dict):
@@ -168,5 +171,7 @@ def h_unlock_module(srv, conn, req):
 
 
 def install():
-    _ORIG["req_unlock_module"] = features.HANDLERS.get("req_unlock_module")
+    cur = features.HANDLERS.get("req_unlock_module")
+    if cur is not None and cur is not h_unlock_module:
+        _ORIG["req_unlock_module"] = cur
     features.HANDLERS["req_unlock_module"] = h_unlock_module

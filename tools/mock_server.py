@@ -42,6 +42,15 @@ import threading
 import time
 from pathlib import Path
 
+# When launched as a script (`python tools/mock_server.py`), lazy
+# `import mock_server` calls inside feature modules must reuse this running
+# module instance.  Without the alias Python executes the module a second time
+# (under the name "mock_server"), re-running every install() call; e.g.
+# unlock_module.install() would overwrite its legacy fallback with its own
+# handler and recurse on req_unlock_module for legacy fixtures.
+if __name__ == "__main__":
+    sys.modules.setdefault("mock_server", sys.modules[__name__])
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pysproto  # noqa: E402

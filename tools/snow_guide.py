@@ -416,5 +416,7 @@ def h_get_snow_guide_reward(srv, conn, req):
 
 
 def install():
-    _ORIG["req_get_snow_guide_reward"] = features.HANDLERS.get("req_get_snow_guide_reward")
+    cur = features.HANDLERS.get("req_get_snow_guide_reward")
+    if cur is not None and cur is not h_get_snow_guide_reward:
+        _ORIG["req_get_snow_guide_reward"] = cur
     features.HANDLERS["req_get_snow_guide_reward"] = h_get_snow_guide_reward
