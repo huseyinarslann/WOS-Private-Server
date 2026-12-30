@@ -84,7 +84,10 @@ katmanı ile çalışır.
 - **Modül açılışları:** Client `unlock_module_config` 45 modül satırı; `req_unlock_module`
   koşulları (Fırın, bina, guide adımı, sunucu açılış günü) sunucu state'inden doğrulanır,
   `unlocked_modules` kalıcı saklanır, `module_unlock` audit yazılır ve `notify_unlock_module_info`
-  yalnız kayıtlı açılış varsa login paketine eklenir. `BattleFieldDay` koşulları kilitli.
+  yalnız kayıtlı açılış varsa login paketine eklenir. `BattleFieldDay` koşulu 1 tabanlı
+  sunucu açılış günüdür (UTC gece yarısı çapası); Expert/ExpertTravel (gün 114 + F25),
+  FirecrystalScience (F35 + gün 225), RefineScience (F35 + gün 701) gibi modüller bu
+  takvimle açılır.
 - **Arena açılışı:** Doğal hesapta Arena, Fırın 8'de inşa edilebilen Arena binası (326)
   tamamlanınca açılır (`Guide_Arena_Build_1` / `build_levels 326`). Bina yokken tüm düzenli
   `req_arena_*` istekleri 3503 döner ve arena state'ine dokunmaz; cross-server
@@ -101,6 +104,10 @@ katmanı ile çalışır.
   değişmez; init push kapalı içerikle gelir (`activity.id=0`, boş `stage_ts`, `is_can=false`).
   İttifak kurulunca döngü başına bir kez aktif `notify_alliance_duel_info` +
   `notify_alliance_duel_base_info` duyurulur. Legacy fixture'da Duel açıktır.
+- **Tundra/Frontier Trek (Travel):** Client `unlock_module_config[44]` (ExpertTravel)
+  koşulları BattleFieldDay >= 114 (sunucu günü) + Fırın >= 25 ve guide
+  `ExpertTravel_Game_First` (400039) step >= 1. Doğal hesapta bu kapı açılmadan travel
+  modülünün tüm `req_*` uçları 3503 döner, state/audit değişmez. Legacy fixture'da serbesttir.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---

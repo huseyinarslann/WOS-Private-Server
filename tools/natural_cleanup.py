@@ -323,6 +323,32 @@ for _name in list(features.HANDLERS):
     if _name.startswith("req_alliance_duel_"):
         _wrap(_name, _gate_alliance_duel)
 
+
+# ---------------------------------------------------------------------------
+# Tundra/Frontier Trek (client ExpertTravel, module 44):
+#   unlock_module_config[44] = BattleFieldDay >= 114 (server open day) AND
+#   Furnace >= 25; plus guide ExpertTravel_Game_First (400039) step >= 1.
+# Before that all travel_* request handlers return 3503 (no state/audit).
+# ---------------------------------------------------------------------------
+def _travel_open(st) -> bool:
+    try:
+        import travel as _travel
+        return _travel.natural_unlocked(st.data, int(time.time()))
+    except Exception as e:  # noqa: BLE001
+        print("[travel gate] failed: %r" % (e,), flush=True)
+        return False
+
+
+def _gate_travel(srv, conn, req, orig):
+    if not _travel_open(srv.state):
+        return ok(code=E_COND)
+    return orig(srv, conn, req)
+
+
+for _name, _h in list(features.HANDLERS.items()):
+    if getattr(_h, "__module__", "") == "travel" and _name.startswith("req_"):
+        _wrap(_name, _gate_travel)
+
 # --- generic features_more mock-event handlers are not real mechanics ------
 # All handlers still owned by features_more are legacy generic family
 # bookkeeping (fake scores/claims/records).  Natural accounts get 3503 instead

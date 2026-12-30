@@ -9,9 +9,7 @@
    "11": "BattleFieldDay",
    "31": "GuideStepCompleted"
   },
-  "unsupported": {
-   "battlefield_day": "client TimeUtil.GetBattleFieldOpenDay calendar is not modelled; treated as locked"
-  }
+  "battlefield_day": "TimeUtil.GetBattleFieldOpenDay == 1-based server open day counted from UTC midnight of the server-open day (GetBattleFieldOpenTime reduces to ZeroTime(serverOpen))"
  },
  "modules": {
   "4": {
@@ -547,7 +545,7 @@
      "type": 11,
      "kind": "battlefield_day",
      "day": 155,
-     "supported": false
+     "supported": true
     }
    ]
   },
@@ -566,7 +564,7 @@
      "type": 11,
      "kind": "battlefield_day",
      "day": 323,
-     "supported": false
+     "supported": true
     }
    ]
   },
@@ -585,7 +583,7 @@
      "type": 11,
      "kind": "battlefield_day",
      "day": 491,
-     "supported": false
+     "supported": true
     }
    ]
   },
@@ -647,7 +645,7 @@
      "type": 11,
      "kind": "battlefield_day",
      "day": 225,
-     "supported": false
+     "supported": true
     }
    ]
   },
@@ -767,7 +765,7 @@
      "type": 11,
      "kind": "battlefield_day",
      "day": 114,
-     "supported": false
+     "supported": true
     },
     {
      "type": 1,
@@ -793,7 +791,7 @@
      "type": 11,
      "kind": "battlefield_day",
      "day": 114,
-     "supported": false
+     "supported": true
     },
     {
      "type": 1,
@@ -819,7 +817,7 @@
      "type": 11,
      "kind": "battlefield_day",
      "day": 701,
-     "supported": false
+     "supported": true
     },
     {
      "type": 1,
@@ -861,7 +859,7 @@
      "type": 11,
      "kind": "battlefield_day",
      "day": 15,
-     "supported": false
+     "supported": true
     }
    ]
   },

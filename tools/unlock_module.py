@@ -19,7 +19,8 @@ Server (natural accounts):
       building_unlock  building <bid> level >= lv
       open_server_day  server open day (1 + days since account creation) >= day
       guide_step       persisted natural guide step >= step
-      battlefield_day  not modelled -> locked (supported=false in config)
+      battlefield_day  TimeUtil.GetBattleFieldOpenDay == 1-based server open
+                       day (UTC midnight anchor) >= day
   * persists data["unlocked_modules"] (sorted unique ints), audit module_unlock,
     idempotent on repeats; unmet/unknown -> 3503.
   * notify_unlock_module_info is added to login init pushes only when the
@@ -58,9 +59,14 @@ def _int(v, default=0) -> int:
 
 
 def server_day(data: dict, now: int | None = None) -> int:
+    """1-based server open day: client TimeUtil.GetSeverOpenDay() =
+    floor((now - ZeroTime(serverOpen)) / 86400) + 1; ZeroTime is UTC midnight
+    (notify_game_init utc_offset=0).  TimeUtil.GetBattleFieldOpenDay() reduces
+    to the same value (GetBattleFieldOpenTime = ZeroTime(serverOpen))."""
     now = int(time.time()) if now is None else int(now)
     created = _int(data.get("created") or data.get("new_player_seeded_ts"), now) or now
-    return max(1, (now - created) // 86400 + 1)
+    open_mid = int(created) - (int(created) % 86400)
+    return max(1, (int(now) - open_mid) // 86400 + 1)
 
 
 def _furnace_lv(data: dict) -> int:
@@ -81,6 +87,10 @@ def _guide_step(data: dict, gid: int) -> int:
     return 0
 
 
+def guide_step(data: dict, gid: int) -> int:
+    return _guide_step(data, gid)
+
+
 def check_condition(data: dict, cond: dict, now: int) -> bool:
     kind = cond.get("kind")
     if kind == "stove":
@@ -89,9 +99,11 @@ def check_condition(data: dict, cond: dict, now: int) -> bool:
         return _building_lv(data, _int(cond.get("bid"))) >= _int(cond.get("lv"))
     if kind == "open_server_day":
         return server_day(data, now) >= _int(cond.get("day"))
+    if kind == "battlefield_day":
+        return server_day(data, now) >= _int(cond.get("day"))
     if kind == "guide_step":
         return _guide_step(data, _int(cond.get("guide_id"))) >= _int(cond.get("step"))
-    # battlefield_day and any future unknown condition are treated as locked.
+    # any future unknown condition is treated as locked.
     return False
 
 

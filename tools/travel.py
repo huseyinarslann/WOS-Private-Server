@@ -72,6 +72,33 @@ def config() -> dict:
     return _CFG
 
 
+# Natural-start Tundra/Frontier Trek (client ExpertTravel system):
+#   * ExpertTravelHelper.CheckTravelIsUnLock = UnlockHelper.CheckIsUnlock(
+#     UnlockDefine.ModuleID.ExpertTravel = 44) -> unlock_module_config[44]
+#     condition = BattleFieldDay >= 114 + Furnace (Stove) >= 25.
+#       BattleFieldDay == 1-based server open day (UTC midnight anchor).
+#   * ExpertTravelHelper.CheckIsUnLockExpertTravelModule additionally requires
+#     guide ExpertTravel_Game_First (400039) step >= 1.
+# Legacy fixtures stay unrestricted.
+TRAVEL_GUIDE_ID = 400039
+
+
+def natural_unlocked(data: dict, now: int | None = None) -> bool:
+    if not data.get("natural_start"):
+        return True
+    try:
+        import unlock_module as _um
+        entry = (_um.config().get("modules") or {}).get("44")
+        if not isinstance(entry, dict):
+            return False
+        if not _um.conditions_met(data, entry, int(now or time.time())):
+            return False
+        return _um.guide_step(data, TRAVEL_GUIDE_ID) >= 1
+    except Exception as e:  # noqa: BLE001
+        print("[travel gate] failed: %r" % (e,), flush=True)
+        return False
+
+
 def _events() -> dict:
     return config().get("events") or {}
 
