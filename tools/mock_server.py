@@ -85,6 +85,8 @@ import hero_recruit  # noqa: E402,F401  (natural-start hero unlock via real shar
 import natural_cleanup  # noqa: E402,F401  (natural-start guards against legacy freebies/cheats)
 import online_reward  # noqa: E402
 online_reward.install(features.HANDLERS.get("req_receive_online_reward"))
+import seven_sign  # noqa: E402
+seven_sign.install()
 import live_state  # noqa: E402
 from game_state import GameState  # noqa: E402
 
@@ -405,6 +407,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
             "logout_ts": now - 3600 if not natural else 0,
         }),
         ("notify_reward_info", online_reward.init_push_payload(data, now)),
+        ("notify_sevensign_info", seven_sign.push_payload(data, now)),
         ("notify_alliance_init", alliance_payload),
         ("notify_recover_resource_init", {"data": alliance_science.recover_list(data)}),
         ("notify_alliance_science_init", alliance_science.science_init_push(data, now)),

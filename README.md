@@ -14,8 +14,8 @@ katmanı ile çalışır.
 ## Özellikler
 
 - **Gerçek protokol:** TCP üzerinden 2 baytlık uzunluk öneki + sproto paketleme,
-  XOR (tip 1) ve RC4 (tip 2) şifreleme, `loginauth` oturum anahtarı, 55 parçalı
-  giriş push paketi (`notify_reward_info` dahil).
+  XOR (tip 1) ve RC4 (tip 2) şifreleme, `loginauth` oturum anahtarı, 56 parçalı
+  giriş push paketi (`notify_reward_info` + `notify_sevensign_info` dahil).
 - **Kalıcı state:** Birincil kayıt SQLite (`tools/mock_state.db`, WAL) + atomik
   JSON aynası (`tools/mock_state.json`). Kaynak değişimleri `resource_ledger`,
   önemli işlemler `audit_log`, tüm istekler `request_log` tablolarına yazılır.
@@ -60,6 +60,9 @@ katmanı ile çalışır.
 - **Doğal güvenlik:** Doğal hesapta `req_cheat_*` / `*_cheat_*` ve generic
   `features_more` mock-event uçları 3503; pet (Fırın 18 + gün 25), hero training
   (Fırın 13), homeland ve Supremacy ödülleri kilit/şart kontrollü.
+- **7 günlük giriş:** `req_getaward_byday` / `req_seven_sign_one_click_award`
+  client `sevendays_sign_in` ödülleriyle (101×500, 50012×1, ...), `notify_sevensign_info`
+  push'u ile.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---
