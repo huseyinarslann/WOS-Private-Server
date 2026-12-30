@@ -85,6 +85,10 @@ katmanı ile çalışır.
   koşulları (Fırın, bina, guide adımı, sunucu açılış günü) sunucu state'inden doğrulanır,
   `unlocked_modules` kalıcı saklanır, `module_unlock` audit yazılır ve `notify_unlock_module_info`
   yalnız kayıtlı açılış varsa login paketine eklenir. `BattleFieldDay` koşulları kilitli.
+- **Arena açılışı:** Doğal hesapta Arena, Fırın 8'de inşa edilebilen Arena binası (326)
+  tamamlanınca açılır (`Guide_Arena_Build_1` / `build_levels 326`). Bina yokken tüm düzenli
+  `req_arena_*` istekleri 3503 döner ve arena state'ine dokunmaz; cross-server
+  `req_arena_slg_*` doğal modda 3503'tür. Legacy fixture'da Arena serbesttir.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---

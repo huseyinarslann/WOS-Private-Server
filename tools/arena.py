@@ -665,12 +665,41 @@ def rank_range(st, now: int | None = None) -> dict:
 # dispatch + handlers
 # ---------------------------------------------------------------------------
 
+# Regular Arena opens with the Arena building (CityDefine.Arena = 326).
+# Evidence from the client: build_levels 326 (max_lv 1, cost {}, time 2,
+# preCond [301,8]); Guide_Arena_Build_1 triggers with IsSameBuildingLevel
+# 301;8 and guides construction of 326 (GuideID.Arena_Build = 200118); the
+# Arena screen is opened from the constructed building (Guide_Arena_Open_1
+# runs on ARENA_MAIN_VIEW).  Natural accounts are gated on building 326 lv>=1;
+# legacy mid-game fixtures keep the previous unrestricted behaviour.
+ARENA_BUILDING_BID = 326
+
+
+def building_lv(data: dict, bid: int) -> int:
+    b = (data.get("buildings") or {}).get(str(int(bid)))
+    if not isinstance(b, dict):
+        return 0
+    try:
+        return int(b.get("lv") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def arena_unlocked(data: dict) -> bool:
+    if not data.get("natural_start"):
+        return True
+    return building_lv(data, ARENA_BUILDING_BID) >= 1
+
+
 def dispatch(srv, conn, name: str, req: dict) -> dict:
     if name.startswith("req_arena_slg"):
         if srv.state.data.get("natural_start"):
             return ok(code=3503)  # cross-server arena (slg) not available on a natural server
         return _LEGACY_DISPATCH(srv, conn, name, req)
     st = srv.state
+    if not arena_unlocked(st.data):
+        # No arena state/audit mutation before the Arena building exists.
+        return ok(code=3503)
     req = req or {}
     now = _now()
     if name == "req_arena_get_opponent":
