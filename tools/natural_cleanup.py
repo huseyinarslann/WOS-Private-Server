@@ -379,6 +379,34 @@ for _name, _h in list(features.HANDLERS.items()):
     if getattr(_h, "__module__", "") in ("arsenal_league", "arsenal_war") and _name.startswith("req_"):
         _wrap(_name, _gate_arsenal)
 
+
+# ---------------------------------------------------------------------------
+# Alliance Showdown (client AllianceWarCtrl / showdown_config[1].player_level
+# = 10): enrollment/UI requires Furnace >= 10 (AllianceWarHelper.GetRedPointEnroll)
+# and a real alliance (AllianceCtrl.IsPlayerInAlliance).  Natural accounts get
+# closed activity init pushes (endtime 0 -> IsOpenActivity false) and every
+# req_alliance_showdown_* returns 3503 until Furnace >= 10 + data.alliance;
+# tick stays silent and announces the active season once per cycle on unlock.
+# ---------------------------------------------------------------------------
+def _showdown_open(st) -> bool:
+    try:
+        import alliance_showdown as _sd
+        return _sd.natural_unlocked(st.data)
+    except Exception as e:  # noqa: BLE001
+        print("[showdown gate] failed: %r" % (e,), flush=True)
+        return False
+
+
+def _gate_showdown(srv, conn, req, orig):
+    if not _showdown_open(srv.state):
+        return ok(code=E_COND)
+    return orig(srv, conn, req)
+
+
+for _name, _h in list(features.HANDLERS.items()):
+    if getattr(_h, "__module__", "") == "alliance_showdown" and _name.startswith("req_alliance_showdown_"):
+        _wrap(_name, _gate_showdown)
+
 # --- generic features_more mock-event handlers are not real mechanics ------
 # All handlers still owned by features_more are legacy generic family
 # bookkeeping (fake scores/claims/records).  Natural accounts get 3503 instead

@@ -485,6 +485,54 @@ def activity_payload(s: dict, now: int | None = None) -> dict:
             "endtime": cs + CYCLE_SEC}
 
 
+# ---------------------------------------------------------------------------
+# Natural-start Alliance Showdown opening gate:
+#   client showdown_config[1].player_level = 10 -> enrollment/UI requires
+#   Furnace >= 10 (AllianceWarHelper.GetRedPointEnroll) and a real alliance
+#   (AllianceCtrl.IsPlayerInAlliance; AllianceWarActivityView shows the
+#   no-alliance state / furnace requirement).  activity_prefab[2301001]
+#   (showdown_ui_1) has an empty open_condiftion, so the server state is the
+#   gate authority.  Natural accounts get closed activity pushes (endtime 0
+#   -> AllianceWarCtrl:IsOpenActivity() false) and 3503 on all requests until
+#   Furnace >= 10 + data.alliance; then tick announces the active season once
+#   per cycle.  Legacy fixtures keep the previous always-open behaviour.
+# ---------------------------------------------------------------------------
+SHOWDOWN_OPEN_FURNACE_LV = 10
+
+
+def natural_unlocked(data: dict) -> bool:
+    if not data.get("natural_start"):
+        return True
+    b = (data.get("buildings") or {}).get("301")
+    al = data.get("alliance")
+    return (_int(b.get("lv")) if isinstance(b, dict) else 0) >= SHOWDOWN_OPEN_FURNACE_LV \
+        and isinstance(al, dict) and _int(al.get("aid")) > 0
+
+
+def closed_kingdom_payload() -> dict:
+    return {"id": ACTIVITY_ID, "starttime": 0, "endtime": 0}
+
+
+def closed_global_payload() -> dict:
+    return {"season": 0, "stage": 0, "round": 0, "starttime": 0,
+            "stagetime": 0, "endtime": 0}
+
+
+def init_payloads(data: dict, now: int | None = None) -> dict:
+    """notify_alliance_showdown_{activity,global_activity,grade} payloads."""
+    now = _now() if now is None else int(now)
+    if not natural_unlocked(data):
+        return {"kingdom": closed_kingdom_payload(), "global": closed_global_payload(),
+                "grade": {"grade": 0, "max_grade": 0}}
+    s = data.get("alliance_showdown") or {}
+    return {
+        "kingdom": kingdom_activity_payload(s),
+        "global": activity_payload(s, now),
+        "grade": {"grade": _int(s.get("stars"), 0),
+                  "max_grade": _int(s.get("max_stars"), 100)},
+    }
+
+
 def kingdom_activity_payload(s: dict) -> dict:
     cs = _int(s.get("cycle_start"), 0)
     return {"id": ACTIVITY_ID, "starttime": cs, "endtime": cs + CYCLE_SEC}
@@ -744,7 +792,23 @@ def _flush(srv, conn, pushes) -> None:
 
 def tick(srv, conn, now: int | None = None) -> bool:
     now = _now() if now is None else int(now)
-    pushes = sync(srv.state, now)
+    st = srv.state
+    if st.data.get("natural_start") and not natural_unlocked(st.data):
+        return False
+    pushes = sync(st, now)
+    if st.data.get("natural_start"):
+        s = st.data.get("alliance_showdown") or {}
+        cs = _int(s.get("cycle_start"), 0)
+        if cs and _int(s.get("_natural_announced_cycle"), -1) != cs:
+            with st.lock:
+                s["_natural_announced_cycle"] = cs
+                st.save()
+            pp = init_payloads(st.data, now)
+            pushes = [
+                ("notify_alliance_showdown_activity", {"activity": pp["kingdom"]}),
+                ("notify_alliance_showdown_global_activity", {"activity": pp["global"]}),
+                ("notify_alliance_showdown_grade", pp["grade"]),
+            ] + pushes
     if pushes:
         _flush(srv, conn, pushes)
         return True

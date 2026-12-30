@@ -433,6 +433,16 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[unlock module init] failed: %r" % (_e,), flush=True)
         unlock_pushes = []
+    try:
+        _showdown_payloads = alliance_showdown.init_payloads(data, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[showdown init] failed: %r" % (_e,), flush=True)
+        _sd = data.get("alliance_showdown") or {}
+        _showdown_payloads = {
+            "kingdom": alliance_showdown.kingdom_activity_payload(_sd),
+            "global": alliance_showdown.activity_payload(_sd, now),
+            "grade": {"grade": int(_sd.get("stars") or 0),
+                      "max_grade": int(_sd.get("max_stars") or 100)}}
     pushes = [
         # Guides MUST be the first init push: CityScene.InitManager (and
         # CityManager.OnCheckMistBubble) check GuideCtrl:CheckGuideStep(
@@ -466,12 +476,12 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         ("notify_intelligence_info", radar.init_push(data, now)),
         ("notify_alliance_duel_info", alliance_duel.info_payload(state, now)),
         ("notify_alliance_duel_base_info", alliance_duel.base_info_payload(state)),
-        ("notify_alliance_showdown_activity", {"activity": alliance_showdown.kingdom_activity_payload(state.data["alliance_showdown"])}),
-        ("notify_alliance_showdown_global_activity", {"activity": alliance_showdown.activity_payload(state.data["alliance_showdown"], now)}),
+        ("notify_alliance_showdown_activity", {"activity": _showdown_payloads["kingdom"]}),
+        ("notify_alliance_showdown_global_activity", {"activity": _showdown_payloads["global"]}),
         ("notify_relic_adventure_info", {"info": labyrinth.info_payload(state, now)}),
         ("notify_homeland_info", {"homeland_info": homeland.full_info_payload(state, now)}),
         *garden_pushes,
-        ("notify_alliance_showdown_grade", {"grade": int(state.data["alliance_showdown"].get("stars") or 0), "max_grade": int(state.data["alliance_showdown"].get("max_stars") or 100)}),
+        ("notify_alliance_showdown_grade", _showdown_payloads["grade"]),
         ("notify_shelter_info", live_state.shelter_info(data)),
         ("notify_stove_info", {
             "switch": int(data.get("stove", {}).get("switch", 1)),

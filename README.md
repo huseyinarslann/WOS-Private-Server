@@ -112,6 +112,11 @@ katmanı ile çalışır.
   şartı (`arsenalwar_config` / `arsenal_league match_config`). Doğal hesapta bu kapı
   açılmadan arsenal_league/arsenal_war modüllerinin tüm `req_*` uçları 3503 döner,
   state/audit değişmez; tick çalışmaz. Fırın 16 + gerçek ittifak sonrası normal akış.
+- **Alliance Showdown:** Client `showdown_config[1].player_level = 10` → Fırın >= 10 +
+  gerçek ittifak şartı. Doğal hesapta kapı öncesi init push'ları kapalı gelir
+  (`activity.endtime=0`, `season=0`, `grade=0/0`), 23 `req_alliance_showdown_*` isteği
+  3503 döner ve tick çalışmaz; Fırın 10 + ittifak sonrası döngü başına bir kez aktif
+  Showdown duyurusu yapılır. Legacy fixture'da Showdown açıktır.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---
