@@ -127,6 +127,14 @@ katmanı ile çalışır.
   (`activity.endtime=0`, `season=0`, `grade=0/0`), 23 `req_alliance_showdown_*` isteği
   3503 döner ve tick çalışmaz; Fırın 10 + ittifak sonrası döngü başına bir kez aktif
   Showdown duyurusu yapılır. Legacy fixture'da Showdown açıktır.
+- **Doğal orta oyun (Hastane / eğitim kampı / pet):** Hastane binası 331 (Fırın 10,
+  `103x80`, 2s) tamamlanmadan 4 `req_hospital_*` 3503 döner; doğal dünya savaşlarında
+  müfreze başına %10 (ceil, min 1; `estimated`) yaralı `soldiers.wounded`'a ayrılır,
+  `hospital_wound` audit + `notify_hospital_wound_soldiers` push ile bildirilir ve
+  gerçek tedavi kuyruğu/maliyet/ledger/tick akışı çalışır. Hero Training Camp kapısı
+  Fırın 13; pet kapısı Fırın 18 + sunucu günü 25 (UTC çapası) — gün 24'te 3503, gün
+  25'te starter pet food (115x500) + 55001 domestication/unlock/upgrade gerçek
+  config ve audit/ledger ile çalışır.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---

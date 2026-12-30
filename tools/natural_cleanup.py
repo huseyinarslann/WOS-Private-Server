@@ -52,8 +52,12 @@ def _furnace_lv(st) -> int:
 
 
 def _server_day(st) -> int:
-    created = _int(st.data.get("created") or st.data.get("new_player_seeded_ts") or time.time())
-    return max(1, (int(time.time()) - created) // 86400 + 1)
+    # UTC-midnight anchor (notify_game_init utc_offset=0), same as
+    # unlock_module.server_day / client TimeUtil.GetSeverOpenDay.
+    now = int(time.time())
+    created = _int(st.data.get("created") or st.data.get("new_player_seeded_ts") or now) or now
+    open_mid = created - (created % 86400)
+    return max(1, (now - open_mid) // 86400 + 1)
 
 
 def _pet_unlocked(st) -> bool:
@@ -116,6 +120,21 @@ def _gate_hero_train(srv, conn, req, orig):
     return orig(srv, conn, req)
 
 
+def _hospital_open(st) -> bool:
+    try:
+        import hospital as _hospital
+        return _hospital.natural_unlocked(st.data)
+    except Exception as e:  # noqa: BLE001
+        print("[hospital gate] failed: %r" % (e,), flush=True)
+        return False
+
+
+def _gate_hospital(srv, conn, req, orig):
+    if not _hospital_open(srv.state):
+        return ok(code=E_COND)
+    return orig(srv, conn, req)
+
+
 def _gate_supremacy_reward(srv, conn, req, orig):
     sw = srv.state.data.get("supremacy_war") or {}
     offices = sw.get("offices") if isinstance(sw.get("offices"), dict) else {}
@@ -146,6 +165,11 @@ for _name, _h in list(features.HANDLERS.items()):
         _wrap(_name, _gate_alliance_no_member)
     elif _name.startswith("req_alliances_"):
         _wrap(_name, _gate_alliance_no_member)
+
+# --- hospital (Infirmary building 331, build_levels pre [301,10]) -----------
+for _name, _h in list(features.HANDLERS.items()):
+    if getattr(_h, "__module__", "") == "hospital" and _name.startswith("req_hospital_"):
+        _wrap(_name, _gate_hospital)
 
 # --- pets (Furnace 18 + open day 25) ---------------------------------------
 for _name in list(features.HANDLERS):

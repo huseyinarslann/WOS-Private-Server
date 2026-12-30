@@ -1676,6 +1676,51 @@ def _return_march_troops(st, march):
     return back
 
 
+# Natural world-battle wounds: the client exposes no world-battle wound-rate
+# config (hospital treatment_time/cost are per-soldier config values, but the
+# share of a marching squad wounded in battle is server-side).  Estimated rule:
+# 10% (ceil, at least 1) of each committed squad is wounded after a natural
+# battle victory; wounded soldiers leave the march and wait in soldiers.wounded
+# for the Hospital (building 331), survivors return home normally.
+NATURAL_BATTLE_WOUND_PCT = 10
+
+
+def _natural_battle_wounds(st, march: dict, now: int) -> list[dict]:
+    """Move estimated battle wounded from a natural march to hospital state."""
+    if not isinstance(march, dict) or not march.get("_natural_troops"):
+        return []
+    if not st.data.get("natural_start"):
+        return []
+    soldiers = (march.get("squad_list") or {}).get("soldier") or []
+    wounded: dict[int, int] = {}
+    for sq in soldiers:
+        if not isinstance(sq, dict):
+            continue
+        sid = int(sq.get("id") or 0)
+        cnt = int(sq.get("count") or 0)
+        if sid <= 0 or cnt <= 0:
+            continue
+        w = max(1, (cnt * NATURAL_BATTLE_WOUND_PCT + 99) // 100)
+        w = min(cnt, w)
+        if w <= 0:
+            continue
+        sq["count"] = cnt - w
+        wounded[sid] = wounded.get(sid, 0) + w
+    if not wounded:
+        return []
+    wmap = st.data.setdefault("soldiers", {}).setdefault("wounded", {})
+    for sid, cnt in wounded.items():
+        wmap[str(sid)] = int(wmap.get(str(sid), 0)) + cnt
+    pairs = [{"k": int(sid), "v": int(cnt)} for sid, cnt in sorted(wounded.items())]
+    st.audit("hospital_wound", category="hospital",
+             before={"wounded": {k: int(v) for k, v in wmap.items() if int(v) > 0}},
+             after={"wounded": {str(p["k"]): int(wmap.get(str(p["k"]), 0)) for p in pairs}},
+             detail={"march_id": int(march.get("id") or 0),
+                     "source": "world_battle", "pct": NATURAL_BATTLE_WOUND_PCT,
+                     "estimated": True})
+    return pairs
+
+
 def _furnace_level(st) -> int:
     try:
         return int(((st.data.get("buildings") or {}).get("301") or {}).get("lv") or 0)
@@ -2676,6 +2721,9 @@ def tick(srv, conn, now: int | None = None):
                     st.note_resource_reason(102, "world_battle")
                     st.note_resource_reason(103, "world_battle")
                     m["battleresult"] = 1
+                    wound_pairs = _natural_battle_wounds(st, m, now)
+                    if wound_pairs:
+                        march_events.append(("wounded", mid, wound_pairs))
                     if mtype == 3:
                         try:
                             import daily as _daily
@@ -2788,6 +2836,9 @@ def tick(srv, conn, now: int | None = None):
             _push(srv, conn, "notify_soldier_update",
                   {"type": "add", "data": [{"id": int(x["id"]), "count": int(x["count"])}
                                            for x in (payload or [])]})
+        elif kind == "wounded":
+            _push(srv, conn, "notify_hospital_wound_soldiers",
+                  {"wound_soldiers": list(payload or [])})
         elif kind == "monster_anim":
             obj = _find_world_obj(srv, payload["x"], payload["y"], 3)
             if obj and isinstance(obj.get("map_monster"), dict):

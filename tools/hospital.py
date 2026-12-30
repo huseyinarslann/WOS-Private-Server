@@ -24,6 +24,17 @@ import features
 from features import ok, push
 
 _CFG = None
+# CityDefine/EntityConfigBuildID: hospital building 331 (build_levels.json:
+# lv1 pre [301, 10], cost {103: 80}, time 2s).  Natural accounts cannot use the
+# Hospital until the building exists; legacy fixtures keep the old behaviour.
+HOSPITAL_BUILDING_BID = 331
+
+
+def natural_unlocked(data: dict) -> bool:
+    if not data.get("natural_start"):
+        return True
+    b = (data.get("buildings") or {}).get(str(HOSPITAL_BUILDING_BID)) or {}
+    return int(b.get("lv") or 0) >= 1
 
 
 def config() -> dict:
