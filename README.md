@@ -75,6 +75,12 @@ katmanı ile çalışır.
   tekrar, audit ve restart kalıcılığı sağlar; `req_guide_come_survivor` (3 seçenek,
   gerçek yatak 308/102 şartı, sağlıklı/hasta survivor push'u) ve `req_guide_dead_survivor`
   (Plot_StoryLine step 8) gerçek client `guide.survivor` config'iyle çalışır.
+- **Erken Snowstorm rehberi:** Client `snowstorm_comming` iki dalga (SnowStormFirst
+  guide step 1 → 3600s countdown; Fırın 6 → 86400s), `snowstrom_task` görevleri
+  (Fırın 5/8 + wood/coal stoğu), `notify_snow_guide_info` / `notify_update_snowquest` /
+  `notify_snow_end`, `req_get_snow_guide_reward` gerçek ödüller, fail ve otomatik
+  başarı akışı; SQLite/JSON kalıcı + audit. Etkinlik başladıktan sonra login init
+  paketine `notify_snow_guide_info` eklenir (56 → 57).
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---

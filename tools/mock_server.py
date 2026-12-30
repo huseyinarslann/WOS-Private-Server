@@ -90,6 +90,8 @@ seven_sign.install()
 import garden_activity  # noqa: E402,F401  (Garden Guide + 7-day Home Sign real handlers)
 import guide  # noqa: E402  (natural-start in-game guide/tutorial state)
 guide.install()
+import snow_guide  # noqa: E402  (natural-start early snowstorm guide waves)
+snow_guide.install()
 import live_state  # noqa: E402
 from game_state import GameState  # noqa: E402
 
@@ -409,6 +411,16 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[garden init] failed: %r" % (_e,), flush=True)
         garden_pushes = []
+    # Early Snowstorm guide (natural accounts only): once wave 1/2 has started
+    # (or finished), login reports the active/completed state to SnowGuideCtrl.
+    snow_pushes = []
+    try:
+        _sp = snow_guide.init_payload(state, now)
+        if _sp:
+            snow_pushes.append(("notify_snow_guide_info", _sp))
+    except Exception as _e:  # noqa: BLE001
+        print("[snow guide init] failed: %r" % (_e,), flush=True)
+        snow_pushes = []
     pushes = [
         # Guides MUST be the first init push: CityScene.InitManager (and
         # CityManager.OnCheckMistBubble) check GuideCtrl:CheckGuideStep(
@@ -432,6 +444,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         }),
         ("notify_reward_info", online_reward.init_push_payload(data, now)),
         ("notify_sevensign_info", seven_sign.push_payload(data, now)),
+        *snow_pushes,
         ("notify_alliance_init", alliance_payload),
         ("notify_recover_resource_init", {"data": alliance_science.recover_list(data)}),
         ("notify_alliance_science_init", alliance_science.science_init_push(data, now)),
@@ -1245,6 +1258,11 @@ class MockServer:
                 capital_war.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[capital_war tick] failed: %r" % (e,))
+
+            try:
+                snow_guide.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[snow_guide tick] failed: %r" % (e,))
 
             try:
                 if homeland.maybe_unlock(self.state, now):

@@ -1,0 +1,280 @@
+{
+ "meta": {
+  "source": "client v1.35.46 snowstorm_comming/snowstorm/snowstrom_task + systemconfig.guide.snow_guide",
+  "generator": "tools/gen_snow_guide_config.py",
+  "estimated": {
+   "task_1350003_resource": "condition {200,193} is server-driven; jump building 302 (Sawmill) => wood stock (103) target 10000",
+   "task_1350006_resource": "condition {200,194} is server-driven; jump building 303 (Coal Mine) => coal stock (104) target 200000",
+   "fail_reward_grant": "fail_reward granted automatically when an uncompleted storm ends (reduced consolation, real config values)",
+   "auto_success_at_end": "if requirements are met but reward was not claimed before storm end, success_reward is granted automatically"
+  }
+ },
+ "comming": {
+  "1": {
+   "snow_type": 5,
+   "next_id": 2,
+   "trigger_condition": [
+    31,
+    200131,
+    1
+   ],
+   "tasks": [
+    1350003,
+    1350001
+   ],
+   "success_reward": [
+    [
+     102,
+     4000
+    ],
+    [
+     103,
+     4000
+    ],
+    [
+     104,
+     1200
+    ]
+   ],
+   "fail_reward": [
+    [
+     102,
+     2000
+    ],
+    [
+     103,
+     2000
+    ],
+    [
+     104,
+     600
+    ]
+   ]
+  },
+  "2": {
+   "snow_type": 6,
+   "next_id": 0,
+   "trigger_condition": [
+    1,
+    6
+   ],
+   "tasks": [
+    1350006,
+    1350004
+   ],
+   "success_reward": [
+    [
+     500220,
+     5
+    ],
+    [
+     500200,
+     20
+    ],
+    [
+     600002,
+     2
+    ],
+    [
+     100072,
+     20
+    ]
+   ],
+   "fail_reward": [
+    [
+     500220,
+     5
+    ],
+    [
+     500200,
+     20
+    ],
+    [
+     600002,
+     2
+    ],
+    [
+     100072,
+     20
+    ]
+   ]
+  }
+ },
+ "snowstorm": {
+  "1": {
+   "count_down": 10,
+   "time": 720,
+   "cd": 86400,
+   "lv": 1,
+   "warm": -2,
+   "showwarm": -5,
+   "show_ui": 1,
+   "is_show_coming": 1
+  },
+  "2": {
+   "count_down": 12,
+   "time": 720,
+   "cd": 86400,
+   "lv": 2,
+   "warm": -5,
+   "showwarm": -10,
+   "show_ui": 1,
+   "is_show_coming": 1
+  },
+  "3": {
+   "count_down": 13,
+   "time": 720,
+   "cd": 86400,
+   "lv": 3,
+   "warm": -9,
+   "showwarm": -20,
+   "show_ui": 1,
+   "is_show_coming": 1
+  },
+  "4": {
+   "count_down": 15,
+   "time": 720,
+   "cd": 86400,
+   "lv": 4,
+   "warm": -12,
+   "showwarm": -30,
+   "show_ui": 1,
+   "is_show_coming": 1
+  },
+  "5": {
+   "count_down": 3600,
+   "time": 720,
+   "cd": 1,
+   "lv": 2,
+   "warm": -4,
+   "showwarm": -10,
+   "show_ui": 1,
+   "is_show_coming": 1
+  },
+  "6": {
+   "count_down": 86400,
+   "time": 720,
+   "cd": 86400,
+   "lv": 3,
+   "warm": -7,
+   "showwarm": -20,
+   "show_ui": 1,
+   "is_show_coming": 1
+  },
+  "7": {
+   "count_down": 10,
+   "time": 720,
+   "cd": 86400,
+   "lv": 1,
+   "warm": 0,
+   "showwarm": -5,
+   "show_ui": 0,
+   "is_show_coming": 0
+  },
+  "8": {
+   "count_down": 10,
+   "time": 720,
+   "cd": 86400,
+   "lv": 4,
+   "warm": -2,
+   "showwarm": -5,
+   "show_ui": 1,
+   "is_show_coming": 0
+  },
+  "9": {
+   "count_down": 10,
+   "time": 720,
+   "cd": 86400,
+   "lv": 3,
+   "warm": 0,
+   "showwarm": -5,
+   "show_ui": 0,
+   "is_show_coming": 0
+  },
+  "10": {
+   "count_down": 0,
+   "time": 720,
+   "cd": 86400,
+   "lv": 4,
+   "warm": -2,
+   "showwarm": -5,
+   "show_ui": 1,
+   "is_show_coming": 0
+  }
+ },
+ "tasks": {
+  "1350001": {
+   "num": 5,
+   "jump": [
+    40004,
+    301,
+    5
+   ],
+   "task_type": 107,
+   "kind": "furnace_level",
+   "building": 301,
+   "target": 5
+  },
+  "1350003": {
+   "num": 10000,
+   "jump": [
+    40003,
+    302,
+    24
+   ],
+   "task_type": 142,
+   "condition": [
+    200,
+    193
+   ],
+   "des": "task_desc_050",
+   "kind": "resource_stock",
+   "resource_id": 103,
+   "target": 10000,
+   "estimated": {
+    "resource_id": "jump building 302 = Sawmill -> wood (103)"
+   }
+  },
+  "1350004": {
+   "num": 8,
+   "jump": [
+    40004,
+    301,
+    8
+   ],
+   "task_type": 107,
+   "kind": "furnace_level",
+   "building": 301,
+   "target": 8
+  },
+  "1350006": {
+   "num": 200000,
+   "jump": [
+    40003,
+    303,
+    24
+   ],
+   "task_type": 142,
+   "condition": [
+    200,
+    194
+   ],
+   "des": "task_desc_049",
+   "kind": "resource_stock",
+   "resource_id": 104,
+   "target": 200000,
+   "estimated": {
+    "resource_id": "jump building 303 = Coal Mine -> coal (104)"
+   }
+  }
+ },
+ "system": {
+  "snow_guide": {
+   "mailid": 10013,
+   "function_open_conditon": [
+    1,
+    1
+   ]
+  }
+ }
+}
