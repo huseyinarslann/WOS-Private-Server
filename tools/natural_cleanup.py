@@ -349,6 +349,36 @@ for _name, _h in list(features.HANDLERS.items()):
     if getattr(_h, "__module__", "") == "travel" and _name.startswith("req_"):
         _wrap(_name, _gate_travel)
 
+
+# ---------------------------------------------------------------------------
+# Arsenal League / Arsenal War: client arsenal_league / arsenalwar
+# match_config.player_castlelv = 16 (Furnace >= 16) and alliance-based events
+# (ArsenalWarHelper.GetArsenalWarActivityTabState / IsUnlockLegion,
+# ArsenalLeagueCompetitionHelper.IsCanJoinCompetition / IsUnlockLegion).
+# Natural accounts need Furnace >= 16 AND a real data.alliance; before that all
+# arsenal_league / arsenal_war handlers (including spectator/guess/cheat-free
+# request endpoints) return 3503 with no state/audit mutation.
+# ---------------------------------------------------------------------------
+def _arsenal_open(st) -> bool:
+    try:
+        import arsenal_league as _al
+        import arsenal_war as _aw
+        return bool(_al.natural_unlocked(st.data)) and bool(_aw.natural_unlocked(st.data))
+    except Exception as e:  # noqa: BLE001
+        print("[arsenal gate] failed: %r" % (e,), flush=True)
+        return False
+
+
+def _gate_arsenal(srv, conn, req, orig):
+    if not _arsenal_open(srv.state):
+        return ok(code=E_COND)
+    return orig(srv, conn, req)
+
+
+for _name, _h in list(features.HANDLERS.items()):
+    if getattr(_h, "__module__", "") in ("arsenal_league", "arsenal_war") and _name.startswith("req_"):
+        _wrap(_name, _gate_arsenal)
+
 # --- generic features_more mock-event handlers are not real mechanics ------
 # All handlers still owned by features_more are legacy generic family
 # bookkeeping (fake scores/claims/records).  Natural accounts get 3503 instead

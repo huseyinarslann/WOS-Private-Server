@@ -460,7 +460,26 @@ def ensure_state(st, now: int | None = None) -> bool:
 
 
 
+# Natural-start opening gate: Arsenal League is an alliance event requiring
+# Furnace >= arsenal_league match_config.player_castlelv (16) and a real
+# alliance (client ArsenalLeagueCompetitionHelper IsCanJoinCompetition /
+# IsUnlockLegion checks Furnace >= player_castlelv and alliance membership).
+# Legacy fixtures stay unrestricted.
+ARSENAL_OPEN_FURNACE_LV = 16
+
+
+def natural_unlocked(data: dict) -> bool:
+    if not data.get("natural_start"):
+        return True
+    b = (data.get("buildings") or {}).get("301")
+    al = data.get("alliance")
+    return (_int(b.get("lv")) if isinstance(b, dict) else 0) >= ARSENAL_OPEN_FURNACE_LV \
+        and isinstance(al, dict) and _int(al.get("aid")) > 0
+
+
 def tick(srv, conn, now: int | None = None) -> bool:
+    if srv.state.data.get("natural_start") and not natural_unlocked(srv.state.data):
+        return False
     return AB.tick(self_mod, srv, conn, now)
 
 def _members(st) -> list[int]:

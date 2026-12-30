@@ -108,6 +108,10 @@ katmanı ile çalışır.
   koşulları BattleFieldDay >= 114 (sunucu günü) + Fırın >= 25 ve guide
   `ExpertTravel_Game_First` (400039) step >= 1. Doğal hesapta bu kapı açılmadan travel
   modülünün tüm `req_*` uçları 3503 döner, state/audit değişmez. Legacy fixture'da serbesttir.
+- **Arsenal League / Arsenal War:** Client `player_castlelv = 16` (Fırın >= 16) + ittifak
+  şartı (`arsenalwar_config` / `arsenal_league match_config`). Doğal hesapta bu kapı
+  açılmadan arsenal_league/arsenal_war modüllerinin tüm `req_*` uçları 3503 döner,
+  state/audit değişmez; tick çalışmaz. Fırın 16 + gerçek ittifak sonrası normal akış.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---
