@@ -171,7 +171,8 @@ def ensure_state(st, now: int | None = None) -> bool:
     changed = False
     with st.lock:
         hm = _hm(st)
-        defaults = {"unlocked": True, "buildings": {}, "next_id": 1, "coins": 0, "wood": 0,
+        defaults = {"unlocked": not bool(st.data.get("natural_start")),
+                    "buildings": {}, "next_id": 1, "coins": 0, "wood": 0,
                     "pieces": {}, "shop_bought": {}, "shop_refresh_ts": 0, "token_ts": 0,
                     "life_tree_ts": now, "like_count": 0, "daily_like_time": 0, "like_day": "",
                     "like_day_count": 0, "assist": [], "assist_record": [], "be_like_record": [],

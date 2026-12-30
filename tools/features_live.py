@@ -211,7 +211,7 @@ def _build_duration(cost_time: int, data: dict | None = None, attr: str | None =
     return max(1, t)
 
 
-_RES_KEYS = ("101", "102", "103", "104", "105", "100101")
+_RES_KEYS = ("101", "102", "103", "104", "105", "106", "107", "100101")
 
 
 def _pay_cost(st, cost: dict) -> bool:
@@ -250,9 +250,12 @@ def h_upgrade_building(srv, conn, req):
     pushes = []
     with st.lock:
         b = st.building(bid)
-        if b is None:
-            return ok(code=3503)  # err_condition_not_enough_level
-        cur_lv = int(b.get("lv", 0))
+        if b is not None and (int(b.get("status") or 0) != 0 or int(b.get("qid") or 0) != 0):
+            return ok(code=3503)  # already under construction/upgrade
+        is_new_build = b is None
+        # building from scratch: only configured level-1 rows (natural start:
+        # constructionsite lv0 -> queue -> lv1 on finish)
+        cur_lv = 0 if is_new_build else int(b.get("lv", 0))
         target_lv = cur_lv + 1
         bcfg = _build_cfg().get(str(bid)) or {}
         lvcfg = (bcfg.get("levels") or {}).get(str(target_lv))
@@ -282,14 +285,18 @@ def h_upgrade_building(srv, conn, req):
                 return ok(code=51)
             st.spend(101, 50)
             before_lv = cur_lv
+            if is_new_build:
+                b = {"lv": 0, "status": 0, "qid": 0, "furniture": []}
+                st.data["buildings"][str(bid)] = b
             b["lv"] = target_lv
             b["status"] = 0
             b["qid"] = 0
             live_state.sync_furniture(st.data)
             st.save()
-            st.audit("building_upgrade_finish", category="city",
+            st.audit("building_upgrade_start" if is_new_build else "building_upgrade_finish",
+                     category="city",
                      before={"bid": bid, "lv": before_lv}, after={"bid": bid, "lv": target_lv},
-                     detail={"use_diamond": True, "diamond_cost": 50})
+                     detail={"use_diamond": True, "diamond_cost": 50, "new_build": is_new_build})
             try:
                 import daily as _daily
                 _daily.add_progress(st, "build_upgrade", 1, now)
@@ -305,6 +312,11 @@ def h_upgrade_building(srv, conn, req):
             _refund_cost(st, cost)
             st.save()
             return ok(code=4206)  # no idle queue
+        if is_new_build:
+            # construction site: lv 0 until queue finish (shelter_info skips
+            # lv<=0; notify_building_upgrade_finish adds the lv1 building)
+            b = {"lv": 0, "status": 1, "qid": 0, "furniture": []}
+            st.data["buildings"][str(bid)] = b
         qid = int(ent["qid"])
         ent["status"] = 2
         ent["end_time"] = now + duration
@@ -355,8 +367,12 @@ def h_upgrade_building_cancel(srv, conn, req):
                 break
         b = st.building(bid)
         if b is not None:
-            b["status"] = 0
-            b["qid"] = 0
+            if int(b.get("lv", 0)) <= 0:
+                # cancel of a brand-new construction: remove the lv0 site
+                st.data["buildings"].pop(str(bid), None)
+            else:
+                b["status"] = 0
+                b["qid"] = 0
         st.save()
         if qid:
             pushes.append(("notify_queue_cancel", {"qid": qid}))
@@ -402,15 +418,17 @@ def h_purchase_queue_time(srv, conn, req):
         q = _queues(st)
         ent = q["map"].get(str(qid)) or q["map"].get(qid)
         if ent is None:
-            ent = {"qid": qid, "base": {"qtype": 1, "purchased_endtime": -1,
-                                        "first_activion": False},
-                   "status": 1, "end_time": 0, "total_time": 0, "help_id": 0,
-                   "bid": 0, "target_lv": 0, "base_lv": 0}
-            q["map"][str(qid)] = ent
-            q["next_qid"] = max(int(q.get("next_qid", 1)), qid + 1)
+            return ok(code=3503)
+        cost = 100 * cnt
+        if st.res(101) < cost:
+            return ok(code=51)
         ent["base"]["purchased_endtime"] = now + cnt * 2 * 86400
-        st.spend(101, 100 * cnt)
+        st.spend(101, cost)
+        st.note_resource_reason(101, "purchase_queue_time")
         st.save()
+        st.audit("queue_purchase", category="city", before={"qid": qid},
+                 after={"qid": qid, "purchased_endtime": int(ent["base"]["purchased_endtime"])},
+                 detail={"count": cnt, "diamond_cost": cost})
         qlist = live_state.queue_list(st.data)
     _push(srv, conn, "notify_queue_info", {"queue_map": qlist})
     return ok(purchased_endtime=int(ent["base"]["purchased_endtime"]))
@@ -450,30 +468,136 @@ def _apply_survivor_assignment(data, sid, fid_work, typ):
     return True
 
 
+def _natural_station(st, fid_work):
+    """Return (building, entry, conf_fid) for a built lv>=1 station furniture."""
+    try:
+        import furniture as _furn
+        fcfg = _furn._furn_cfg(int(fid_work) % 1_000_000)
+    except Exception:  # noqa: BLE001
+        fcfg = None
+    if not fcfg or not int(fcfg.get("isstation") or 0):
+        return None
+    for bid_s, b in (st.data.get("buildings") or {}).items():
+        if int(b.get("lv") or 0) < 1:
+            continue
+        for f in b.get("furniture") or []:
+            if not isinstance(f, dict):
+                continue
+            if int(f.get("fid") or 0) != int(fid_work):
+                continue
+            base = f.get("base") if isinstance(f.get("base"), dict) else {}
+            if int(base.get("lv") if base.get("lv") is not None else f.get("lv", 0)) < 1:
+                continue
+            return str(bid_s), f, int(fid_work) % 1_000_000
+    return None
+
+
+def _natural_assign_one(st, sid, fid_work, typ, now):
+    """Validate + apply a natural-start survivor assignment. Returns error code."""
+    s = _find_survivor(st.data, sid)
+    if s is None:
+        return 6303  # err_survivor_id_wrong
+    typ = int(typ or 1)
+    if typ == 2:
+        s["fid_work"] = 0
+        s["working"] = False
+        return 0
+    if typ != 1:
+        return 6302  # err_survivor_status_wrong
+    if s.get("is_sick") or int(s.get("status") or 0) != 0:
+        return 6302
+    fid_work = int(fid_work or 0)
+    if fid_work <= 0:
+        return 3503
+    cur = int(s.get("fid_work") or 0)
+    if cur and cur != fid_work:
+        return 6300  # err_survivor_working
+    if cur == fid_work:
+        return 0
+    if _natural_station(st, fid_work) is None:
+        return 3503  # station not built / not a workstation
+    for other in st.data.get("survivors") or []:
+        if not isinstance(other, dict) or int(other.get("sid", -1)) == int(sid):
+            continue
+        if int(other.get("fid_work") or 0) == fid_work:
+            return 6300  # station already occupied
+    s["fid_work"] = fid_work
+    return 0
+
+
 @hl("req_survivor_send_or_fired")
 def h_survivor_send_or_fired(srv, conn, req):
     st = srv.state
     req = req or {}
+    natural = bool(st.data.get("natural_start"))
+    err = 0
     with st.lock:
         live_state.ensure_seed(st)
-        _apply_survivor_assignment(st.data, req.get("sid"), req.get("fid_work"),
-                                   req.get("type") or 1)
-        live_state.sync_furniture(st.data)
-        st.save()
+        if natural:
+            err = _natural_assign_one(st, req.get("sid"), req.get("fid_work"),
+                                      req.get("type") or 1, _now())
+        if not err:
+            if not natural:
+                _apply_survivor_assignment(st.data, req.get("sid"), req.get("fid_work"),
+                                           req.get("type") or 1)
+            live_state.sync_furniture(st.data)
+            st.save()
+            if natural:
+                s = _find_survivor(st.data, req.get("sid"))
+                st.audit("survivor_assign", category="city",
+                         before={}, after={"sid": int(req.get("sid") or 0),
+                                           "fid_work": int(s.get("fid_work") or 0) if s else 0,
+                                           "type": int(req.get("type") or 1)},
+                         detail={"natural": True})
+            payload = live_state.survivors_push(st.data)
+        else:
+            payload = None
+    if err:
+        return ok(code=err)
+    if natural:
+        push(srv, conn, "notify_survivor_info", payload)
     return ok()
 
 
 @hl("req_survivor_send_and_fired_batch")
 def h_survivor_batch(srv, conn, req):
     st = srv.state
+    natural = bool(st.data.get("natural_start"))
+    err = 0
     with st.lock:
         live_state.ensure_seed(st)
-        for it in (req or {}).get("req_data") or []:
-            if isinstance(it, dict):
+        raw_items = (req or {}).get("req_data") or []
+        if isinstance(raw_items, dict):
+            raw_items = list(raw_items.values())
+        items = [it for it in raw_items if isinstance(it, dict)]
+        if natural:
+            snap = [dict(s) for s in st.data.get("survivors") or [] if isinstance(s, dict)]
+            for it in items:
+                err = _natural_assign_one(st, it.get("sid"), it.get("fid_work"),
+                                          it.get("type") or 1, _now())
+                if err:
+                    st.data["survivors"] = snap
+                    break
+        else:
+            for it in items:
                 _apply_survivor_assignment(st.data, it.get("sid"), it.get("fid_work"),
                                            it.get("type") or 1)
-        live_state.sync_furniture(st.data)
-        st.save()
+        if not err:
+            live_state.sync_furniture(st.data)
+            st.save()
+            if natural:
+                st.audit("survivor_assign_batch", category="city", before={},
+                         after={"items": [{"sid": int(it.get("sid") or 0),
+                                           "fid_work": int(it.get("fid_work") or 0),
+                                           "type": int(it.get("type") or 1)} for it in items]},
+                         detail={"natural": True})
+            payload = live_state.survivors_push(st.data)
+        else:
+            payload = None
+    if err:
+        return ok(code=err)
+    if natural:
+        push(srv, conn, "notify_survivor_info", payload)
     return ok()
 
 
@@ -482,12 +606,32 @@ def h_survivor_work_start(srv, conn, req):
     st = srv.state
     sid = int((req or {}).get("sid") or 0)
     now = _now()
+    natural = bool(st.data.get("natural_start"))
     with st.lock:
         s = _find_survivor(st.data, sid)
+        if natural:
+            if s is None:
+                return ok(code=6303)
+            if not int(s.get("fid_work") or 0):
+                return ok(code=6305)  # err_survivor_not_working (no station)
+            if s.get("is_sick") or int(s.get("status") or 0) != 0:
+                return ok(code=6302)
+            if _natural_station(st, int(s["fid_work"])) is None:
+                return ok(code=3503)
         if s:
             s["working"] = True
             s["work_start_ts"] = now
             st.save()
+            if natural:
+                st.audit("survivor_work_start", category="city",
+                         before={"sid": sid, "working": False},
+                         after={"sid": sid, "working": True, "work_start_ts": now},
+                         detail={"fid_work": int(s.get("fid_work") or 0)})
+            payload = live_state.survivors_push(st.data)
+        else:
+            payload = None
+    if natural and payload:
+        push(srv, conn, "notify_survivor_info", payload)
     return ok(time=now)
 
 
@@ -495,6 +639,7 @@ def h_survivor_work_start(srv, conn, req):
 def h_survivor_work_pause(srv, conn, req):
     st = srv.state
     now = _now()
+    natural = bool(st.data.get("natural_start"))
     with st.lock:
         for sid in (req or {}).get("sid_list") or []:
             s = _find_survivor(st.data, sid)
@@ -502,6 +647,13 @@ def h_survivor_work_pause(srv, conn, req):
                 s["working"] = False
                 s["work_pause_ts"] = now
         st.save()
+        if natural:
+            st.audit("survivor_work_pause", category="city", before={},
+                     after={"sid_list": [int(x) for x in ((req or {}).get("sid_list") or [])],
+                            "work_pause_ts": now}, detail={"natural": True})
+        payload = live_state.survivors_push(st.data) if natural else None
+    if natural:
+        push(srv, conn, "notify_survivor_info", payload)
     return ok()
 
 
@@ -931,20 +1083,46 @@ def h_soldier_dismiss(srv, conn, req):
 def h_soldier_set_prefab(srv, conn, req):
     st = srv.state
     prefab = (req or {}).get("prefab") or {}
+    natural = bool(st.data.get("natural_start"))
+    if natural and (not isinstance(prefab, dict) or not prefab):
+        return ok(code=3503)
     with st.lock:
         prefs = st.data.setdefault("soldiers", {}).setdefault("prefabs", [])
-        pid = int(prefab.get("id") or (len(prefs) + 1))
-        prefs.append({"id": pid, "prefab": prefab.get("prefab") or {}})
-        st.save()
+        pid = int(prefab.get("id") or 0) if isinstance(prefab, dict) else 0
+        if natural and pid <= 0:
+            pid = len(prefs) + 1
+        if not pid:
+            pid = len(prefs) + 1
+        entry = {"id": pid, "prefab": prefab.get("prefab") if isinstance(prefab, dict) else {}}
+        if natural:
+            existing = next((i for i, x in enumerate(prefs)
+                             if isinstance(x, dict) and int(x.get("id") or 0) == pid), None)
+            if existing is not None:
+                prefs[existing] = entry
+            else:
+                prefs.append(entry)
+            st.save()
+            st.audit("soldier_prefab_save", category="army", before={}, after=entry,
+                     detail={"natural": True})
+        else:
+            prefs.append(entry)
+            st.save()
     return ok()
 
 
 @hl("req_soldier_set_auto_join_prefab")
 def h_soldier_set_auto(srv, conn, req):
     st = srv.state
+    prefab = (req or {}).get("prefab") or {}
+    natural = bool(st.data.get("natural_start"))
+    if natural and (not isinstance(prefab, dict) or not prefab):
+        return ok(code=3503)
     with st.lock:
-        st.data.setdefault("soldiers", {})["auto_join_prefab"] = (req or {}).get("prefab") or {}
+        st.data.setdefault("soldiers", {})["auto_join_prefab"] = prefab
         st.save()
+        if natural:
+            st.audit("soldier_auto_join_prefab", category="army", before={},
+                     after={"prefab": prefab}, detail={"natural": True})
     return ok()
 
 
@@ -1438,10 +1616,83 @@ def _march_squad(req, state):
     return {"id": 1, "hero_id": heroes, "soldier": soldiers}
 
 
+_MARCH_TYPES = {1, 2, 3, 4, 8, 20, 21, 22, 23, 25, 100, 101}
+
+
+def _natural_march_check(st, req):
+    """Validate a natural-start march request. Returns (code, pairs, mtype, ex, ey)."""
+    endpoint = req.get("endpoint")
+    form = req.get("formation")
+    if not isinstance(endpoint, dict) or not isinstance(form, dict):
+        return 3503, [], 0, 0, 0
+    try:
+        ex, ey = int(endpoint.get("x")), int(endpoint.get("y"))
+    except (TypeError, ValueError):
+        return 3503, [], 0, 0, 0
+    if ex < 1 or ex > 1023 or ey < 1 or ey > 1023:
+        return 3503, [], 0, 0, 0
+    mtype = int(req.get("type") or 0)
+    if mtype not in _MARCH_TYPES:
+        return 3503, [], 0, 0, 0
+    if _furnace_level(st) < 7:  # systemconfig.world_city.unlock_world_map_lv
+        return 3503, [], 0, 0, 0
+    pairs = _norm_pairs(form.get("soldier"))
+    if not pairs:
+        return 3503, [], 0, 0, 0
+    idle = st.data.get("soldiers", {}).get("idle", {})
+    for sid, cnt in pairs:
+        if cnt <= 0 or _soldier_info(sid) is None:
+            return 3503, [], 0, 0, 0
+        if int(idle.get(str(sid), 0)) < cnt:
+            return 51, [], 0, 0, 0
+    heroes = _norm_pairs(form.get("hero_id"))
+    if not heroes:
+        return 3503, [], 0, 0, 0
+    # pair_int_int for hero_id is {position: hero_id}
+    for pos, hid in heroes:
+        if st.hero(hid) is None:
+            return 3503, [], 0, 0, 0
+    return 0, pairs, mtype, ex, ey
+
+
+def _return_march_troops(st, march):
+    """Return surviving march troops to idle for natural-start marches."""
+    if not isinstance(march, dict):
+        return []
+    if not march.get("_natural_troops"):
+        return []
+    idle = st.data.setdefault("soldiers", {}).setdefault("idle", {})
+    back = []
+    for sq in (march.get("squad_list") or {}).get("soldier") or []:
+        if not isinstance(sq, dict):
+            continue
+        sid = int(sq.get("id") or 0)
+        cnt = int(sq.get("count") or 0)
+        if sid <= 0 or cnt <= 0:
+            continue
+        idle[str(sid)] = int(idle.get(str(sid), 0)) + cnt
+        back.append({"id": sid, "count": cnt})
+    march["_natural_troops"] = False
+    return back
+
+
+def _furnace_level(st) -> int:
+    try:
+        return int(((st.data.get("buildings") or {}).get("301") or {}).get("lv") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def world_march_create(srv, conn, req):
     st = srv.state
     req = req or {}
     now = _now()
+    natural = bool(st.data.get("natural_start"))
+    nat_pairs = []
+    if natural:
+        ncode, nat_pairs, mtype, _ex, _ey = _natural_march_check(st, req)
+        if ncode:
+            return ok(code=ncode)
     mtype = int(req.get("type") or 4)
     endpoint = req.get("endpoint") or {"x": 518, "y": 514}
     ex, ey = int(endpoint.get("x") or 518), int(endpoint.get("y") or 514)
@@ -1456,6 +1707,11 @@ def world_march_create(srv, conn, req):
         target = _find_world_obj(srv, ex, ey)
     target_type = int(target.get("type", 0)) if target else 0
     target_obj_id = int(target.get("id", 0)) if target else 0
+    if natural:
+        if target is None:
+            return ok(code=3503)
+        if want_type and target_type != want_type:
+            return ok(code=3503)
     tpayload = {}
     if target:
         for k, v in target.items():
@@ -1559,9 +1815,26 @@ def world_march_create(srv, conn, req):
                 "targetid": target_obj_id or 0, "target_aid": 0, "target_side": 0}
         else:
             march["_work_time"] = 3
+        removed_troops = []
+        if natural:
+            idle = st.data.setdefault("soldiers", {}).setdefault("idle", {})
+            for sid, cnt in nat_pairs:
+                left = int(idle.get(str(sid), 0)) - int(cnt)
+                if left > 0:
+                    idle[str(sid)] = left
+                else:
+                    idle.pop(str(sid), None)
+                removed_troops.append({"id": int(sid), "count": -int(cnt)})
+            march["_natural_troops"] = True
         w["marches"][str(mid)] = march
         st.save()
+        if natural:
+            st.audit("world_march_start", category="world", before={"soldiers": 0},
+                     after={"mid": mid, "type": mtype, "endpoint": {"x": ex, "y": ey}},
+                     detail={"squad": march.get("squad_list"), "travel": travel})
     _push_march_add(srv, conn, march)
+    if natural and removed_troops:
+        _push(srv, conn, "notify_soldier_update", {"type": "del", "data": removed_troops})
     return ok(march_info=march)
 
 
@@ -1570,13 +1843,22 @@ def h_world_march_recall(srv, conn, req):
     st = srv.state
     mid = str(int((req or {}).get("id") or 0))
     removed = None
+    back = []
+    natural = bool(st.data.get("natural_start"))
     with st.lock:
         w = _world(st)
         removed = (w.get("marches") or {}).pop(mid, None)
+        if removed and natural:
+            back = _return_march_troops(st, removed)
+            st.audit("world_march_recall", category="world", before={"mid": int(mid)},
+                     after={"mid": int(mid), "returned": back}, detail={})
         st.save()
     if removed:
         _push_march_del(srv, conn, int(removed.get("id") or mid),
                         int(removed.get("type") or 0))
+        if natural and back:
+            _push(srv, conn, "notify_soldier_update",
+                  {"type": "add", "data": [{"id": x["id"], "count": x["count"]} for x in back]})
     return ok()
 
 
@@ -1892,8 +2174,12 @@ def _hs_apply_item(st, hs, iid: int, amount: int, now: int, changes: list,
     if 50000 <= iid <= 50069:
         # hero card: unlock when missing, otherwise convert to hero shards
         if st.hero(iid) is None:
-            import mock_server as _ms
-            st.data["heroes"][str(iid)] = _ms.make_hero(iid, now)
+            if st.data.get("natural_start"):
+                import hero_recruit as _hr
+                st.data["heroes"][str(iid)] = _hr._new_hero(iid, now)
+            else:
+                import mock_server as _ms
+                st.data["heroes"][str(iid)] = _ms.make_hero(iid, now)
             try:
                 import daily as _daily
                 _daily.add_progress(st, "recruit_hero", 1, now)
@@ -2149,23 +2435,44 @@ def h_shop_buy(srv, conn, req):
             if it:
                 break
     if it is None:
-        it = {"conf_id": gid, "item_id": gid, "price": 0, "currency": 101, "limit": 0}
+        return ok(code=3503)  # unknown goods: never grant pseudo-items
     with st.lock:
         shop = _shop_state(st)
         key = "%s:%s" % (sid, gid)
         total = int(shop["buys"].get(key, 0)) + cnt
-        shop["buys"][key] = total
+        limit = int(it.get("limit") or 0)
+        if limit > 0 and total > limit:
+            return ok(code=3503)
         price = int(it.get("price") or 0)
         cur = int(it.get("currency") or 101)
-        if price > 0 and cur in st.data.get("resources", {}):
-            st.spend(cur, price * cnt)
+        spent_res, spent_bag = [], []
+        if price > 0:
+            need = price * cnt
+            if str(cur) in (st.data.get("resources") or {}):
+                if st.res(cur) < need:
+                    return ok(code=51)
+                st.spend(cur, need)
+                st.note_resource_reason(cur, "shop_buy")
+                spent_res = [{"id": cur, "count": need}]
+            else:
+                if st.item_count(cur) < need:
+                    return ok(code=51)
+                st.add_item(cur, -need)
+                spent_bag = [{"id": cur, "count": -need}]
+        shop["buys"][key] = total
         item_id = int(it.get("item_id") or gid)
         st.add_item(item_id, cnt)
         st.save()
+        st.audit("shop_buy", category="shop", before={"buys": total - cnt},
+                 after={"buys": total}, detail={"shop_id": sid, "conf_id": gid,
+                                                "item_id": item_id, "count": cnt,
+                                                "spent_res": spent_res, "spent_bag": spent_bag})
     good = {"id": gid, "conf_id": gid, "buy_count": total, "tag": 0,
             "grid_id": 1, "unlock_ts": 0}
+    if spent_res:
+        _push(srv, conn, "notify_resource_update", {"type": "del", "data": spent_res})
     _push(srv, conn, "notify_backpack_update",
-          {"type": "add", "data": [{"id": item_id, "count": cnt}]})
+          {"type": "add", "data": spent_bag + [{"id": item_id, "count": cnt}]})
     return ok(goods=good, new_goods=good)
 
 
@@ -2352,6 +2659,7 @@ def tick(srv, conn, now: int | None = None):
                     except Exception:  # noqa: BLE001
                         pass
                     st.add_res(res_id, amt)
+                    st.note_resource_reason(res_id, "world_gather")
                     m["_reward"] = [{"id": res_id, "count": amt}]
                     march_events.append(("resource", mid, [{"id": res_id, "count": amt}]))
                     try:
@@ -2364,6 +2672,9 @@ def tick(srv, conn, now: int | None = None):
                     st.add_res(101, 5)
                     st.add_res(102, 200)
                     st.add_res(103, 200)
+                    st.note_resource_reason(101, "world_battle")
+                    st.note_resource_reason(102, "world_battle")
+                    st.note_resource_reason(103, "world_battle")
                     m["battleresult"] = 1
                     if mtype == 3:
                         try:
@@ -2404,6 +2715,10 @@ def tick(srv, conn, now: int | None = None):
                 m["endtime"] = now + int(m.get("_travel") or 5)
                 march_events.append(("update", mid, dict(m)))
             elif state == 4 and int(m.get("endtime") or 0) <= now:
+                if st.data.get("natural_start") and m.get("_natural_troops"):
+                    back = _return_march_troops(st, m)
+                    if back:
+                        march_events.append(("soldiers_back", mid, back))
                 marches.pop(mid, None)
                 march_events.append(("del", mid, dict(m)))
         # respawn monsters whose death animation finished
@@ -2469,6 +2784,10 @@ def tick(srv, conn, now: int | None = None):
         elif kind == "resource":
             _push(srv, conn, "notify_resource_update",
                   {"type": "add", "data": payload})
+        elif kind == "soldiers_back":
+            _push(srv, conn, "notify_soldier_update",
+                  {"type": "add", "data": [{"id": int(x["id"]), "count": int(x["count"])}
+                                           for x in (payload or [])]})
         elif kind == "monster_anim":
             obj = _find_world_obj(srv, payload["x"], payload["y"], 3)
             if obj and isinstance(obj.get("map_monster"), dict):

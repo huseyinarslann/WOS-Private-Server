@@ -79,6 +79,12 @@ import travel  # noqa: E402,F401  (Tundra Trek / Frontier Trek travel system)
 import alliance_science  # noqa: E402,F401  (alliance science research/donate/bonus + alliance help)
 import travel_achievements  # noqa: E402,F401  (Tundra/Frontier expert achievements)
 import capital_war  # noqa: E402,F401  (Capital War presidency/offices/skills/gifts: real state)
+import furniture  # noqa: E402,F401  (city furniture create/upgrade: real client config costs/caps)
+import alliance_core  # noqa: E402,F401  (natural-start alliance create/join/manage: real config)
+import hero_recruit  # noqa: E402,F401  (natural-start hero unlock via real shard costs)
+import natural_cleanup  # noqa: E402,F401  (natural-start guards against legacy freebies/cheats)
+import online_reward  # noqa: E402
+online_reward.install(features.HANDLERS.get("req_receive_online_reward"))
 import live_state  # noqa: E402
 from game_state import GameState  # noqa: E402
 
@@ -366,6 +372,8 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     data = state.data
     day = 86400
     zero = now - (now % day)
+    natural = bool(data.get("natural_start"))
+    open_ts = int(data.get("created") or data.get("new_player_seeded_ts") or now) if natural else now - 30 * day
     alliance_payload = {"player": live_state.user_alliance(data)}
     al = live_state.alliance_struct(data)
     if al:
@@ -389,13 +397,14 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         # this push (otherwise it keeps its value from the previous session).
         ("notify_player_power_update", live_state.power_update(data, now)),
         ("notify_game_init", {
-            "project_start_ts": now - 30 * day,
+            "project_start_ts": open_ts,
             "servertime": now,
             "utc_offset": 0,
-            "open_time": now - 30 * day,
+            "open_time": open_ts,
             "zero_time": zero,
-            "logout_ts": now - 3600,
+            "logout_ts": now - 3600 if not natural else 0,
         }),
+        ("notify_reward_info", online_reward.init_push_payload(data, now)),
         ("notify_alliance_init", alliance_payload),
         ("notify_recover_resource_init", {"data": alliance_science.recover_list(data)}),
         ("notify_alliance_science_init", alliance_science.science_init_push(data, now)),
@@ -862,11 +871,17 @@ class MockServer:
                  crypt_mode: str = "mirror", secret_key: bytes = DEFAULT_SECRET_KEY,
                  push_after_loaddata: bool = True, verbose: bool = True,
                  init_pushes: bool = True, init_delay: float = 0.35,
-                 state_path: str | None = None, state: GameState | None = None):
+                 state_path: str | None = None, state: GameState | None = None,
+                 natural_start: bool = False):
         if crypt_mode not in CRYPT_MODES:
             raise ValueError("crypt_mode must be one of %r" % (CRYPT_MODES,))
         self.c2s, self.s2c = load_schemas()
         self.state = state or GameState(state_path)
+        self.natural_start = bool(natural_start)
+        try:
+            self.state.natural_start = self.natural_start
+        except Exception:  # noqa: BLE001
+            pass
         self._seed_state()
         self.host = host
         self.port = port
@@ -884,10 +899,20 @@ class MockServer:
         self._next_id = 0
 
     def _seed_state(self):
-        """Seed mutable state from the same data the init pushes announce."""
+        """Seed mutable state from the same data the init pushes announce.
+
+        Natural new-player mode (CLI default) seeds a Furnace-lv1 starter
+        village for a pristine state (tools/new_player_seed.py) and does NOT
+        inject the legacy 4x level-30 starter heroes.  Existing states and the
+        legacy in-memory test fixture keep the old mid-game seed.
+        """
         now = int(time.time())
-        self.state.seed_heroes(make_heroes(now))
-        live_state.ensure_seed(self.state)
+        import new_player_seed as _nps
+        if self.natural_start and _nps.is_pristine(self.state.data):
+            live_state.ensure_seed(self.state)
+        else:
+            self.state.seed_heroes(make_heroes(now))
+            live_state.ensure_seed(self.state)
 
     # -- lifecycle --------------------------------------------------------
     def log(self, msg: str):
@@ -1193,15 +1218,20 @@ class MockServer:
             except Exception as e:  # noqa: BLE001
                 self.log("[capital_war tick] failed: %r" % (e,))
 
-            handler = getattr(self, "on_" + proto.name, None)
-            if handler is not None:
-                resp_data = handler(conn, req_data)
+            natural = bool(self.state.data.get("natural_start"))
+            if natural and (proto.name.startswith("req_cheat_") or "_cheat_" in proto.name):
+                # natural-start accounts never get cheat/debug endpoints
+                resp_data = {"code": 3503}
             else:
-                fh = features.HANDLERS.get(proto.name)
-                if fh is not None:
-                    resp_data = fh(self, conn, req_data)
+                handler = getattr(self, "on_" + proto.name, None)
+                if handler is not None:
+                    resp_data = handler(conn, req_data)
                 else:
-                    resp_data = self._default_response(proto)
+                    fh = features.HANDLERS.get(proto.name)
+                    if fh is not None:
+                        resp_data = fh(self, conn, req_data)
+                    else:
+                        resp_data = self._default_response(proto)
 
             if resp_data is None or proto.response is None:
                 self.state.record_request(
@@ -1462,6 +1492,8 @@ class MockServer:
             return h
 
     def on_req_recruit_hero(self, conn: ConnState, req: dict) -> dict:
+        if self.state.data.get("natural_start"):
+            return hero_recruit.recruit(self, conn, req)
         hid = int((req or {}).get("id") or 50000)
         return {"code": 0, "result": self._find_hero(conn, hid)}
 
@@ -1563,6 +1595,9 @@ def main(argv=None):
                     help="persistent game state JSON path (default tools/mock_state.json; empty = memory only)")
     ap.add_argument("--fresh-state", action="store_true",
                     help="delete the state file before starting")
+    ap.add_argument("--midgame-start", action="store_true",
+                    help="legacy playable furnace-22 starter village for a pristine "
+                         "state (default: natural Furnace lv1 new-player start)")
     args = ap.parse_args(argv)
 
     state_path = args.state or None
@@ -1576,7 +1611,8 @@ def main(argv=None):
                         push_after_loaddata=not args.no_push_base_info,
                         init_pushes=not args.no_init_pushes,
                         init_delay=args.init_delay,
-                        state_path=state_path)
+                        state_path=state_path,
+                        natural_start=not args.midgame_start)
     server.start()
     try:
         while True:

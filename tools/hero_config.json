@@ -19,410 +19,491 @@
   },
   "notes": [
    "level/xp and shard tables are identical for all dataset heroes",
-   "hero XP item id mapping is not verified; level-up enforces furnace requirement only",
+   "furnace_required comes from client game_config_default_hero_level.need_center_lv (absent => 0: levels 1..20 need no Furnace; 21 => Furnace 10 ... 80 => Furnace 25); xp_required = client uplv_cost [107, xp] and matches the dataset",
+   "hero level-up consumes Hero EXP resource 107 (heroes.upgrade_level)",
    "star promotion consumes hero shard item 500000+(hid-50000) (same convention as hero search drops)"
   ]
  },
  "levels": [
   {
    "level": 1,
-   "furnace_required": 4,
-   "xp_required": 0
+   "furnace_required": 0,
+   "xp_required": 0,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 2,
-   "furnace_required": 4,
-   "xp_required": 480
+   "furnace_required": 0,
+   "xp_required": 480,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 3,
-   "furnace_required": 4,
-   "xp_required": 690
+   "furnace_required": 0,
+   "xp_required": 690,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 4,
-   "furnace_required": 4,
-   "xp_required": 920
+   "furnace_required": 0,
+   "xp_required": 920,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 5,
-   "furnace_required": 4,
-   "xp_required": 1200
+   "furnace_required": 0,
+   "xp_required": 1200,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 6,
-   "furnace_required": 4,
-   "xp_required": 1500
+   "furnace_required": 0,
+   "xp_required": 1500,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 7,
-   "furnace_required": 4,
-   "xp_required": 1800
+   "furnace_required": 0,
+   "xp_required": 1800,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 8,
-   "furnace_required": 4,
-   "xp_required": 2200
+   "furnace_required": 0,
+   "xp_required": 2200,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 9,
-   "furnace_required": 4,
-   "xp_required": 2600
+   "furnace_required": 0,
+   "xp_required": 2600,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 10,
-   "furnace_required": 4,
-   "xp_required": 3100
+   "furnace_required": 0,
+   "xp_required": 3100,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 11,
-   "furnace_required": 4,
-   "xp_required": 3800
+   "furnace_required": 0,
+   "xp_required": 3800,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 12,
-   "furnace_required": 4,
-   "xp_required": 4200
+   "furnace_required": 0,
+   "xp_required": 4200,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 13,
-   "furnace_required": 4,
-   "xp_required": 5100
+   "furnace_required": 0,
+   "xp_required": 5100,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 14,
-   "furnace_required": 4,
-   "xp_required": 5700
+   "furnace_required": 0,
+   "xp_required": 5700,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 15,
-   "furnace_required": 4,
-   "xp_required": 6800
+   "furnace_required": 0,
+   "xp_required": 6800,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 16,
-   "furnace_required": 4,
-   "xp_required": 7800
+   "furnace_required": 0,
+   "xp_required": 7800,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 17,
-   "furnace_required": 4,
-   "xp_required": 8900
+   "furnace_required": 0,
+   "xp_required": 8900,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 18,
-   "furnace_required": 4,
-   "xp_required": 10000
+   "furnace_required": 0,
+   "xp_required": 10000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 19,
-   "furnace_required": 4,
-   "xp_required": 12000
+   "furnace_required": 0,
+   "xp_required": 12000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 20,
-   "furnace_required": 4,
-   "xp_required": 13000
+   "furnace_required": 0,
+   "xp_required": 13000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 21,
    "furnace_required": 10,
-   "xp_required": 14000
+   "xp_required": 14000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 22,
    "furnace_required": 10,
-   "xp_required": 15000
+   "xp_required": 15000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 23,
    "furnace_required": 11,
-   "xp_required": 16000
+   "xp_required": 16000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 24,
    "furnace_required": 11,
-   "xp_required": 17000
+   "xp_required": 17000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 25,
    "furnace_required": 11,
-   "xp_required": 18000
+   "xp_required": 18000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 26,
    "furnace_required": 12,
-   "xp_required": 19000
+   "xp_required": 19000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 27,
    "furnace_required": 12,
-   "xp_required": 20000
+   "xp_required": 20000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 28,
    "furnace_required": 12,
-   "xp_required": 21000
+   "xp_required": 21000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 29,
    "furnace_required": 13,
-   "xp_required": 22000
+   "xp_required": 22000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 30,
    "furnace_required": 13,
-   "xp_required": 24000
+   "xp_required": 24000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 31,
    "furnace_required": 13,
-   "xp_required": 26000
+   "xp_required": 26000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 32,
    "furnace_required": 14,
-   "xp_required": 28000
+   "xp_required": 28000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 33,
    "furnace_required": 14,
-   "xp_required": 30000
+   "xp_required": 30000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 34,
    "furnace_required": 14,
-   "xp_required": 32000
+   "xp_required": 32000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 35,
    "furnace_required": 15,
-   "xp_required": 36000
+   "xp_required": 36000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 36,
    "furnace_required": 15,
-   "xp_required": 40000
+   "xp_required": 40000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 37,
    "furnace_required": 15,
-   "xp_required": 44000
+   "xp_required": 44000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 38,
    "furnace_required": 16,
-   "xp_required": 48000
+   "xp_required": 48000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 39,
    "furnace_required": 16,
-   "xp_required": 52000
+   "xp_required": 52000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 40,
    "furnace_required": 16,
-   "xp_required": 58000
+   "xp_required": 58000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 41,
    "furnace_required": 17,
-   "xp_required": 64000
+   "xp_required": 64000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 42,
    "furnace_required": 17,
-   "xp_required": 70000
+   "xp_required": 70000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 43,
    "furnace_required": 17,
-   "xp_required": 76000
+   "xp_required": 76000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 44,
    "furnace_required": 18,
-   "xp_required": 82000
+   "xp_required": 82000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 45,
    "furnace_required": 18,
-   "xp_required": 90000
+   "xp_required": 90000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 46,
    "furnace_required": 18,
-   "xp_required": 98000
+   "xp_required": 98000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 47,
    "furnace_required": 19,
-   "xp_required": 100000
+   "xp_required": 100000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 48,
    "furnace_required": 19,
-   "xp_required": 110000
+   "xp_required": 110000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 49,
    "furnace_required": 19,
-   "xp_required": 120000
+   "xp_required": 120000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 50,
    "furnace_required": 20,
-   "xp_required": 130000
+   "xp_required": 130000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 51,
    "furnace_required": 20,
-   "xp_required": 140000
+   "xp_required": 140000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 52,
    "furnace_required": 20,
-   "xp_required": 150000
+   "xp_required": 150000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 53,
    "furnace_required": 20,
-   "xp_required": 160000
+   "xp_required": 160000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 54,
    "furnace_required": 20,
-   "xp_required": 170000
+   "xp_required": 170000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 55,
    "furnace_required": 21,
-   "xp_required": 190000
+   "xp_required": 190000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 56,
    "furnace_required": 21,
-   "xp_required": 210000
+   "xp_required": 210000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 57,
    "furnace_required": 21,
-   "xp_required": 230000
+   "xp_required": 230000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 58,
    "furnace_required": 21,
-   "xp_required": 250000
+   "xp_required": 250000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 59,
    "furnace_required": 21,
-   "xp_required": 270000
+   "xp_required": 270000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 60,
    "furnace_required": 22,
-   "xp_required": 300000
+   "xp_required": 300000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 61,
    "furnace_required": 22,
-   "xp_required": 330000
+   "xp_required": 330000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 62,
    "furnace_required": 22,
-   "xp_required": 360000
+   "xp_required": 360000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 63,
    "furnace_required": 22,
-   "xp_required": 390000
+   "xp_required": 390000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 64,
    "furnace_required": 22,
-   "xp_required": 420000
+   "xp_required": 420000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 65,
    "furnace_required": 23,
-   "xp_required": 470000
+   "xp_required": 470000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 66,
    "furnace_required": 23,
-   "xp_required": 520000
+   "xp_required": 520000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 67,
    "furnace_required": 23,
-   "xp_required": 570000
+   "xp_required": 570000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 68,
    "furnace_required": 23,
-   "xp_required": 620000
+   "xp_required": 620000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 69,
    "furnace_required": 23,
-   "xp_required": 670000
+   "xp_required": 670000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 70,
    "furnace_required": 24,
-   "xp_required": 770000
+   "xp_required": 770000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 71,
    "furnace_required": 24,
-   "xp_required": 870000
+   "xp_required": 870000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 72,
    "furnace_required": 24,
-   "xp_required": 970000
+   "xp_required": 970000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 73,
    "furnace_required": 24,
-   "xp_required": 1000000
+   "xp_required": 1000000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 74,
    "furnace_required": 24,
-   "xp_required": 1100000
+   "xp_required": 1100000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 75,
    "furnace_required": 25,
-   "xp_required": 1300000
+   "xp_required": 1300000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 76,
    "furnace_required": 25,
-   "xp_required": 1500000
+   "xp_required": 1500000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 77,
    "furnace_required": 25,
-   "xp_required": 1700000
+   "xp_required": 1700000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 78,
    "furnace_required": 25,
-   "xp_required": 1900000
+   "xp_required": 1900000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 79,
    "furnace_required": 25,
-   "xp_required": 2100000
+   "xp_required": 2100000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   },
   {
    "level": 80,
-   "furnace_required": 26,
-   "xp_required": 2400000
+   "furnace_required": 25,
+   "xp_required": 2400000,
+   "source": "client game_config_default_hero_level (need_center_lv + uplv_cost)"
   }
  ],
  "star_costs": [

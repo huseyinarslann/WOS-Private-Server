@@ -1,0 +1,147 @@
+{
+ "meta": {
+  "source": "client v1.35.46 decompiled build_Initialize + systemconfig(init_item/init_law_point/baseinfo) + build_levels",
+  "generator": "tools/gen_new_player_config.py",
+  "seed_version": 1,
+  "estimated": {
+   "starter_furniture": "systemconfig.guide.survivor.init puts 4 survivors in beds 308/309 conf_fid 101; the two bed furniture entries are seeded at lv1 (furnitureinfo costRes for 101 lv1 = wood 10) so the tutorial survivors have real beds. Exact auto-created furniture list is not in the extracted config."
+  }
+ },
+ "resource_ids": [
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107
+ ],
+ "initial_buildings": [
+  {
+   "bid": 301,
+   "lv": 1,
+   "config_blv": 0,
+   "source": "build_Initialize blv=0 (lv0 site); lv1 cost/time = 0/0 -> seeded at lv1"
+  },
+  {
+   "bid": 308,
+   "lv": 1,
+   "config_blv": 1,
+   "source": "build_Initialize blv=1"
+  },
+  {
+   "bid": 309,
+   "lv": 1,
+   "config_blv": 1,
+   "source": "build_Initialize blv=1"
+  },
+  {
+   "bid": 332,
+   "lv": 1,
+   "config_blv": 1,
+   "source": "build_Initialize blv=1"
+  }
+ ],
+ "init_item": [
+  [
+   610001,
+   1
+  ],
+  [
+   102,
+   3000
+  ],
+  [
+   103,
+   1000
+  ],
+  [
+   50006,
+   1
+  ],
+  [
+   107,
+   500
+  ],
+  [
+   610102,
+   3
+  ],
+  [
+   200201,
+   10
+  ]
+ ],
+ "init_resources": {
+  "101": 0,
+  "102": 3000,
+  "103": 1000,
+  "104": 0,
+  "105": 0,
+  "106": 0,
+  "107": 500
+ },
+ "init_backpack": {
+  "610001": 1,
+  "50006": 1,
+  "610102": 3,
+  "200201": 10
+ },
+ "init_law_point": 50000,
+ "default_image": 1001,
+ "stove": {
+  "switch": 0,
+  "overdrive": 0
+ },
+ "starter_hero": {
+  "id": 50006,
+  "lev": 1,
+  "star_lv": 0,
+  "skills": [
+   500060,
+   500061
+  ],
+  "source": "systemconfig.guide.survivor.guide_reward_hero=50006 (hero_config quality 4)"
+ },
+ "starter_survivors": [
+  {
+   "img_id": 104,
+   "name_id": 64,
+   "bid": 308,
+   "fid": 101
+  },
+  {
+   "img_id": 105,
+   "name_id": 65,
+   "bid": 308,
+   "fid": 101
+  },
+  {
+   "img_id": 106,
+   "name_id": 66,
+   "bid": 309,
+   "fid": 101
+  },
+  {
+   "img_id": 107,
+   "name_id": 67,
+   "bid": 309,
+   "fid": 101
+  }
+ ],
+ "bed_survivor_num": 2,
+ "starter_furniture": [
+  {
+   "bid": 308,
+   "conf_fid": 101,
+   "lv": 1,
+   "estimated": true
+  },
+  {
+   "bid": 309,
+   "conf_fid": 101,
+   "lv": 1,
+   "estimated": true
+  }
+ ]
+}

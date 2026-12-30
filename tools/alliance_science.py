@@ -395,6 +395,9 @@ def _npc_daily_value(uid: int, ordv: int) -> int:
 
 
 def _npc_uids(a: dict) -> list[int]:
+    if (a or {}).get("natural"):
+        # natural-start alliances only contain real state members; no simulated NPCs
+        return []
     uids = [_int(m.get("uid")) for m in (a.get("members") or [])
             if isinstance(m, dict) and _int(m.get("uid")) and _int(m.get("uid")) != MOCK_UID]
     if not uids:
@@ -532,6 +535,8 @@ def _meta_locked(a: dict, now: int) -> bool:
 
 
 def _npc_list(a: dict) -> list[tuple[int, str]]:
+    if (a or {}).get("natural"):
+        return []
     out = []
     for m in a.get("members") or []:
         if not isinstance(m, dict):
@@ -550,6 +555,8 @@ def _ensure_members_locked(a: dict, now: int) -> bool:
         changed = True
     else:
         changed = False
+    if a.get("natural"):
+        return changed
     have = {_int(m.get("uid")) for m in members if isinstance(m, dict)}
     aid = _int(a.get("aid"), live_state.MOCK_AID)
     for uid, name, rank, power, image in NPC_MEMBERS:

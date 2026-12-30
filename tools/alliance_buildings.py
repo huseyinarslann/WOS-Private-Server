@@ -97,6 +97,10 @@ def _conf_row(bid) -> dict | None:
 def _a(data: dict) -> dict:
     a = data.get("alliance")
     if not isinstance(a, dict):
+        if data.get("natural_start"):
+            # natural-start accounts without an alliance must not get a
+            # placeholder alliance dict; operations fail as no-resource/no-op
+            return {}
         a = {}
         data["alliance"] = a
     return a

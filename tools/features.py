@@ -63,60 +63,11 @@ def push(srv, conn, name: str, data: dict):
 # ---------------------------------------------------------------------------
 
 def _user_alliance(st) -> dict:
-    a = st.alliance()
-    if not a:
-        return {
-            "aid": 0, "first": True, "rank": 0, "invites": [], "applys": [],
-            "donate": {"diamond_count": 0, "diamond_expired_time": 0, "resource_count": 0},
-            "day_receive_time": 0, "week_receive_time": 0, "anonymity": False,
-            "join_time": 0, "trap_time": 0, "fort_list": [], "auto_move_end": False,
-            "diversion_permit": False,
-        }
-    meta = a.get("science_meta") if isinstance(a.get("science_meta"), dict) else {}
-    return {
-        "aid": int(a["aid"]), "first": False, "rank": 5, "invites": [], "applys": [],
-        "donate": live_state.user_donate_info(a),
-        "day_receive_time": int(meta.get("day_receive_time") or 0),
-        "week_receive_time": int(meta.get("week_receive_time") or 0),
-        "anonymity": False,
-        "join_time": int(a.get("join_time", int(time.time()))), "trap_time": 0,
-        "fort_list": [], "auto_move_end": False, "diversion_permit": False,
-    }
+    return live_state.user_alliance(st.data)
 
 
 def _alliance_struct(st, now: int | None = None) -> dict | None:
-    a = st.alliance()
-    if not a:
-        return None
-    now = now or int(time.time())
-    return {
-        "aid": int(a["aid"]),
-        "name": a.get("name", ALLIANCE_NAME),
-        "abbr": a.get("abbr", "MCKL"),
-        "flag": _as_list(a.get("flag"), [1]),
-        "flag_bg": _as_list(a.get("flag_bg"), [1]),
-        "lv": int(a.get("lv", 1)),
-        "exp": int(a.get("exp", 0)),
-        "public": bool(a.get("public", True)),
-        "count": max(1, len(a.get("members", [])) or 1),
-        "notice": a.get("notice", "Mock alliance"),
-        "manifesto": a.get("manifesto", "Whiteout mock"),
-        "condition": {"level": 1, "power": 0},
-        "language": int(a.get("language", 1)),
-        "leader": MOCK_UID,
-        "leader_name": st.data.get("nickname", "Dave"),
-        "power": live_state.POWER,
-        "power_rank": 1,
-        "notice_uid": MOCK_UID,
-        "apply_num": 0,
-        "member_max": live_state.alliance_member_max(st.data),
-        "resource": live_state.alliance_resource_items(a),
-        "resource_produce": [],
-        "notice_time": now,
-        "active_time": now,
-        "honor_level": 1,
-        "duel_grade": 0,
-    }
+    return live_state.alliance_struct(st.data)
 
 
 def _as_list(v, default):
@@ -1401,8 +1352,38 @@ def h_expert_use_skill(srv, conn, req):
 def h_wear_equipment(srv, conn, req):
     st = srv.state
     info = (req or {}).get("equip_info") or {}
+    natural = bool(st.data.get("natural_start"))
     with st.lock:
         uid = int(info.get("uid") or 0)
+        if natural:
+            # natural accounts may only equip/unequip an existing owned item;
+            # never create gear from a wear request
+            eq = st.data.setdefault("equipment", {})
+            gear = eq.setdefault("hero_gear", {})
+            g = gear.get(str(uid)) if uid else None
+            if not isinstance(g, dict):
+                return ok(code=3503)
+            hid = int(info.get("hid") if info.get("hid") is not None else g.get("hid") or 0)
+            if hid and st.hero(hid) is None:
+                return ok(code=3503)
+            sid = int(info.get("sid") if info.get("sid") is not None else g.get("sid") or 0)
+            if sid and sid not in (1, 2, 3, 4):
+                return ok(code=3503)
+            before = {"uid": uid, "hid": int(g.get("hid") or 0), "sid": int(g.get("sid") or 0)}
+            if hid:
+                g["hid"] = hid
+            if sid:
+                g["sid"] = sid
+            st.save()
+            st.audit("equipment_wear", category="equipment", before=before,
+                     after={"uid": uid, "hid": int(g.get("hid") or 0),
+                            "sid": int(g.get("sid") or 0)}, detail={"natural": True})
+            out = dict(g)
+            push(srv, conn, "notify_equipment_update", {
+                "equip_common": [],
+                "equip_detail_change": [{"type": "update", "equip_detail": [out]}],
+            })
+            return ok(uid=uid)
         if not uid:
             uid = int(st.data["equipment"]["next_uid"])
             st.data["equipment"]["next_uid"] = uid + 1
@@ -1522,6 +1503,10 @@ def h_use_item(srv, conn, req):
 @handler("req_batch_use_item")
 def h_batch_use_item(srv, conn, req):
     st = srv.state
+    if st.data.get("natural_start"):
+        # legacy handler granted +1000 food regardless of items; real item-use
+        # tables are not wired yet, so natural accounts get a clean rejection
+        return ok(code=3503)
     with st.lock:
         for p in (req or {}).get("params") or []:
             if isinstance(p, dict) and p.get("id"):

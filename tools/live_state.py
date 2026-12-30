@@ -206,7 +206,13 @@ def _furniture_entry(bid: int, conf: int, lv: int, sid_list: list[int] | None = 
 
 
 def sync_furniture(data: dict) -> None:
-    """Rebuild building furniture lists + sid assignments from survivors."""
+    """Rebuild building furniture lists + sid assignments from survivors.
+
+    Natural-start states keep ONLY furniture actually created in state (client
+    CheckNewFurniture adds not-yet-created placeholders at level 0 from
+    build<bid> furnitureinfo caps); the legacy mid-game fixture keeps the old
+    template sync so existing tests/live state are unchanged.
+    """
     survivors = data.get("survivors") or []
     by_bed: dict[int, list[int]] = {}
     by_work: dict[int, list[int]] = {}
@@ -215,6 +221,36 @@ def sync_furniture(data: dict) -> None:
             by_bed.setdefault(int(s["fid_source"]), []).append(int(s["sid"]))
         if int(s.get("fid_work") or 0):
             by_work.setdefault(int(s["fid_work"]), []).append(int(s["sid"]))
+    if data.get("natural_start"):
+        for bid_s, b in data.get("buildings", {}).items():
+            bid = int(bid_s)
+            out = []
+            for f in b.get("furniture") or []:
+                if not isinstance(f, dict):
+                    continue
+                base = f.get("base") if isinstance(f.get("base"), dict) else {}
+                conf = int(base.get("conf_fid") or f.get("conf_fid") or 0)
+                fid = int(f.get("fid") or 0)
+                if conf <= 0 and fid > 0:
+                    conf = fid % 1_000_000
+                if conf <= 0:
+                    continue
+                if fid <= 0:
+                    fid = bid * 1_000_000 + conf
+                lv = int(base.get("lv") if base.get("lv") is not None else f.get("lv", 1) or 1)
+                ftype = int(base.get("type") if base.get("type") is not None
+                            else FURNITURE_INFO.get(conf, (0, False))[0])
+                sids = by_bed.get(fid, []) if conf in (101, 102) and 308 <= bid <= 315 else []
+                if FURNITURE_INFO.get(conf, (0, False))[1]:
+                    sids = (sids or []) + by_work.get(fid, [])
+                entry = _furniture_entry(bid, conf, lv, sids)
+                entry["base"]["type"] = ftype
+                entry["work_endtime"] = int(f.get("work_endtime") or 0)
+                entry["remaining_mti"] = int(f.get("remaining_mti") or 0)
+                entry["output_after_buff"] = int(f.get("output_after_buff") or 0)
+                out.append(entry)
+            b["furniture"] = out
+        return
     for bid_s, b in data.get("buildings", {}).items():
         bid = int(bid_s)
         lv = int(b.get("lv", 0))
@@ -229,41 +265,64 @@ def sync_furniture(data: dict) -> None:
 
 
 def ensure_seed(state) -> None:
-    """Idempotently initialise live-only state sections (state lock held by caller or safe)."""
+    """Idempotently initialise live-only state sections (state lock held by caller or safe).
+
+    Two seed modes:
+      * natural new-player start (natural_start mode + pristine state, CLI
+        default): Furnace lv1 starter village from tools/new_player_config.json
+        (see tools/new_player_seed.py).
+      * legacy mid-game fixture (in-memory unit tests / --midgame-start /
+        existing live states): playable furnace-22 village.
+    Existing states with buildings are never re-seeded in natural mode.
+    """
     with state.lock:
         d = state.data
         now = _now()
-        if not state.alliance():
+        # natural new-player seed (only for pristine state + natural_start flag)
+        try:
+            import new_player_seed as _nps
+            if not d.get("natural_start") and bool(getattr(state, "natural_start", False)) \
+                    and _nps.is_pristine(d):
+                _nps.seed_new_player(state, now)
+        except Exception as e:  # noqa: BLE001
+            print("[new_player_seed] failed: %r" % (e,), flush=True)
+        natural = bool(d.get("natural_start"))
+        if not natural and not state.alliance():
             d["alliance"] = default_alliance(now)
-        # buildings defaults (fresh state)
-        blds = d.setdefault("buildings", {})
-        for bid, lv in DEFAULT_LEVELS.items():
-            if str(bid) not in blds:
-                blds[str(bid)] = {"lv": lv, "status": 0, "qid": 0, "furniture": []}
-        for bid in EXCLUDED_BUILDINGS:
-            blds.pop(str(bid), None)
-        if int(d.get("buildings_rev") or 0) < BUILDINGS_REV:
-            # one-time migration: re-seed a playable mid-game city and top up
-            # starter resources so config-driven upgrade costs are reachable
+        if not natural:
+            # buildings defaults (legacy mid-game fixture)
+            blds = d.setdefault("buildings", {})
             for bid, lv in DEFAULT_LEVELS.items():
-                blds[str(bid)] = {"lv": lv, "status": 0, "qid": 0, "furniture": []}
-            res = d.setdefault("resources", {})
-            for rid in ("102", "103", "104", "105"):
-                res[rid] = max(int(res.get(rid, 0)), 120_000_000)
-            d["queues"] = default_queues()
-            d["buildings_rev"] = BUILDINGS_REV
+                if str(bid) not in blds:
+                    blds[str(bid)] = {"lv": lv, "status": 0, "qid": 0, "furniture": []}
+            for bid in EXCLUDED_BUILDINGS:
+                blds.pop(str(bid), None)
+            if int(d.get("buildings_rev") or 0) < BUILDINGS_REV:
+                # one-time migration: re-seed a playable mid-game city and top up
+                # starter resources so config-driven upgrade costs are reachable
+                for bid, lv in DEFAULT_LEVELS.items():
+                    blds[str(bid)] = {"lv": lv, "status": 0, "qid": 0, "furniture": []}
+                res = d.setdefault("resources", {})
+                for rid in ("102", "103", "104", "105"):
+                    res[rid] = max(int(res.get(rid, 0)), 120_000_000)
+                d["queues"] = default_queues()
+                d["buildings_rev"] = BUILDINGS_REV
+        blds = d.setdefault("buildings", {})
         cur_surv = d.get("survivors") or []
-        if not cur_surv or any(int(s.get("img_id", 0)) not in _VALID_SURVIVOR_IMG_IDS
-                               for s in cur_surv if isinstance(s, dict)):
-            d["survivors"] = _seed_survivors(now)
-        elif not d.get("survivors") or len(cur_surv) > 32:
+        if not natural:
+            if (not cur_surv) or any(int(s.get("img_id", 0)) not in _VALID_SURVIVOR_IMG_IDS
+                                     for s in cur_surv if isinstance(s, dict)):
+                d["survivors"] = _seed_survivors(now)
+            elif len(cur_surv) > 32:
+                d["survivors"] = cur_surv[:32]
+        elif len(cur_surv) > 32:
             d["survivors"] = cur_surv[:32]
-        # soldiers: seed only when empty
+        # soldiers: seed only when empty (never for natural start)
         sold = d.setdefault("soldiers", {})
         sold.setdefault("idle", {})
         sold.setdefault("wounded", {})
         sold.setdefault("training", {})
-        if not sold["idle"] and not sold["wounded"] and not sold["training"]:
+        if not natural and not sold["idle"] and not sold["wounded"] and not sold["training"]:
             sold["idle"] = {str(k): int(v) for k, v in DEFAULT_SOLDIERS.items()}
         # queues
         q = d.get("queues")
@@ -280,14 +339,14 @@ def ensure_seed(state) -> None:
         # arena
         d.setdefault("arena", {
             "base": {
-                "hero_array": [50000, 50001, 50002], "free_times_use": 0,
+                "hero_array": [50000], "free_times_use": 0,
                 "buy_times": 0, "left_times": 5, "last_reset_ts": now,
-                "challenge_hero": [50000, 50001, 50002], "read_report_id": 0,
+                "challenge_hero": [50000], "read_report_id": 0,
                 "refresh_opponent_times": 5, "refresh_opponent_ts": now,
                 "daily_reward": False,
             },
             "rank": 120, "reports": [], "next_report": 681001,
-            "defence_heroes": [50000, 50001, 50002],
+            "defence_heroes": [50000],
             "opponent_refresh_ts": now, "daily_claimed": False,
         })
         # adventure PVE
@@ -295,14 +354,14 @@ def ensure_seed(state) -> None:
                                    "checkpoints": {}})
         # VIP sanity
         v = d.setdefault("vip", {})
-        v.setdefault("vip_lv", 5)
-        v.setdefault("vip_exp", 1200)
+        v.setdefault("vip_lv", 0 if natural else 5)
+        v.setdefault("vip_exp", 0 if natural else 1200)
         v.setdefault("vip_active_endtime", 0)
         v.setdefault("get_daily_exp_ts", 0)
         v.setdefault("get_daily_gift_ts", 0)
         v.setdefault("uncollected_daily_gift", [])
-        v.setdefault("vip_init_time", now - 30 * 86400)
-        v.setdefault("vip_upgrade_time", now - 10 * 86400)
+        v.setdefault("vip_init_time", now)
+        v.setdefault("vip_upgrade_time", 0 if natural else now - 10 * 86400)
         v.setdefault("frozen", {"state": 0, "frozen_day": 0, "cd_start_ts": 0})
         # world marches container
         w = d.setdefault("world", {})
@@ -323,7 +382,7 @@ def ensure_seed(state) -> None:
         hs.setdefault("draw_seq", 0)
         hs.setdefault("epic_free_ts", 0)
         hs.setdefault("first_rewards", {})
-        if not hs.get("starter_granted"):
+        if not natural and not hs.get("starter_granted"):
             bp = d.setdefault("backpack", {})
             bp["600001"] = int(bp.get("600001", 0)) + 10
             bp["600002"] = int(bp.get("600002", 0)) + 3
@@ -418,24 +477,27 @@ def base_info(data: dict, now: int | None = None) -> dict:
         furnace = int(((data.get("buildings") or {}).get("301") or {}).get("lv", 30) or 30)
     except (TypeError, ValueError):
         pass
+    natural = bool(data.get("natural_start"))
+    lv = int(furnace if natural else (misc.get("lv") or 30))
+    created = int(data.get("created") or data.get("new_player_seeded_ts") or (now - 86400))
     return {
         "nickName": data.get("nickname", "Dave"),
-        "lv": int(misc.get("lv") or 30),
-        "exp": 123456,
+        "lv": lv,
+        "exp": 0 if natural else 123456,
         "uid": MOCK_UID,
         "power": power,
         "kid": WORLD_KID,
         "modify_name": bool(misc.get("modify_name", False)),
         "image": player_image(data),
-        "register_time": int(data.get("created") or (now - 86400)),
+        "register_time": created if natural else int(data.get("created") or (now - 86400)),
         "fid": 1001,
-        "login_day": 7,
-        "total_offline_time": 3600,
+        "login_day": 1 if natural else 7,
+        "total_offline_time": 0 if natural else 3600,
         "stove_lv": furnace,
         "power_map": {1: {"k": 1, "v": power}},
-        "continuous_login_day": 3,
+        "continuous_login_day": 1 if natural else 3,
         "power_update_time": now,
-        "today_online_time": 120,
+        "today_online_time": 0 if natural else 120,
         "init_kid": WORLD_KID,
         "init_kid_show": False,
         "office": int(data.get("office") or 0),
@@ -446,7 +508,7 @@ def base_info(data: dict, now: int | None = None) -> dict:
         "is_rolling_server": False,
         "is_migrate_server": False,
         "buff_office": int(data.get("buff_office") or 0),
-        "max_continuous_login_day": 3,
+        "max_continuous_login_day": 1 if natural else 3,
         "sp_war_office": int((data.get("misc") or {}).get("sp_war_office") or 0),
     }
 
@@ -706,15 +768,21 @@ def user_alliance(data: dict) -> dict:
     a = data.get("alliance")
     if not a:
         return {
-            "aid": 0, "first": True, "rank": 0, "invites": [], "applys": [],
+            "aid": 0, "first": not bool(data.get("alliance_ever_joined")), "rank": 0,
+            "invites": [], "applys": [int(x) for x in (data.get("alliance_applies") or [])],
             "donate": {"diamond_count": 0, "diamond_expired_time": 0, "resource_count": 0},
             "day_receive_time": 0, "week_receive_time": 0, "anonymity": False,
             "join_time": 0, "trap_time": 0, "fort_list": [], "auto_move_end": False,
             "diversion_permit": False,
         }
     meta = a.get("science_meta") if isinstance(a.get("science_meta"), dict) else {}
+    rank = 5
+    for m in a.get("members") or []:
+        if isinstance(m, dict) and int(m.get("uid") or 0) == MOCK_UID:
+            rank = int(m.get("rank") or 5)
+            break
     return {
-        "aid": int(a["aid"]), "first": False, "rank": 5, "invites": [], "applys": [],
+        "aid": int(a["aid"]), "first": False, "rank": rank, "invites": [], "applys": [],
         "donate": user_donate_info(a),
         "day_receive_time": int(meta.get("day_receive_time") or 0),
         "week_receive_time": int(meta.get("week_receive_time") or 0),
@@ -729,6 +797,31 @@ def alliance_struct(data: dict) -> dict | None:
     if not a:
         return None
     now = _now()
+    if a.get("natural"):
+        members = [m for m in (a.get("members") or []) if isinstance(m, dict)]
+        leader = int(a.get("leader") or MOCK_UID)
+        leader_m = next((m for m in members if int(m.get("uid") or 0) == leader), {})
+        cond = a.get("condition") if isinstance(a.get("condition"), dict) else {}
+        return {
+            "aid": int(a["aid"]), "name": a.get("name", ""),
+            "abbr": a.get("abbr", ""),
+            "flag": a.get("flag", [1]) if isinstance(a.get("flag"), list) else [a.get("flag", 1)],
+            "flag_bg": a.get("flag_bg", [1]) if isinstance(a.get("flag_bg"), list) else [a.get("flag_bg", 1)],
+            "lv": int(a.get("lv", 1) or 1), "exp": int(a.get("exp", 0) or 0),
+            "public": bool(a.get("public", True)),
+            "count": max(1, len(members)),
+            "notice": a.get("notice", ""), "manifesto": a.get("manifesto", ""),
+            "condition": {"level": int(cond.get("level") or 1), "power": int(cond.get("power") or 0)},
+            "language": int(a.get("language") or 1),
+            "leader": leader, "leader_name": leader_m.get("name") or data.get("nickname", "Dave"),
+            "power": sum(int(m.get("power") or 0) for m in members), "power_rank": 1,
+            "notice_uid": int(a.get("notice_uid") or leader),
+            "apply_num": len(a.get("applys") or []),
+            "member_max": alliance_member_max(data), "resource": alliance_resource_items(a),
+            "resource_produce": [], "notice_time": int(a.get("notice_time") or a.get("created_ts") or now),
+            "active_time": now, "honor_level": int(a.get("honor_level") or 1),
+            "duel_grade": int(a.get("duel_grade") or 0),
+        }
     return {
         "aid": int(a["aid"]), "name": a.get("name", ALLIANCE_NAME),
         "abbr": a.get("abbr", "MCKL"),

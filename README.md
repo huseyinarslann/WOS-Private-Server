@@ -14,8 +14,8 @@ katmanı ile çalışır.
 ## Özellikler
 
 - **Gerçek protokol:** TCP üzerinden 2 baytlık uzunluk öneki + sproto paketleme,
-  XOR (tip 1) ve RC4 (tip 2) şifreleme, `loginauth` oturum anahtarı, 54 parçalı
-  giriş push paketi.
+  XOR (tip 1) ve RC4 (tip 2) şifreleme, `loginauth` oturum anahtarı, 55 parçalı
+  giriş push paketi (`notify_reward_info` dahil).
 - **Kalıcı state:** Birincil kayıt SQLite (`tools/mock_state.db`, WAL) + atomik
   JSON aynası (`tools/mock_state.json`). Kaynak değişimleri `resource_ledger`,
   önemli işlemler `audit_log`, tüm istekler `request_log` tablolarına yazılır.
@@ -41,6 +41,25 @@ katmanı ile çalışır.
   occupy, embassy, clinic, wall, workshop, spectator), The Labyrinth (relic
   adventure), Daybreak Island (homeland), Tundra/Frontier Trek (travel),
   Radar/Lighthouse, VIP, evcil hayvanlar, uzmanlar, arena.
+- **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
+  başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
+  4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
+  Fırın-22 fixture için `--midgame-start` kullanılır.
+- **Mobilya:** `furnitureinfo` + `build<bid>` limitleriyle gerçek maliyetli
+  `req_create_furniture` / `req_upgrade_furniture` (215 mobilya, 2195 seviye).
+- **Doğal ittifak:** `systemconfig.alliance` kuralları (Fırın 7 katılım, Fırın 10
+  ücretsiz kurma, öncesi 400 elmas), başvuru/ayarlar/isim-abbr ücretleri, NPC'siz
+  gerçek üye state'i.
+- **Kahraman:** Client `hero_level.need_center_lv` Fırın limitleri, Hero EXP (107)
+  tüketimi, gerçek shard maliyetli `req_recruit_hero`, 5 ücretsiz + ilk epik
+  ücretsiz hero search.
+- **Erken oyun döngüsü:** Keşif + hang-up, survivor atama/çalışma doğrulaması,
+  hammadde üretimi, kışla eğitimi, araştırma, günlük görevler, config tabanlı
+  online ödül, Fırın 7 sonrası asker rezervli dünya march/gather ve item maliyetli
+  teleportlar.
+- **Doğal güvenlik:** Doğal hesapta `req_cheat_*` / `*_cheat_*` ve generic
+  `features_more` mock-event uçları 3503; pet (Fırın 18 + gün 25), hero training
+  (Fırın 13), homeland ve Supremacy ödülleri kilit/şart kontrollü.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---
@@ -106,6 +125,7 @@ Başarılı başlatta konsolda şu satır görünür:
 | `--crypt` | `mirror` | Yanıt/push şifrelemesi: `mirror`, `plain`, `xor`, `rc4`. |
 | `--state` | `tools/mock_state.json` | Kalıcı state JSON yolu (SQLite kardeş `.db` dosyasıdır). Boş = yalnızca bellek. |
 | `--fresh-state` | kapalı | Başlamadan önce state JSON dosyasını siler. |
+| `--midgame-start` | kapalı | Eski Fırın-22 fixture'ını (legacy test uyumluluğu) kullanır; varsayılan doğal Fırın 1 başlangıcıdır. |
 | `--secret-key` | `WOS_MOCK_SECRET!` | `loginauth` oturum anahtarı (metin veya hex). |
 | `--init-delay` | `0.35` | Giriş push paketi ile `req_loaddata` yanıtı arasındaki bekleme. |
 | `--no-init-pushes` | kapalı | Giriş push paketini göndermez (eski davranış; test). |

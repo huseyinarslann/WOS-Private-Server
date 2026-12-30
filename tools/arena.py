@@ -667,6 +667,8 @@ def rank_range(st, now: int | None = None) -> dict:
 
 def dispatch(srv, conn, name: str, req: dict) -> dict:
     if name.startswith("req_arena_slg"):
+        if srv.state.data.get("natural_start"):
+            return ok(code=3503)  # cross-server arena (slg) not available on a natural server
         return _LEGACY_DISPATCH(srv, conn, name, req)
     st = srv.state
     req = req or {}
