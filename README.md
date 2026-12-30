@@ -142,6 +142,17 @@ katmanı ile çalışır.
   çantadan 1 eşya tüketip sahipli gear uid'i oluşturur; `req_strengthen_equipment`
   kalan common gear'ı `material_exp` XP'si için tüketir (`equip_common` delta push,
   audit, restart kalıcılığı). `req_quick_wear_equipment` doğal hesapta 3503'tür.
+- **Crystal bilimleri (Firecrystal/Spar + Refine Science) — araştırma aşaması:**
+  Modül 37 (Fırın 35 + gün 225, T11) ve modül 45 (Fırın 35 + gün 701, T12) client
+  config'leri çıkarıldı: 30 + 69 teknoloji, 264 + 1662 seviye, ortak
+  `FirecrystalScience` (tip 8) kuyruğu, 8 `req_spar_science_*` / `req_refine_science_*`
+  ucu, elmas/item hızlandırma ve %50 durdurma iadesi kuralları. Bu klasörde yalnız
+  config üretici taslağı (`tools/gen_refine_science_config.py`) bulunur; çalışma
+  zamanı modülü (`tools/refine_science.py`) henüz eklenmediği için doğal hesapta bu
+  uçlar 3503 döner (legacy fixture eski genel davranışı korur). Ayrıntı ve yol haritası:
+  `PROJECT_STATUS.md` bölüm 22.
+- **Raporlar:** `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
+  `docs/DURUM_RAPORU.md` (analiz + durum raporu) depoda tutulur.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---
@@ -252,11 +263,15 @@ WOS-Private-Server/
 │  │  legacy_cleanup.py, alliance_chests.py
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
+│  ├─ gen_refine_science_config.py  # (taslak) crystal bilimleri config üreticisi
 │  └─ (çalışma zamanında oluşur) mock_state.json, mock_state.db, backups_auto/
 ├─ research/
 │  ├─ game_proto_game_proto_c2s.txt # İstemci -> sunucu sproto şeması
 │  ├─ game_proto_game_proto_s2c.txt # Sunucu -> istemci sproto şeması
 │  └─ endpoints_catalog.json        # Uç nokta kataloğu (genel işleyiciler)
+├─ docs/
+│  └─ DURUM_RAPORU.md               # Analiz ve durum raporu
+├─ PROJECT_STATUS.md                # Tamamlanan/kalan işler, testler, yol haritası
 ├─ start.bat / start.sh
 ├─ requirements.txt
 ├─ LICENSE (Apache-2.0)

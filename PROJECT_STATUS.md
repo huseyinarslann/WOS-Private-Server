@@ -1,0 +1,826 @@
+# PROJECT_STATUS — Whiteout Survival Özel Sunucu (v1.35.46)
+
+> Amaç: Mevcut çalışan sunucuyu (login/endpoint/Android bağlantısı bozulmadan) **Fırın
+> seviyesi 1'den başlayan, tamamen doğal, eksiksiz** bir oyun sunucusuna dönüştürmek.
+> Tüm işlemler gerçek client config + kalıcı SQLite/JSON state + audit/ledger ile
+> çalışacak; sahte/göstermelik özellik ve uydurma veri olmayacak.
+>
+> Son güncelleme: 31.12.2026 — Doğal başlangıç: mobilya, ittifak, kahraman, üretim,
+> keşif, araştırma, asker, online ödül ve anti-freebie korumaları; ayrıca Daybreak Island
+> (Fırın 19), doğal etkinlik sezon takvimi, doğal guide/tutorial adım senkronu, iki dalgalı
+> erken Snowstorm rehberi, 45 modüllü `unlock_module_config` açılış protokolü, Arena'nın
+> Fırın 8 + Arena binası (326) kapısı, Capital War'ın gün 53 + haftalık Cumartesi savaş
+> takvimi, Alliance Duel'in Fırın 6 + gerçek ittifak doğal kapısı, BattleFieldDay=sunucu
+> açılış günü düzeltmesi, Travel'ın gün 114 + Fırın 25 + guide 400039 doğal kapısı ve
+> Arsenal League/War'ın Fırın 16 + gerçek ittifak doğal kapısı, Alliance Showdown'ın
+> Fırın 10 + gerçek ittifak doğal kapısı ve Arena SLG'nin (expedition arena) sunucu
+> günü 64 (`open_limit [11,64]` = BattleFieldDay) doğal kapısı + gerçek config/state/
+> ELO/ödül modülü tamamlandı. Ardından Android `__main__` çift import / unlock_module
+> recursion düzeltmesi, doğal orta oyun (Hastane 331 + savaş yaralanması, Hero Training
+> F13, Pet F18+gün 25) ve Hero gear doğal kaynağı (arena 800038 → common_gear + giyme/
+> güçlendirme) tamamlandı. **31.12.2026 02:51 itibarıyla canlı 30101 sunucusu kullanıcı
+> isteğiyle kapatıldı** (PID 24100 durduruldu, port kapalı, state dosyalarına dokunulmadı).
+> Crystal bilimleri (Firecrystal/Spar + Refine Science) client araştırması yapıldı,
+> `tools/gen_refine_science_config.py` taslağı yazıldı (henüz çalıştırılmadı); ayrıntı bölüm 22.
+
+## Durum lejantı
+- ✅ Tamam (gerçek config + state + audit + test + mümkünse canlı doğrulama)
+- 🟡 Kısmi (çalışıyor ama doğal oyun döngüsünde eksik/estimated/kapı yok)
+- ❌ Eksik / araştırma gerekli / engellendi
+
+## Bu turda tamamlananlar (31.12.2026 — Doğal erken oyun + güvenlik)
+
+### 1) Mobilya sistemi (gerçek `furnitureinfo` + `build<bid>` limitleri)
+- `tools/gen_furniture_config.py` → `tools/furniture_config.json` (215 mobilya, 2195 seviye,
+  39 bina için seviye-bazlı mobilya limitleri; `costRes`/`exp`/`type`/`isstation`).
+- `tools/furniture.py` (`req_create_furniture`, `req_upgrade_furniture`):
+  - Oluşturma: `conf_fid` binanın mevcut seviyesinde açık mı (`build_caps`), bina lv>=1 ve
+    inşaat halinde değil, lv1 maliyeti (ör. 401 → yemek 15, 101 → odun 10) düşülür; tekrar
+    oluşturma 154, yanlış fid 156, bilinmeyen fid 157, kaynak yok 51.
+  - Yükseltme: `add_lv` kadar kümülatif maliyet, üst sınır `min(bina limiti, mobilya max_lv)`
+    (aşım 127), yetersiz kaynak 51, add_lv<=0 3503; `furniture_create`/`furniture_upgrade`
+    audit + resource_ledger + kalıcı state.
+  - Doğal state'te `live_state.sync_furniture` yalnız gerçekten oluşturulmuş mobilyayı korur
+    (şablon şişmesi yok); legacy fixture eski davranışı korur.
+- `tools/test_furniture.py` → **PASS 41** (config, 302 lv1 sonrası mobilya yok → 401 oluştur,
+  kopya/yanlış/limit/aidiyet, bina lv2 sonrası 402 açılışı, çoklu seviye, 302→liv4 ve limit,
+  51/127/154/156/157/3503, ledger/audit/DB snapshot, restart kalıcılık, legacy fixture).
+
+### 2) Doğal ittifak çekirdeği (gerçek `systemconfig.alliance` + ittifak configleri)
+- `tools/gen_alliance_config.py` → `tools/alliance_config.json`:
+  `join_min_level=7`, `free_create_min_level=10`, `create_cost=400` elmas, `member_count=50`,
+  `default_language=1`, 13 bayrak/13 arka plan, 21 dil, R5..R0, 11 seviye eşiği,
+  ilk isim/abbr değişimi ücretsiz sonra 200/300/.../1000 elmas, `init_resources`
+  (501/502 150K, 503/504 100K).
+- `tools/alliance_core.py` (`natural_start` için gerçek kurallar; legacy handler'lara delege):
+  - Kurma: Fırın >=7 (altı 1523), Fırın >=10 ücretsiz; 7..9 arası 400 elmas (yoksa 51);
+    isim 2..20 (1502/1527), benzersizlik (1503), bayrak/arka plan 1..13 (1505), dil 1..21 (1504),
+    manifesto <=140; gerçek aid 10001, abbr isimden türetilir, `natural=true`, tek gerçek üye
+    (NPC yok), `alliance_ever_joined`; `notify_alliance_init` push; audit `alliance_create`.
+  - Üyelik/başvuru: aid yok 1511, zaten üye 1501, Fırın <7 1523, dolu 1513, özel ittifak 1512,
+    başvuru/iptal/applys/deal_apply/invite/deal_invite/quit_and_join gerçek state ile.
+  - Arama/öneri/üye/ayrıntı/güç/online/applys/check_name/check_abbr gerçek değerlerle.
+  - Yönetim: notice/manifesto/flag/language/recruit_type/recruit_cond/rank_name; isim ve abbr
+    değişimi gerçek elmas maliyeti + `setting.{name_count,abbr_count}`; leader/rütbe kontrolleri
+    (R5/R4), dismiss/quit kuralları (lider tek başına çıkamaz 1530, dismiss 1508/1507);
+    her mutasyon audit + DB/JSON kalıcı.
+  - `live_state.user_alliance/alliance_struct`: doğal state'te gerçek aid/rank/leader/power/
+    count/condition/notice/member_max; legacy çıktısı korunur.
+  - `alliance_science`: doğal ittifakta NPC üye enjeksiyonu ve NPC yardım/donation simülasyonu
+    kapatıldı (`natural` guard); gerçek oyuncu bilimi/donasyonu çalışır.
+- `tools/test_alliance_core.py` → **PASS 79** (config, Fırın1/7/10 kurma, 400 elmas, hatalar,
+  arama/üye/ayrıntı, tüm modify alanları, isim/abbr ücretleri, leader/rütbe, dismiss/re-create,
+  doğal ittifakta alliance_science donate (NPC yok), DB audit/ledger/snapshot, restart, legacy).
+
+### 3) Doğal erken oyun döngüsü (Fırın 1 → keşif/üretim/asker/araştırma/kahraman)
+- `tools/gen_hero_config.py` güncellendi: Fırın gereksinimi artık client
+  `game_config_default_hero_level.need_center_lv` (lv1..20 Fırın şartsız, lv21 Fırın10,
+  lv60 Fırın22, lv80 Fırın25); XP = client `uplv_cost [107,xp]` (dataset ile aynı).
+  `tools/hero_config.json` yenilendi (F1 cap 20, F10 cap 22, F22 cap 64).
+- `tools/gen_hero_recruit_config.py` → `tools/hero_recruit_config.json` (74 kahraman
+  `recruit_cost`: ör. 50000 → 500000×10, 50006 → 500006×10).
+- `tools/hero_recruit.py` + `mock_server.on_req_recruit_hero`: doğal state'te eski bedava
+  `_find_hero` yerine gerçek shard tüketimi; sahip olunan hero tekrar çağrılırsa ücretsiz
+  sonuç, shard yoksa 51, bilinmeyen 3503; lv1/star0 + normalize skill listesi; audit
+  `hero_recruit`, push backpack/hero.
+- `new_player_seed.py`: 5 ücretsiz gelişmiş arama (`free_search_times=5`,
+  `time_interval=300`, `max_times=5`), ilk epik arama ücretsiz (`epic_free_ts=0`), eski
+  10×600001+3×600002 fake grant yok; homeland `unlocked=false`; `hero_search` state.
+- `features_live.py`:
+  - `_RES_KEYS` 106 (Component) ve 107 (Hero EXP) kaynaklarını da kapsıyor (307 bina ve
+    diğer resource maliyetleri artık doğru kaynaktan düşüyor).
+  - Survivor atama/çalışma: doğal state'te `req_survivor_send_or_fired` /
+    `send_and_fired_batch` gerçek doğrulama (bilinmeyen sid 6303, işgal 6300, çalışma durumu
+    6302, istasyon yok 3503); `work_start` atanmış istasyon ister (6305), `work_pause`;
+    `notify_survivor_info` push, audit, `sync_furniture` sid_list.
+  - Kışla: 321/322/323 gerçek bina; T1 eğitimi gerçek kaynak (102/103/104/105) + süre;
+    kışla seviyesi unlock_camp_level; süre dolunca `notify_barrack_train_finish` +
+    `notify_soldier_update`, günlük görev ilerlemesi.
+  - Hero search doğal state'te yeni kahramanları lv1/star0 oluşturur (legacy lv30/3★ değil).
+  - `world_march_create` doğal state: Fırın>=7 (world_city.unlock_world_map_lv), hedef/endpoint
+    ve formasyon zorunlu, sahip olunan hero ve yeterli idle asker (yoksa 51/3503); askerler
+    idle'dan düşülür, recall ve otomatik dönüşte iade edilir (`_natural_troops`); gather/battle
+    tick kaynakları `world_gather`/`world_battle` ledger nedenleriyle yazılır.
+  - `req_purchase_queue_time`: var olmayan kuyruk 3503, elmas yok 51, gerçek kuyruk için 100×n
+    elmas + audit.
+  - `req_shop_buy`: bilinmeyen ürün 3503 (sahte item 0 yok), limit/elmas/backpack döviz
+    kontrolleri, gerçek kaynak/backpack düşümü + audit.
+  - `req_soldier_set_prefab` / `auto_join_prefab`: doğal state'te boş/geçersiz istek 3503.
+- `tools/test_natural_early_game.py` → **PASS 94**:
+  keşif stage1 + tekrar ödül yok + fast explore 2..7 + 2 saat hang-up toplama; 302/303/304/305
+  binaları + mobilya 401/501/601/301 + 327/329/307; survivor atama hataları/başarısı/start/pause;
+  5 saat offline üretim (4 kaynak × 3600), işçi yokken üretim durur; 321 kışla + 10 T1 asker
+  eğitimi + T2 kilit 3503 + günlük görev 1320040 çift talep reddi; araştırma 10011 gerçek
+  maliyet + gerçek zamanlı tamamlanma; 5 ücretsiz + ilk epik ücretsiz hero search (gerçek drop,
+  yeni hero lv1/star0); shard ile hero recruit; Hero EXP ile hero lv1→2; shard ile yıldız;
+  SQLite audit/ledger/request_log/snapshot; restart kalıcılık.
+
+### 4) Doğal hesap anti-freebie / kilit korumaları
+- `tools/natural_cleanup.py` (yalnız `natural_start`; legacy'ye dokunmaz):
+  - Tüm `req_cheat_*` ve adında `_cheat_` geçen protokoller dispatch'te 3503
+    (`mock_server.py`); doğal hesapta cheat imkânsız.
+  - `req_batch_use_item`, `req_recruitment_*`, `req_uplv_lords_equipment[_gem]`,
+    `req_strengthen_exclusive_equipment` → 3503.
+  - İttifak yokken `alliance_core` dışındaki tüm `req_alliance_*` → 1507 (placeholder alliance
+    oluşmaz; `alliance_buildings._a` doğal state'te placeholder yazmaz).
+  - Pet sistemi (`pet_open_condition=[1,18,10,25]` → Fırın 18 + sunucu günü 25) kilitliyken
+    `req_pet_*`/`req_domestication_*` → 3503 (pet initial item dahil).
+  - Hero training camp (Fırın 13) kilitliyken `req_hero_train*` → 3503.
+  - Homeland/Daybreak Island `homeland.unlocked=false` iken tüm `req_homeland_*` → 3503
+    (token shop haftalık elmas dahil); doğal seed'de unlocked=false.
+  - Supremacy `get_president_reward` / `shop_get_free_gift` gerçek ofis sahibi değilse 3503.
+  - World teleport'lar Fırın 7 öncesi 3503; sonrası `move_city` 610104, `random_move` 610101,
+    `gohome` 610103 item tüketir; wormhole 3 ücretsiz (config free_count) sonra 100 elmas.
+  - `req_world_alliance_*` Fırın 7 + ittifak yoksa 3503.
+  - `features_more` generic mock-event handler'ları (938 protokol; skor/claim/uydurma kayıt)
+    doğal hesapta 3503; gerçek modüller (arena/travel/pets/experts/events/alliance_core...)
+    ve `on_req_*` explicit handler'lar çalışmaya devam eder.
+  - `arena.dispatch` doğal hesapta cross-server `req_arena_slg_*` → 3503.
+- `tools/gen_online_reward_config.py` → `tools/online_reward_config.json`:
+  `first_online_rewards` 9 drop id + `drop_conf` garantili ödüller (800356→200201×10, ...,
+  800360→101×50, ...); `online_rewards` 26 bekleme süresi (0,30,60,...,7200).
+- `tools/online_reward.py`: doğal state'te ilk talep gerçek config ödülü + sonraki bekleme
+  süresi; günde 9 ödül, sonrası boş; audit `online_reward_claim`, günlük görev ilerlemesi,
+  push; legacy eski davranışı korur. `notify_reward_info` init push eklendi.
+- `tools/gen_seven_sign_config.py` → `tools/seven_sign_config.json` + `tools/seven_sign.py`:
+  client `sevendays_sign_in` 7 günlük ödül (101×500, 50012×1, 600002×10, 500012×15,
+  500200×20, 620007×1, 500253×5); hesap yaşına göre `sign_days=min(7,1+gün)`;
+  `req_getaward_byday` / `req_seven_sign_one_click_award` gerçek ödül + audit + push;
+  `notify_sevensign_info` init push eklendi (init push 55→56).
+- `features.py`: doğal state'te `req_batch_use_item` 3503; `req_wear_equipment` yalnız mevcut
+  sahip olunan ekipmanı günceller (yeni ekipman üretmez, sahipsiz hero/geçersiz slot 3503).
+- `tools/test_natural_guards.py` → **PASS 73** (10 cheat, 20+ kilitli uç, sıfır maddi mutasyon,
+  shop/queue doğrulama, 9 online ödül + cooldown + günlük limit, Fırın7 march doğrulama +
+  asker düşüm/iade + gather döngüsü + otomatik dönüş, teleport item/elmas, audit/ledger).
+- `tools/audit_natural_freebies.py`: 2082 protokole boş istekle doğal state mutasyon taraması;
+  maddi mutasyonlar yalnız meşru config akışlarına indi (keşif, ücretsiz hero search, online
+  ödül, günlük travel enerjisi, labyrinth günlük 3 bilet).
+- `smoke_handlers.py --natural` → **2082/2082** yanıt, 0 hata.
+
+### 5) Test / regresyon özeti (31.12.2026)
+- `test_new_player_start.py` **50**, `test_furniture.py` **41**, `test_alliance_core.py` **79**,
+  `test_natural_early_game.py` **94**, `test_natural_guards.py` **73**.
+- `test_fresh_e2e.py` **52** (`--midgame-start`), `test_economy_db.py` **60**,
+  `test_daily_hooks.py` **15**, `test_live_stage2/3/4/5` OK, `test_arena.py` **60**,
+  `test_capital_war.py` **108**, `test_alliance_science.py` **169**,
+  `test_alliance_buildings.py` **45**, `test_legacy_cleanup.py` **8/8** (84/84),
+  `smoke_handlers.py` **2082/2082** (legacy ve `--natural`).
+
+## Bu tur ekleri (31.12.2026 — Daybreak Island, sezon takvimi, doğal guide)
+
+### 6) Daybreak Island / Garden Activity (Fırın 19)
+- `tools/gen_garden_activity_config.py` → `tools/garden_activity_config.json`:
+  `garden_guide` unlock_lv `[1,19]` (Fırın 19), 3 stage × 86400s, award1
+  `[[100003,5],[500220,2],[200103,2]]`, award2 `[[100003,5],[500220,3],[200103,3]]`,
+  award3 boş; `garden_signin` 7 gün: 7031×1, 118×2000, 7025×1, 118×2500/3000/3500, 7016×1
+  (7031/7025/7016 `homeland_config.buildings` parçaları → warehouse `hm["pieces"]`).
+- `tools/homeland.py`: `garden_unlock_met` Fırın >= 19; `maybe_unlock` unlock anında
+  `garden_start_ts`, `home_sign_start_ts`, `home_sign_end_ts=+7g`, audit `homeland_unlock`.
+  Açık adada guide stage N `now-garden_start_ts >= 86400*N`, sign günü
+  `min(7, 1+(now-start)//86400)`, aktivite penceresi `start <= now < end`. Çift/erken/expired
+  talepler 3503; biriken ödüller tek mapa toplanır (118 çoklu gün one-click).
+
+### 7) Doğal etkinlik sezon takvimi (server-open anchor)
+- `supremacy.py`, `arsenal_league.py`, `arsenal_war.py`, `alliance_showdown.py`,
+  `alliance_duel.py`: `natural_start=True` ise döngü çapası **hesabın oluşturulduğu günün yerel
+  gece yarısı** (yeni sunucu gün 1 = sezon 1 başlangıç fazı: Supremacy prep, Arsenal League/War
+  signup, Showdown apply, Duel stage 1). Haftalık döngüler 7g, Arsenal League 21g.
+- Seçilen çapa state'e `_anchor` olarak yazılır; login/heartbeat/restart sezonu sıfırlamaz.
+  Legacy `--midgame-start` fixture'ı eski sabit çarşamba (2026-01-07) / pazartesi (2026-01-05)
+  çapalarını korur. `tools/test_event_calendar.py` **14**.
+
+### 8) Doğal guide/tutorial (Fırın 1'den itibaren gerçek adımlar)
+- `tools/gen_guide_config.py` → `tools/guide_config.json`: `GuideDefine.GuideConfig` 137 guide
+  (max step) + `systemconfig.guide.survivor`: init 4 survivor, health 2 (img 102/103, name
+  62/63, yatak 308/102), sick 1 (img 101/name 61, yatak 309/101), `dead_survivor_index=4`,
+  `guide_sick_cure_time=360`, `guide_bed_survivor_arise_cd=720`, `guide_reward_hero=50006`.
+- `tools/guide.py`:
+  - Doğal state'te `notify_guide_init` ilk push olarak **yalnız sunucuda kayıtlı adımları** yollar
+    (yeni hesap: `{"data": []}`); client `GuideBTreeModule` gerçek tutorial ağaçlarını kendisi
+    çalıştırır. Legacy fixture 137 guide'ı max step'te göndermeye devam eder (eski davranış).
+  - `req_guide_set_step`: bilinen guide id, `1..max_step`, yalnız `+1` ilerleme; aynı adım
+    tekrarı idempotent; geçersiz/sıra atlama 3503; `guide_step` audit + persist. (`fakeEnd`
+    sproto request şemasında yok; tel üzerinde normal adım senkronu olarak işlenir.)
+  - `req_guide_come_survivor`: `option` 1=hepsini kabul (2 sağlıklı + 1 hasta), 2=sadece
+    sağlıklılar (2), 3=reddet (0). Guide tetikleyicisi `FurnitureCreated(308;102)` gerçek yatak
+    şartı; katılanlar `notify_survivor_add` ile push edilir, `fid_source` gerçek yatak
+    (`bid*1e6+fid`), hasta 360s `cure_end_time`/`total_cure_time`; tamamlanmış guide veya
+    tekrar 3503/idempotent; `guide_come_survivor` audit.
+  - `req_guide_dead_survivor`: yalnız `Plot_StoryLine` (100101) step 7/8 sırasında, 4. başlangıç
+    survivor'ı (img 107/name 67, yatak 309000101) siler, yatak `sid_list` temizlenir,
+    `guide_dead_survivor` audit; farklı sid / guide bittikten sonra 3503.
+  - Diğer tutorial uçları (`req_back_guide_finish`, `req_get_snow_guide_reward`) doğal modda
+    hâlâ 3503. `tools/test_natural_guide.py` **42** (init boş veri, legacy 137, adım
+    validasyonu/idempotency/persist/restart, 3 seçenek + yatak şartı + push, ölüm & yatak
+    temizliği, guard'lar).
+
+### 9) Test / regresyon özeti (bu tur)
+- Yeni: `test_garden_activity.py` **34**, `test_event_calendar.py` **14**,
+  `test_natural_guide.py` **42**, `test_natural_snow_guide.py` **37**.
+- Regresyon: `test_homeland.py` **115**, `test_new_player_start.py` **50**,
+  `test_natural_guards.py` **73**, `test_natural_early_game.py` **94**,
+  `test_furniture.py` **41**, `test_alliance_core.py` **79**, `test_fresh_e2e.py` **52**,
+  `test_economy_db.py` **60**, `test_supremacy.py` **135**, `test_supremacy_battle.py` **40**,
+  `test_supremacy_events.py` **59**, `test_supremacy_heal.py` **17**, `test_alliance_duel.py`
+  **53**, `test_alliance_showdown.py` **67**, `test_arsenal_league.py` **214**,
+  `test_arsenal_war.py` **163**, `smoke_handlers.py` **2082/2082** (legacy + `--natural`).
+
+### 10) Doğal erken Snowstorm rehberi (notify_snow_guide_info + req_get_snow_guide_reward) — 31.12.2026
+- `tools/gen_snow_guide_config.py` → `tools/snow_guide_config.json` (gerçek client configleri):
+  - `snowstorm_comming[1]`: snow_type 5 (countdown **3600s**, storm **720s**), next_id 2, tetik
+    `GuideStepCompleted(200131 SnowStormFirst, step 1)`, görevler 1350003 + 1350001,
+    başarı `102×4000, 103×4000, 104×1200`, başarısızlık `102×2000, 103×2000, 104×600`.
+  - `snowstorm_comming[2]`: snow_type 6 (countdown **86400s**, storm **720s**), next_id 0, tetik
+    `Stove(furnace) >= 6`, görevler 1350006 + 1350004, başarı/başarısızlık
+    `500220×5, 500200×20, 600002×2, 100072×20`.
+  - `snowstrom_task`: 1350001/1350004 = Fırın level 5/8 (task_type 107, jump 301); 1350003/1350006 =
+    kaynak stoğu (sırasıyla **wood 103 → 10000**, **coal 104 → 200000**) — condition {200,193/194}
+    server-driven olduğu ve jump building 302/303 (Sawmill/Coal Mine) bu kaynaklara işaret ettiği
+    için `estimated` işaretli.
+  - `systemconfig.snow_guide`: mailid 10013, function_open_conditon [1,1].
+- `tools/snow_guide.py` (doğal state; legacy'de eski handler'a delege):
+  - Durum `data["snow_guide"]`: active, phase (coming/storm/idle), trigger_time, snow_time,
+    end_time, quests, claimed, quest_finish, finished[], system_finish, last_result. Tüm geçişler
+    audit (`snow_guide_start`, `snow_guide_quests_done/undone`, `snow_guide_storm_hit`,
+    `snow_guide_reward`, `snow_guide_complete`, `snow_guide_fail`, `snow_guide_auto_success`) +
+    SQLite/JSON persist.
+  - `tick` (her istek öncesi + login): wave 1 guide 200131 step 1 sonrası başlar; wave 2 Fırın>=6
+    ve wave 1 bittikten sonra (wave 1 aktifken başlamaz). Görev ilerlemesi gerçek state'ten
+    (Fırın lv, resources[103]/[104]) hesaplanır; değişimde `notify_update_snowquest`, görev
+    tamamlanınca `notify_system_finish_update` (buton yenileme) push edilir. Login init push'una
+    yalnız etkinlik başladıysa `notify_snow_guide_info` eklenir (taze hesap 56 push'ta kalır;
+    dalga 1 sonrası 57).
+  - `req_get_snow_guide_reward`: yalnız aktif dalga + tüm görevler tamam + talep edilmemişse
+    success_reward verir (kaynaklar `add_res` + ledger `snow_guide_reward`, itemler `add_item`),
+    push (`notify_resource_update`/`notify_backpack_update`), audit; çift/eksik talepler 3503.
+    Dalga kapanışı bir sonraki tick'te yapılır (client response sonrası ödül popup'ı açabilsin).
+  - Countdown dolarsa `phase=storm`; görevler yetişmemişse `notify_snow_end{id, manual_getaward=0,
+    quest_finish=false}` (client `TryRequestSick`), storm bitince fail_reward otomatik verilir.
+    Görevler storm sırasında da tamamlanıp claim edilebilir; tamamlanmış ama talep edilmemiş dalga
+    storm sonunda otomatik success_reward alır (estimated davranış, config değerleri gerçek).
+  - Wave 2 bitince `system_finish=true` + `notify_system_finish_update`; sonrası client'ın kendi
+    periyodik snowstorm mekanizması (snowstorm_trigger, Fırın 9+ olasılık) devreye girebilir.
+- `tools/test_natural_snow_guide.py` **37** check (config, sahiplik, taze 56 push, wave1/2 başlangıç
+  ve ödüller, çift talep, init push 57, restart, başarısızlık + fail_reward + tek notify_snow_end,
+  storm içinde tamamlama/claim, otomatik başarı).
+
+### 11) Doğal modül açılış protokolü (`req_unlock_module` / `notify_unlock_module_info`) — 31.12.2026
+- `tools/gen_unlock_config.py` → `tools/unlock_config.json`: gerçek client
+  `unlock_module_config` (45 modül satırı) + `UnlockDefine.ModuleID` +
+  `LockConditionDefine` koşul tipleri. Koşul tipleri: `Stove(1)` Fırın seviyesi,
+  `BuildingUnlock(5)` bina seviyesi (bid/lv), `OpenServerDay(10)` sunucu açılış günü,
+  `GuideStepCompleted(31)` kayıtlı guide adımı, `BattleFieldDay(11)` ayrı battlefield
+  takvimi (bu sunucuda modellenmedi → `supported=false`, kilitli değerlendirilir).
+- `tools/unlock_module.py`:
+  - `req_unlock_module` doğal state'te modül id'sini 45 gerçek satıra karşı doğrular ve
+    tüm koşulları sunucu state'inden yeniden kontrol eder (Fırın, bina lv, sunucu günü
+    `1 + (now-created)//86400`, persisted guide step). Koşul sağlanmıyorsa/bilinmeyen
+    modülse 3503; sağlanıyorsa `data["unlocked_modules"]`'a ekler, `module_unlock` audit
+    yazar, idempotent tekrar 0 döner. `auto_unlock` 0 olan manuel modüller de koşul
+    sağlandığında kabul edilir.
+  - `notify_unlock_module_info` login init push'una yalnız hesapta persisted unlock
+    varsa eklenir (taze hesap 56 push'ta kalır; örn. F35 + ada açılışı + unlock → 59 push).
+    Restart'ta liste ve push korunur; `is_unlocked(data, id)` ileride feature gate'leri için hazır.
+  - Legacy fixture eski `features_more` handler'ına delege eder (davranış değişmez).
+  - Doğrulanan örnek eşlemeler: Alliance modül 4 Fırın 7; Opinion 5 Fırın 2; Hero_Recruit 9
+    bina 318 lv1; Menu_Battle 10 guide 200106 step 1; Menu_Hero 11 guide 200111 step 2;
+    Menu_SevenSign 16 guide 200111 step 4; Online_Reward 17 bina 327 lv1; Vip 19 Fırın 5;
+    Menu_Store 22 Fırın 5; Overview 23 Fırın 9; BattlePass 27 Fırın 7; WarZoneRank 38 gün 7;
+    Alliance_Res_Exchange 36 gün 45; Pet 40 Fırın 18 + gün 25; SocialGift 48 Fırın 13.
+- `tools/test_natural_unlock_module.py` **45** check (config 45 satır + koşullar, sahiplik,
+  taze 56 push, Fırın/bina/guide/sunucu günü koşulları, manuel modül, Pet F18+gün25 sınırı,
+  BattleFieldDay kilitli, init push 59, restart, legacy delegasyon).
+- Kapsam notu: bu tablo menü/modül açılışlarıdır; Arena, Capital War, Labyrinth, Travel,
+  Arsenal gibi etkinliklerin kendi `function_open_conditon` / aktivite takvim koşulları
+  ayrıca araştırılıp doğal Fırın/gün kilitlerine bağlanmalıdır.
+
+### 12) Arena doğal açılış kapısı (Arena binası 326) — 31.12.2026
+- Gerçek client kanıtı: `CityDefine.Arena = 326`; `build_levels[326]` max_lv 1, maliyet `{}`,
+  süre 2 sn, `preCond [301, 8]` (Fırın 8); `Guide_Arena_Build_1` (GuideID 200118, max_step 2)
+  Fırın 8'de (`IsSameBuildingLevel 301;8`) binayı inşa ettirir; Arena ekranı bina üzerinden
+  açılır (`Guide_Arena_Open_1` ARENA_MAIN_VIEW).
+- `tools/arena.py`:
+  - `ARENA_BUILDING_BID = 326`, `building_lv`, `arena_unlocked(data)`: doğal hesapta bina 326
+    lv>=1 şartı; legacy fixture'da kapı yok (eski davranış).
+  - `dispatch`: doğal hesapta bina 326 yokken tüm düzenli `req_arena_*` istekleri (opponent,
+    refresh, fight, report, battle_data, rank_range, daily_reward, buy_challenge, defence,
+    read_report) **3503** döner ve arena state'ine hiç dokunmaz (opponents/engine/players/audit
+    oluşmaz). `req_arena_slg_*` cross-server zaten doğal modda 3503.
+  - Bina 326 gerçek `req_upgrade_building` akışıyla Fırın 8'de (7'de 3503) 1 sn ölçekli süreyle
+    inşa edilir; tamamlanınca Arena istekleri çalışır (5 robot rakip, rank, rapor).
+- `tools/test_natural_arena_unlock.py` **30** check (client config kanıtı, kilitli 11 uç + rank
+  şeması, state byte-identical, F7 ret / F8 kuyruk / gerçek zamanlı tamamlanma, açılış sonrası
+  opponent/rank/report, slg 3503, restart kalıcılığı, F10'da bina yoksa kilitli, legacy serbest).
+- Not: `req_arena_rank_range` response şemasında `code` alanı yoktur; kilitliyken boş
+  rank/data/list döner ve state değiştirmez.
+
+### 13) Capital War doğal açılış kapısı + haftalık Sunfire Castle takvimi — 31.12.2026
+- Gerçek client config (`systemconfig.capital_war` + `capital_war_config[1].war_fight_time`):
+  `first_open_day=53`, `first_show_day=604800` (7 gün önceden görünürlük),
+  `first_start_hour=12`, `start_week_day=6`, `start_hour=12`, `war_fight_time=18000` (5 saat).
+  Client formülü (`CapitalWarHelper`): `open_ts = ZeroTime(serverOpen) + 53*86400`,
+  `show_ts = open_ts - 604800`, `GetAdvanceOpenTime = open_ts - now`;
+  `ZeroTime` utc_offset=0 ile UTC gece yarısıdır.
+- `tools/capital_war.py`:
+  - `natural_timeline(data, now)`: open/show/first_war/round penceresi; `first_war_ts` =
+    `open_ts` sonrası ilk `start_week_day=6` (Pzt=1..Paz=7 → Cumartesi) 12:00 UTC;
+    sonraki turlar 7 günde bir 12:00 UTC, süre 18000 sn (`[start, start+18000)`).
+  - `seed_natural_idle(data)`: doğal hesapta legacy mock preset'i (state=2, Dave başkan)
+    temizler → `state=0, show_state=0, president_uid=0, occupant yok, dominance=0, war_log=[]`.
+  - `sync_natural_state(st, now)` + `capital_war.tick`: savaş penceresi gelince
+    `state=3/show_state=3`, `endtime=round_end`, düşman occupant, `natural_war_round_ts`
+    (tekrar engeli), audit `capital_war_natural_start`; push'lar
+    `notify_capital_war_update_state`, `notify_world_mapobj_update`,
+    `notify_capital_war_watch_info`. Savaş sonu mevcut `features_live.tick`
+    `_finalize_capital_war` akışıyla state=4 (protected), kazanan occupant başkan olur
+    (bizim ittifak kazandıysa `notify_capital_war_win` + `president_uid=MOCK_UID`).
+  - `natural_requests_open`: doğal hesapta `now < open_ts` veya state 0 (ilk savaş öncesi)
+    veya state 3 iken savaş penceresi dışıysa kapalı; state 1/2/4/5 veya savaş içi state 3 açık.
+- `tools/live_state.py`: `ensure_seed` doğal hesapta `seed_natural_idle` çağırır
+  (`capital_war_natural_seed` marker; mevcut natural state'lerde bir kez migration).
+  `capital_init_push` doğal + state 0 iken `capital_pre_open_push` döner: state/show_state 0,
+  president 0, boş president_data (uid 0, boş ofis/gift map, varsayılan skill_info_map),
+  `buff_office=1` (client GetOfficeConfig(0) çökmesini önlemek için). Taze doğal init 56 push.
+- `tools/natural_cleanup.py`: tüm `req_capital_war_*` handler'ları (36 `capital_war` +
+  `goal_rank`/`get_merge_history` `features_war`) doğal hesapta kapı açık değilse **3503**;
+  state/audit mutasyonu yok; legacy fixture değişmez.
+- `tools/test_natural_capital_war_gate.py` **31** check (config, UTC timeline + cumartesi 12:00
+  + 5 saatlik pencere + haftalık turlar, taze seed state 0 + 56 push pre-open payload,
+  13 kilitli uç + state byte-identical, preview penceresi, open sonrası ilk savaş öncesi kilit,
+  scheduler ilk tur + idempotent + 2. tur, tick entegrasyonu + gate açılışı + 8804 başkansız
+  ödül reddi, legacy state 2/başkan korunur).
+- Not: haftalık Cumartesi eşlemesi `start_week_day=6` → Pzt=1..Paz=7 (web belgeleriyle uyumlu)
+  ve ilk savaşın `open_ts` sonrası ilk Cumartesi 12:00 UTC olduğu varsayımı `estimated`;
+  client'ta ayrı bir sunucu-taraflı ay takvimi bulunamadı. `first_show_day` görünürlük
+  penceresi client formülüyle birebir aynıdır.
+
+### 14) Alliance Duel doğal açılış kapısı (Fırın 6 + gerçek ittifak) — 31.12.2026
+- Gerçek client config: `activity_prefab[2425001]` (`alliance_duel_ui_1`) →
+  `open_condiftion = [1, 6]` → LockCondition `Stove` Fırın seviyesi >= 6
+  (`ActivityHelper.IsShowConditionOK`); süre listesi 7 aşama (8 `stage_ts`).
+  Etkinlik ittifak tabanlıdır (`AllianceDuelCtrl.GetAlliance().target.aid`), doğal hesapta
+  `data.alliance` ancak `alliance_core` ile (Fırın 7+) oluşur.
+- `tools/alliance_duel.py`:
+  - `natural_unlocked(data)`: doğal hesapta Fırın >= 6 **ve** gerçek `data.alliance`
+    (`aid > 0`) şartı; legacy fixture'da sınırsız.
+  - `closed_info_payload`: açılış öncesi doğal init push'unda `activity.id=0`,
+    `stage_ts=[]` (client `IsOpen()` false), `is_can=false`, `player.aid=0`, hedef aid 0,
+    boş settlement/like_mvp — NPC/ittifak uydurulmaz. `base_info_payload` → grade 0/max 0.
+    Taze doğal init **56 push** kalır (notify_alliance_duel_info yine gönderilir, kapalı içerikle).
+  - `on_progress`: kilitliyken 0 döner, skor yazmaz. `tick`: kilitliyken sync/settlement/push
+    yapmaz; açıldıktan sonra döngü başına bir kez `notify_alliance_duel_info` +
+    `notify_alliance_duel_base_info` aktif duyurusu yapar (`_natural_announced_cycle`).
+- `tools/natural_cleanup.py`: tüm `req_alliance_duel_*` handler'ları doğal hesapta kapı kapalıyken
+  **12606** (`err_activity_not_open`) döner; state/audit mutasyonu yok (önceki 1507 ittifaksız
+  kapısının önüne geçer). Legacy fixture değişmez.
+- `tools/test_natural_alliance_duel_gate.py` **27** check (prefab kanıtı, `natural_unlocked`
+  kombinasyonları, taze kapalı init payload 56 push, 11 kilitli uç → 12606 + state byte-identical,
+  on_progress 0, kilitli tick sessiz, F6 ittifaksız kilitli, F7 + gerçek `req_alliance_create`
+  sonrası aktif duyuru (id 2425001, 8 stage_ts, is_can true, player aid 10001, grade 1/10),
+  döngüde tek duyuru, açık `get_history/show_info` code 0, restart kalıcılığı, legacy serbest).
+
+### 15) BattleFieldDay düzeltmesi + Tundra/Frontier Trek (Travel) doğal kapısı — 31.12.2026
+- `BattleFieldDay` (koşul tipi 11) artık destekli: client `TimeUtil.GetBattleFieldOpenDay()`
+  = `floor((now - GetBattleFieldOpenTime())/86400)+1`; `GetBattleFieldOpenTime` UTC gece
+  yarısına indirgenir (ZeroTime(serverOpen)) → değer **1 tabanlı sunucu açılış günü** ile aynıdır.
+  - `unlock_module.server_day` UTC gece yarısı formülüne düzeltildi:
+    `(now - utc_midnight(created))//86400 + 1` (önce created anına göre kısmi gün farkı vardı).
+  - `gen_unlock_config.py` → `unlock_config.json`: `battlefield_day` `supported=true`;
+    artık kilitli olmayan modüller: Expert 43 & ExpertTravel 44 (gün 114 + Fırın 25),
+    FirecrystalScience 37 (F35 + gün 225), RefineScience 45 (F35 + gün 701),
+    Crystal modülleri 32/33/34 (gün 155/323/491), 47 (gün 15).
+  - `test_natural_unlock_module.py` güncellendi: **51** check (gün 201'de 43/44 açılır, 37/45
+    kilitli; gün 226'da 37 açılır; gün 702'de 45 açılır; gün 113'te 44 kilitli).
+- Travel (client ExpertTravel / Tundra Trek + Frontier Trek) gerçek açılış koşulu:
+  - `ExpertTravelHelper.CheckTravelIsUnLock` = `UnlockHelper.CheckIsUnlock(ModuleID.ExpertTravel=44)`
+    → `unlock_module_config[44]` = BattleFieldDay >= 114 + Furnace >= 25.
+  - `CheckIsUnLockExpertTravelModule` ek olarak guide `ExpertTravel_Game_First (400039)`
+    step >= 1 ister; `Guide_ExpertTravel_Game_First_1` precondition'ı `CheckTravelIsUnLock`.
+  - `tools/travel.py`: `TRAVEL_GUIDE_ID=400039`, `natural_unlocked(data, now)` → doğal hesapta
+    modül 44 koşulları (gün 114 + Fırın 25) **ve** guide 400039 step >= 1; legacy sınırsız.
+  - `tools/natural_cleanup.py`: `travel` modülüne ait tüm `req_*` handler'ları (14 uç:
+    travel_info, recv/buy_energy, choice_expert, normal/expert_travel, finish_segment,
+    record, expert_memory, expert/normal_travel_afk, cancel_travel_afk,
+    submit_checkpoint, atk_info_noted) doğal hesapta kapı kapalıyken **3503**; state/audit
+    mutasyonu yok. Taze doğal init 56 push (notify_travel_info UI'da modül 44 kilidiyle gizli).
+- `tools/test_natural_travel_gate.py` **36** check (koşul matrisi gün 113/114 × F24/25 ×
+  guide 0/1, taze 56 push, 14 kilitli uç → 3503 + state byte-identical + audit yok,
+  gün 113'te modül 44 3503, gün 200 + F25'te modül 44 unlock 0 ama guide 0 iken travel 3503,
+  guide 400039 step 1 sonrası travel_info/record 0, restart kalıcılığı, legacy serbest).
+
+### 16) Arsenal League / Arsenal War doğal açılış kapısı (Fırın 16 + gerçek ittifak) — 31.12.2026
+- Gerçek client config: `arsenal_war_config[1].player_castlelv = 16` ve
+  `arsenal_league_match_config.player_castlelv = 16` → katılım için **Fırın >= 16**;
+  her iki etkinlik ittifak tabanlıdır (`ArsenalWarHelper.GetArsenalWarActivityTabState`
+  alliance şartı, `IsUnlockLegion`; `ArsenalLeagueCompetitionHelper.IsCanJoinCompetition`
+  Fırın >= player_castlelv + `IsUnlockLegion` alliance şartı). `activity_prefab`
+  satırlarında (6001, 27/28, 2960-2964) `open_condiftion` boştur; açılış bu oyun
+  kuralları + sunucu state'i ile yönetilir.
+- `tools/arsenal_war.py` / `tools/arsenal_league.py`: `ARSENAL_OPEN_FURNACE_LV = 16`,
+  `natural_unlocked(data)` → doğal hesapta Fırın >= 16 **ve** gerçek `data.alliance`
+  (`aid > 0`); legacy sınırsız. `tick` doğal+kilitliyken çalışmaz (state/push yok).
+- `tools/natural_cleanup.py`: `arsenal_league` / `arsenal_war` modüllerine ait tüm
+  `req_*` handler'ları (client protokolleri 173 uç: alliance/arsenal/favorites/spectator/
+  guess/battlefield) doğal hesapta kapı kapalıyken **3503**; state/audit mutasyonu yok.
+  Taze doğal init 56 push kalır.
+- `tools/test_natural_arsenal_gate.py` **17** check (config 16, predicate kombinasyonları,
+  taze 56 push, 173 kilitli protokol → 3503 + arsenal state byte-identical + audit yok,
+  kilitli tick sessiz, F16 ittifaksız kilitli, F16 + gerçek `req_alliance_create` sonrası
+  `allowed_alliance`/`get_history`/`guess_get_rank`/`battlefield_map_info` code 0,
+  restart kalıcılığı, F15 + ittifak fixture kilitli, legacy serbest).
+
+### 17) Alliance Showdown doğal açılış kapısı (Fırın 10 + gerçek ittifak) — 31.12.2026
+- Gerçek client config: `showdown_config[1].player_level = 10` (`AllianceWarHelper.GetRedPointEnroll`
+  ve `AllianceWarActivityView` kayıt/UI için **Fırın >= 10** ister), etkinlik ittifak tabanlıdır
+  (`AllianceCtrl.IsPlayerInAlliance`; UI ittifaksızken "no alliance" durumunu gösterir).
+  `activity_prefab[2301001]` (`showdown_ui_1`) `open_condiftion` boştur; açılış sunucu
+  activity state'i ile yönetilir (`AllianceWarCtrl.IsOpenActivity`: `now < activityEndTime`).
+- `tools/alliance_showdown.py`:
+  - `SHOWDOWN_OPEN_FURNACE_LV = 10`, `natural_unlocked(data)` → doğal hesapta Fırın >= 10
+    **ve** gerçek `data.alliance` (`aid > 0`); legacy sınırsız.
+  - `closed_kingdom_payload` (`id 2430001, starttime 0, endtime 0`) / `closed_global_payload`
+    (`season/stage/round/starttime/stagetime/endtime 0`) / grade `{grade:0,max_grade:0}`;
+    `init_payloads(data, now)` doğal+kilitliyken bunları, açıkken gerçek sezonu döner.
+  - `tick`: kilitliyken çalışmaz (sync/settlement/push yok); doğal+açıkken döngü başına bir kez
+    `notify_alliance_showdown_activity` + `notify_alliance_showdown_global_activity` +
+    `notify_alliance_showdown_grade` aktif duyurusu yapar (`_natural_announced_cycle`).
+- `tools/mock_server.py`: init push'ları `alliance_showdown.init_payloads(data, now)` kullanır
+  (taze doğal 56 push içinde Showdown kapalı içerikle gelir; legacy testler aktif sezonu görür).
+- `tools/natural_cleanup.py`: 23 `req_alliance_showdown_*` client protokolü doğal hesapta kapı
+  kapalıyken **3503**; state/audit mutasyonu yok.
+- `tools/test_natural_alliance_showdown_gate.py` **16** check (config 10, predicate, taze 56
+  push kapalı payload, 23 uç → 3503 + state byte-identical + audit yok, kilitli tick sessiz,
+  F10 ittifaksız kilitli, F10 + gerçek `req_alliance_create` sonrası aktif duyuru (endtime
+  gelecekte, season 1/stage>=1, grade 0/max>=1), döngüde tek duyuru, activity_info code 0,
+  restart aktif init, F9+ittifak fixture kilitli, legacy aktif).
+
+### 18) Arena SLG (expedition arena) doğal kapısı + gerçek modül — 31.12.2026
+- Gerçek client kanıtı: `arena_slg_system_config[1].open_limit = [11, 64]`;
+  `LockConditionDefine.CONDITION_TYPE.BattleFieldDay = 11` ve
+  `LockConditionHelper.IsConditionCompleted` `GetBattleFieldOpenDay() >= 64` kontrolü
+  (`notify_game_init utc_offset=0` → 1 tabanlı UTC gece yarısı sunucu günü; `unlock_module.server_day`).
+  `ArenaSlgRead` günlük ödül/ challenge/refresh fiyatlarını `ArenaRead`'a delege eder
+  (`arena_explore_config[1].times=5`, ödül `[109,100]+[560000,1]`, buy `100..800`,
+  refresh `0,0,0,5,10,20,30,40,50`); `arena_slg_robot_atb` 150 slotun 141'i dolu
+  (123/125/128/131/133/134/142/145/148 boş), 5 fight kademesi
+  `1123/6302/19365/114744/419436` (30/30/30/30/21), point 1000; `arena_slg_expert`
+  7003/7004/7010; `systemconfig.world_march.default_troop_limit=500`; `soldiers`
+  type 1=shield/infantry, 2=spear/cavalry, 3=archer.
+- `tools/gen_arena_slg_config.py` → `tools/arena_slg_config.json` (config + meta).
+- `tools/arena_slg.py`:
+  - `natural_unlocked`: doğal hesapta sunucu günü >= 64 (legacy serbest); `init_payload`:
+    kilitliyken `arena_type=1` + sıfır base (kapalı), açıkken `arena_type=3` + kalıcı base.
+    `tick`: gün 64'e geçişte bir kez `notify_arena_info_update{arena_type:3}` +
+    `notify_arena_slg_init` push eder (`_natural_announced_open`).
+  - State `data["arena_slg"]` (engine v2): daily base, score/score_time, robot_scores
+    (config point 1000; ELO K=20 `systemconfig.arena`), players, opponents, reports
+    (limit 50), defence/attack formation, next_report; günlük UTC reset + audit.
+  - Formasyon doğrulama: `hero_ids` pozisyon→recruited hero (tekrar yok, <=5),
+    asker sayıları idle asker tipiyle sınırlı, toplam <= `troop_limit=500`;
+    güç = `hero_level.power[effective level]` + `count × max owned free_weight`;
+    `capacity = sum(counts)`.
+  - `req_arena_slg_get_opponent`: 3 front (+50 skor) + 2 back (-100 skor) aralığından
+    config robotları (5 farklı); `refresh_opponent`: ilk 3 ücretsiz, sonra 5..50 elmas,
+    2s aralık içinde ücretsiz aynı liste; `buy_challenge_times`: 5 slot 100..800 elmas (yoksa 51).
+  - `req_arena_slg_fight`: challenge hakkı (5 ücretsiz + alınan `left_times`), formation
+    zorunlu, robot mevcut 5 rakipten biri olmalı, `atk_power >= robot.fight` → win;
+    sıfır toplamlı ELO, `arena_explore_award` kazan/kaybet ödülü (drop_conf dahil),
+    report + resource/backpack push + ledger/audit; `get_battle_data`/`get_share_battle_data`
+    geçerli `battle_report` binary'si döner; `rank_range` gerçek skor sıralaması
+    (value `[score, score_time, power]`); `get_daily_reward` 5 tamamlanan challenge
+    sonrası günde bir kez; `read_report` kalıcı.
+  - Legacy fixture eski `features_live.arena_dispatch`/`features_more` davranışına delege edilir.
+- `tools/mock_server.py`: `arena_slg` importu, init push'u doğal için `init_payload`,
+  tick çağrısı; eski 5 `on_req_arena_slg_*` sarmalayıcısı kaldırıldı (tümü tek modülden).
+- `tools/natural_cleanup.py`: 12 `req_arena_slg_*` protokolü kapı kapalıyken 3503
+  (state/audit mutasyonu yok).
+- `tools/test_natural_arena_slg.py` **60** check (config kanıtları, gün 63/64 predikatı,
+  taze 56 push kapalı payload + state yok, 12 uç → 3503 + byte-identical + audit yok,
+  kilitli tick sessiz, gün 63 seed'li fixture kilitli, gün 64 aktif init/state,
+  5 robot rakip, formation hataları/başarısı + güç, robot/oyuncu defence team info,
+  kazan/kaybet fight + ELO + ödül/ledger/push/audit + battle_report decode/share,
+  challenge tüketimi/elmas alımı (51/3503), günlük ödül tek/çift, read_report,
+  refresh 3 ücretsiz + 5 elmas + 2s aralık + yetersiz elmas, rank_range, günlük reset,
+  restart kalıcılık, online tick unlock push'u, legacy fixture koruması).
+
+### 19) Android canlı oturum + `__main__` çift import / unlock_module recursion düzeltmesi — 31.12.2026
+- Cihaz (192.168.1.142, TECNO KI7, `com.gof.global` 1.35.46) 01:59'dan itibaren 30101'e
+  bağlanıp oynayabildi; ancak `req_unlock_module` isteğinde sunucu `RecursionError` verip
+  bağlantıyı kapatıyordu (canlı log: `[conn] error: RecursionError`, 02:07–02:16 arası
+  her denemede tekrar).
+- Kök neden: `python tools/mock_server.py` script olarak çalışırken (`__main__`),
+  `features_live._battle_data` içindeki tembel `import mock_server` modülü ikinci kez
+  çalıştırıyor ve `unlock_module.install()` tekrar çağrılarak `_ORIG["req_unlock_module"]`
+  kendi `h_unlock_module` fonksiyonuna dönüyordu.
+- Düzeltme: `mock_server.py` başında `if __name__ == "__main__": sys.modules.setdefault("mock_server",
+  sys.modules[__name__])`; `unlock_module.install` + legacy fallback self-reference guard;
+  `snow_guide`/`seven_sign` install idempotent guard. Sunucu 02:17'de yeni kodla yeniden
+  başlatıldı (PID 24100, `listening on 0.0.0.0:30101`); cihaz 02:20'de bağlandı, heartbeat /
+  oyun içi istekler akıyor, stderr boş, `req_unlock_module` yanıtı code 0.
+- Regresyon: `tools/test_main_module_import.py` **5** check (subprocess `__main__` ile
+  başlatma, tembel import tetikleme, `req_unlock_module` code 0, bağlantı canlı, RecursionError yok).
+- Bu arada Android logcat'te `AllianceWarActivityView.UpdateRank` Lua exception'ı görüldü
+  (Showdown ekranı); cihazda 1.85GB `files/data` + 950MB `split_game_asset.apk` mevcut,
+  ancak oyunun istemci içi ek içerik indirmesi (~1GB, resmi CDN) tamamlanmamış olabilir.
+  Sunucunun servis ettiği bir paket değildir; CDN indirmesi için yönlendirme kapatılıp
+  resmi istemcide indirmenin tamamlanması gerekir.
+
+### 20) Doğal orta oyun: Hastane (bina 331) kapısı + savaş yaralanması + eğitim kampı/pet unlock doğrulaması — 31.12.2026
+- Client kanıtı: `build_levels 331` lv1 `pre [301,10]`, `cost {103:80}`, `time 2s`
+  (Fırın 10'da Hastane inşa edilir); `hospital_vip_config.json` gerçek asker
+  `treatment_time`/`cost_mh` (10100: 1s, 102x4/103x3/104x1) ve kapasite 1000;
+  `systemconfig.pet_system.pet_open_condition=[1,18,10,25]` (Fırın 18 + sunucu günü 25);
+  `hero_train_camp.open_furnace=13` (slot 1-5 F13).
+- `tools/hospital.py` + `tools/natural_cleanup.py`: `HOSPITAL_BUILDING_BID=331`,
+  `natural_unlocked(data)`; doğal hesapta bina 331 lv>=1 olmadan 4 `req_hospital_*`
+  isteği **3503**, state/audit mutasyonu yok; Fırın 10 + gerçek inşaat kuyruğu ile
+  bina 331 lv1 olunca Hastane açılır. Legacy fixture serbest kalır.
+- `tools/features_live.py`: doğal dünya savaşı sonrası yaralı üretimi
+  (`_natural_battle_wounds`): her savaşan müfreze için %10 (ceil, min 1) yaralı
+  `soldiers.wounded`'a ayrılır, hayatta kalanlar eve döner; `hospital_wound` audit,
+  `notify_hospital_wound_soldiers` push. Oran client config'te olmadığı için
+  `estimated` işaretlendi (`NATURAL_BATTLE_WOUND_PCT=10`).
+- `tools/natural_cleanup.py`: `_server_day` UTC gece yarısı çapasına (unlock_module /
+  client `GetSeverOpenDay` ile aynı) düzeltildi; pet kapısı Fırın 18 + gün 25
+  (gün 24 kilitli, gün 25 açık).
+- `tools/test_natural_midgame.py` **23** check: config kanıtları; F1 hastane/pet/
+  eğitim kapıları 3503 + state/audit yok; gear anti-freebie (wear/strengthen 3503,
+  `hero_gear` boş); F10'da gerçek 331 inşaatı (qid/kuyruk/103x80) → lv1; gerçek dünya
+  haritası canavar koordinatı ile 10 askerli sefer → savaş → 1 yaralı (%10) + 9 dönen,
+  state korunumu 100; `notify_hospital_wound_soldiers`; yaralıyı 1s kuyrukla iyileştirme
+  (102x4/103x3/104x1, ledger `hospital_heal`, audit `hospital_heal_start`), tick ile
+  tamamlanma (idle 99→100, push `notify_hospital_heal_finish`, audit); F10'da hero
+  training 3503, F13'te reset hero 50001 lev5→1 + Hero EXP 107 iadesi + audit;
+  Fırın 18 + gün 24'te pet 3503, gün 25'te starter item 500 pet food (115) tek sefer +
+  `pet_initial_reward`, 55001 domestication ride 100 → unlock lv1 + `notify_pet_update`
+  + `pet_unlock`, upgrade lv1→2 (115: 500→350) + `pet_upgrade` + ledger; restart
+  kalıcılığı (bina 331, pet 55001 lv2 init push, hero lev1, wounded state) ve unlock
+  sonrası `req_pet_set_show` code 0.
+- Limitler (dürüst): dünya savaşı yaralanma oranı `estimated` %10; Hastane kapasite
+  buff'ları (Supremacy/arsenal) yok sayılıyor; hero gear eşyası için doğal edinim
+  kaynağı (etkinlik/ödül) hâlâ eksik, bu yüzden doğal hesapta yalnız owned-only
+  equip/strengthen doğrulaması var.
+
+### 21) Hero gear doğal edinim kaynağı + common_gear giyme/güçlendirme — 31.12.2026
+- Client kanıtı: `arena_explore_award` city_level 15–20 kazan/kaybet ödülünde
+  `drop 800038 x1` var; `drop_conf[800038]` 36 item içeriyor ve tamamı
+  `hero_equipment_config` hero gear eid'leri (`1011101..1043501`, kalite 3/4/5).
+  `HeroEquipCtrl`: `notify_equipment_info/update.equip_common` sahipsiz ekipman
+  çantası (eid→adet); `req_wear_equipment {uid=0, eid, hid, sid}` bir çanta
+  eşyasını sahipli gear uid'ine dönüştürür; `req_strengthen_equipment`
+  `cost_item.equip_common` ile eşya tüketip `material_exp` XP verir
+  (kalite 3 = 60 XP; strength `need_exp`: 10/25/45/70...).
+- `tools/arena.py`: `_gear_ids()` `hero_gear_config.json` eid seti;
+  `grant_pairs` 800xxx drop sonucu gear eid'lerini **backpack'e değil**
+  `equipment.common_gear`'a yazar, `equip_add` döner; arena fight/daily
+  push'ları `notify_equipment_update {equip_common:[{eid,count}], equip_detail_change:[]}`
+  gönderir. `arena_slg.py` aynı `grant_pairs` sonucunu push eder.
+- `tools/features.py` (`req_wear_equipment` doğal dal): `uid` sahipli gear ise
+  equip/update; `uid=0` + `eid` ise `equipment.common_gear[eid]` adedinden 1
+  düşürüp yeni sahipli gear uid'i oluşturur (hid sahip olunan hero, sid 1..4
+  doğrulaması), `equipment_wear` audit (`from_common_gear:true`),
+  `notify_equipment_update` add + `equip_common -1` push eder; eşya yoksa 3503
+  ve mutasyon yok. `req_quick_wear_equipment` doğal hesapta sahte uid 9000
+  yerine 3503 döner (legacy davranış korunur).
+- `tools/hero_gear.py`: `equip_common` map/list iki biçimi de kabul edilir;
+  tüketilen common gear `commons` olarak döner ve `notify_equipment_update`
+  içinde `{eid:-count}` delta push edilir; audit `hero_gear_strengthen`.
+- `tools/test_natural_gear_source.py` **8** check: config (award 15-20 + 36 drop
+  gear eid), doğal F15 arena kazanımı → 1 gear `common_gear` (backpack'te yok,
+  `equip_common` push), ikinci fight → 2 gear, geçersiz/uid=0 eksik/quick_wear
+  → 3503 + state sabit, `uid=0 eid` giyme → uid 9001 + common -1 + audit + push,
+  kalan common gear ile güçlendirme → slv/exp artar + common -1 + audit + push,
+  restart kalıcılığı (`notify_equipment_info` sahipli gear + common eşleşir),
+  restart sonrası materialsız güçlendirme 51.
+- Regresyon: `test_arena` 60, `test_hero_gear` 29, `test_hero_gear_advanced` 78,
+  `test_natural_arena_slg` 60, `test_natural_midgame` 23,
+  `test_natural_early_game` 94, `test_fresh_e2e` 52, `test_economy_db` 60,
+  `smoke_handlers` 2082/2082 (legacy + natural); `audit_natural_freebies
+  req_wear_equipment` / `req_strengthen_equipment` temiz.
+- Limit: doğal hesapta `req_quick_wear_equipment` henüz gerçek akışa bağlanmadı
+  (3503); diğer gear ileri mekanikleri (break/temper/recast) mevcut legacy
+  davranışında.
+
+### 22) Crystal bilimleri (Firecrystal/Spar + Refine Science) keşfi + 30101'in kapatılması — 31.12.2026 (gece)
+- **30101 kapatıldı (kullanıcı isteği, 02:51):** PID 24100 (`python -X utf8 tools\mock_server.py
+  --host 0.0.0.0 --port 30101`) `Stop-Process` ile durduruldu; port 30101 artık dinlemiyor,
+  çalışan python/mock_server prosesi yok. Kapatma öncesi son log: `req_heartbeat` (conn 5,
+  session 945, 02:50:53); `wos_30101_run2.log` 158.819 byte, `wos_30101_run2.err.log` 0 byte.
+  `tools/mock_state.json/.db` ve diğer state dosyalarına dokunulmadı. Yeniden açılış komutu
+  "Çalıştırma" bölümünde; yarın aynı komutla 30101 açılabilir (state legacy Fırın 80 fixture).
+- **Sıradaki modül için client araştırması (v1.35.46, `research/luachunks` → decompile):**
+  - İki ağaç tek araştırma kuyruğunu paylaşır: client `QueueDefine.QueueType.FirecrystalScience = 8`;
+    `FirecrystalAndRefineScienceHelper.GetIsHaveTechnologyResearch` refine'a bakar, yoksa
+    firecrystal'a düşer; bir ağaçta aktif araştırma varken diğerinde başlatma UI'da kapalıdır.
+  - **Spar / FirecrystalScience (modül 37, T11 askerler):** `systemconfig.spar_science`
+    `stop_research_return=50`, `fire_science_open_day=[11,225]`; `unlock_module_config[37]`
+    = Fırın 35 + gün 225. `firecrystal_technology_config/conf/tree`: 30 tech
+    (7001..9010; tip 1/2/3 = infantry/cavalry/archer), 264 seviye (her satır `cost_time>0`,
+    28800..7.892.100s), 30 ağaç satırı (3 kategori). T11 açan `add_type=2` tech'ler
+    7007/8007/9007 (`limit_lv=1`, `add_type_vaule` 11100/21100/31100); maliyetler 102..106
+    + 100083 (Firecrystal_Particle); ön koşul tip 5 (bina 337 = WarCollege, lv 35..55) ve
+    tip 14 (spar tech seviyesi).
+  - **Refine Science (modül 45, T12 askerler):** `refine_technology_system[1]`
+    `stop_refine_research_return=50`, `refine_science_open_day=[11,701,1,35]` (gün 701 +
+    Fırın 35; `unlock_module_config[45]` aynı). `refine_technology_config/conf/tree`:
+    69 tech (her tipte 23 tech: 10001..10023, 11001..11023, 12001..12023), 1662 seviye
+    (78'i `cost_time=0`: x01..x05 `if_weapon=1` 5'er seviye ekipman tech'i + x06 T12 açma
+    `add_type=2` (`limit_lv=1`, maliyet boş); 1584'ü süreli 36000..1.728.000s), 54 ağaç satırı
+    (3 kategori × 18). T12 tech id'leri `RefineScienceDefine`: 10006/11006/12006; T11→T12
+    eşlemesi 7007→10006, 8007→11006, 9007→12006. Refine ön koşul tip 14 önce refine'da
+    aranır, yoksa spar'a düşer (x01 satırları 7007/8007/9007 lv 1 ister). Maliyetler:
+    106 (steel), 102..105, 100082 (`Firecrystal_Refine`), 100083 (`Firecrystal_Particle`).
+  - **Protokol (her ağaç için 4 req + 3 notify):** `req_<spar|refine>_science_begin_research
+    {tid_lev,qid}` → `researchinfo {endtime,qid,cost_time}`; `_research_speed_up {tid_lev,
+    use_diamond,items}` → `give_change`; `_research_complete_immediately {tid_lev}` → `code`;
+    `_research_stop {tid_lev}` → `code`; push'lar `notify_<...>_all_research
+    {researched:[{tid,lev}], researching:[{tid_lev,endtime:{endtime,qid,cost_time}}]}`,
+    `notify_<...>_research_complete {tid_lev}`, `notify_<...>_research_update {tid_lev,
+    researchinfo}`. `qid` client'ta `QueueCtrl:GetQueueByType(FirecrystalScience)`'dan gelir
+    (sunucu qtype 8 kuyruğu tutmadığından 0 → normal araştırmadaki gibi 1'e normalize edilebilir).
+  - **Kurallar (client kodu):** `cost_time=0` satırlarda başlatma anında tamamlanır (begin
+    yanıtında researchinfo yok; `notify_..._research_complete` push edilir); maliyet yetersizse
+    client `err_reduceitemfail=4105` bekler (kaynak yenileme mesajı); kuyruk dolu 4206
+    (`err_cost_item_fail`, `research.py` ile aynı); hızlandırma `use_diamond=true` → kalan süre
+    elmasla `ceil(kalan_sn * 0.2222222222222222)` (`systemconfig.time_convert_price`); item ile
+    hızlandırma `item_use[5]` (Scientific 200401..200406) + `item_use[6]` (Common 200101..200106),
+    her item `result_condition[1]` saniye; durdurmada ödenen maliyetin %50'si iade
+    (`technology_stop_return=50` / `stop_research_return=50`).
+  - **Başlamadan anında bitirme (`req_..._research_complete_immediately`, aktif araştırma yokken):**
+    client `OnCompleteNow`/`GetResearchNeedDiamond(tech,false)`: steel grubu (106, 100082,
+    100083) tam sahiplenilmiş olmalı ve tüketilir; eksik diğer kaynaklar (102..105) elmasa
+    çevrilir (`resource_convert_price` 102/103=1, 104=5, 105=20 × `resource_convert_factor`
+    0.0005, `ceil`); süre bedeli aynı `time_convert_price`; 500007 eksiği × 15 elmas.
+  - **Doğal kaynak/entegrasyon boşlukları (dürüst not):** 100082/100083 client config'inde
+    Fırın 55+ (Crystal Refining Lab 336) ve etkinlik/mağaza kaynaklı (intel, climb tower, store
+    `100082/100083`, crystal era) — spar/refine araştırmasının doğal gelir kaynağı ayrıca
+    bağlanmalı. Kışla eğitimi şu an yalnız `unlock_camp_level` kontrol ediyor; T11/T12
+    eğitiminin spar 7007/8007/9007 ve refine 10006/11006/12006 ile kapılanması henüz yok.
+- **Bu turda yazılan (henüz çalıştırılmadı/doğrulanmadı):** `tools/gen_refine_science_config.py`
+  taslağı (firecrystal + refine `technology_config/conf/tree`, `refine_technology_system`,
+  `systemconfig` time/resource dönüşümleri, `item_use` 5/6 hızlandırma item'ları; çıktı
+  `tools/refine_science_config.json`). Decompile edilen chunk'lar `%TEMP%\opencode\lua_tmp`
+  altında (RefineScienceCtrl/Read/Helper/Define, FirecrystalScienceCtrl/Read/Helper,
+  FirecrystalAndRefineScienceHelper, refine/firecrystal tree/system configleri,
+  CommonItemAccelerateHelper/PopupView, CommonQuickAccelerationPopupView,
+  RefineScienceSpecificPopupView vb.).
+- **Yarın yapılacaklar (sırayla):**
+  1. `python -X utf8 tools\gen_refine_science_config.py` çalıştır, `refine_science_config.json`'ı doğrula.
+  2. `tools/refine_science.py`: iki ağaç (spar+refine) ortak kuyruk, 8 req handler, begin
+     (maliyet/ön koşul/zero-time anında tamam/4105/4206), speed_up (elmas + item + update/complete push),
+     complete_immediately (aktifken kalan süre elması; değilken steel grubu + elmasla anında satın alma),
+     stop (%50 iade), tick + offline recovery, `notify_<...>_all_research` login push'u (yalnız
+     state doluysa; taze init 56 push korunur), audit + ledger, `natural_start` kapısı
+     (spar F35+gün 225 / refine F35+gün 701), legacy `features_more` delegasyonu.
+  3. `tools/test_natural_refine_science.py`, smoke/regresyon (`test_natural_unlock_module`,
+     `smoke_handlers`, `audit_natural_freebies`), `PROJECT_STATUS.md` + `docs/DURUM_RAPORU.md`,
+     GitHub push.
+  4. T11/T12 kışla eğitim kapısı ve 100082/100083 doğal kaynakları (Crystal Refining Lab 336 /
+     ilgili etkinlikler) sonraki adım.
+
+## Sistem matrisi (özet)
+
+| Alan | Durum | Not / Kanıt |
+|---|---|---|
+| TCP/sproto/login/init push | ✅ | `mock_server.py`, `pysproto.py`; smoke 2082/2082 (legacy+natural) |
+| SQLite state + JSON ayna + audit/ledger/request_log | ✅ | `game_db.py`, `game_state.py`; natural testleri |
+| Doğal Fırın 1 başlangıcı | ✅ | `new_player_seed.py`; 4 bina, 4 survivor/2 yatak, hero 50006, kaynak init_item |
+| Bina inşaat/yükseltme/kuyruk/iptal | 🟡 | config cost/time/preCond + tick gerçek; süreler 100× ölçekli (env ile ayarlanır) |
+| Mobilya oluşturma/yükseltme | ✅ | `furniture.py`, 215 fid/2195 seviye; test 41 |
+| Kaynak üretimi / offline birikim | 🟡 | `economy.py` çalışıyor; output katsayıları `estimated` (client config'te yok) |
+| Survivor atama/çalışma | ✅/🟡 | doğrulama + push + audit; `guide.py` Survivors_Join gerçek yatak (308/102) şartıyla 0/2/3 survivor ekler, Plot_StoryLine step 8 4. survivor'ı öldürür; hastane/ileri cure akışı geniş test bekliyor |
+| Araştırma ağacı | ✅/🟡 | `research.py` config maliyet/süre/ön koşul + tick; 10011 doğal test; tüm ağaç geniş test bekliyor |
+| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ❌ | Client araştırması tamam (bölüm 22): 30+69 tech, 264+1662 seviye, ortak kuyruk `FirecrystalScience=8`, 8 req + 6 notify, elmas/item hızlandırma, %50 stop iadesi, 4105/4206 kodları. `tools/gen_refine_science_config.py` taslağı yazıldı (çalıştırılmadı); `tools/refine_science.py`, kapılar, testler ve dokümantasyon yarın |
+| Kahraman seviye/yıldız/yetenek/çağırma/search | ✅ | client hero_level + Hero EXP 107; shard ile recruit/star; ücretsiz 5 + epik; skill modülü |
+| Hero gear doğal kaynağı + giyme/güçlendirme | ✅/🟡 | `arena.py` 800038 drop → `equipment.common_gear` (backpack değil) + `equip_common` push; `features.py` uid=0/eid giyme + `hero_gear.py` common gear ile XP güçlendirme; test 8. `quick_wear` doğal 3503; break/temper ileri mekanikleri legacy |
+| Kışla / asker eğitimi | ✅/🟡 | 321-323 T1 config maliyet/süre; hastane/ileri seviye doğal akışı `test_natural_midgame` ile F10/F13/F18 doğrulandı |
+| Hastane / yaralı asker | ✅/🟡 | `hospital.py` + `natural_cleanup.py` bina 331 (F10) kapısı; doğal dünya savaşı %10 `estimated` yaralı + `notify_hospital_wound_soldiers`/audit; gerçek tedavi kuyruğu/maliyet/ledger/tick/restart; test 23. Kapasite buff'ları yok |
+| Dünya haritası / march / gather | 🟡 | doğal guard + asker rezerv/iade + gather; savaş formülleri/hediye dengeleri basitleştirilmiş legacy |
+| İttifak çekirdeği | ✅ | `alliance_core.py`; test 79; gerçek kurma/katılma/başvuru/ayarlar/üyelik |
+| İttifak bilimi | ✅/🟡 | `alliance_science.py` doğal NPC'siz donasyon; tam araştırma/seviye akışı geniş test bekliyor |
+| Günlük görevler / keşif | ✅ | `daily.py`, `explore.py`; doğal testte görev 1320040, stage 1..7, hang-up |
+| Online ödül | ✅ | `online_reward.py` config drop + cooldown; test 73 |
+| 7 günlük giriş (seven sign) | ✅ | `seven_sign.py` client 7 ödül; günlük açılan gün + tek tık; test 94 |
+| Etkinlikler (Duel/Showdown/Supremacy/Arsenal/Labyrinth/Homeland/Travel/Pets/Experts/Radar/Arena) | 🟡 | Doğal sezon çapası (hesap açılış günü gece yarısı; haftalık/21g) Supremacy/Arsenal League/Arsenal War/Alliance Showdown/Alliance Duel'de uygulandı (`test_event_calendar` 14); Daybreak Island Fırın19'da açılıyor + Garden Guide/7 gün Home Sign (`test_garden_activity` 34); diğer etkinliklerin doğal Fırın/gün kilitleri ve generic mock event'lerin gerçek modülleri sürüyor (3503) |
+| Capital War başkanlık | 🟡 | 108 check; doğal hesapta etkinlik başlangıç seviyesi/takvimi yok |
+| Alliance Duel doğal kapısı | ✅/🟡 | `alliance_duel.py` + `natural_cleanup.py`: client `activity_prefab[2425001].open_condiftion=[1,6]` → Fırın 6 + gerçek ittifak (`data.alliance`, alliance_core); öncesi tüm `req_alliance_duel_*` 12606 + state koruması, kapalı init payload (id0/boş stage_ts/is_can false), skor hook/tick sessiz; ittifak kurulunca döngü başına bir kez aktif duyuru + normal akış; test 27. Showdown prefab'ında açılış koşulu yok (boş) — ayrıca incelenecek |
+| Capital War doğal takvimi | ✅/🟡 | `capital_war.py` + `live_state.py` + `natural_cleanup.py`: doğal hesap state 0/başkansız başlar (legacy mock preset temizlenir), `open_ts = UTC gece yarısı + 53 gün`, görünürlük 7 gün önce (client formülü), ilk savaş `open_ts` sonrası ilk Cumartesi 12:00 UTC + haftalık 5 saatlik pencereler, mevcut Sunfire Castle dünya savaşı/finalize akışı; tüm `req_capital_war_*` açılış öncesi 3503 + state koruması; test 31. Haftalık gün/ilk savaş eşlemesi `estimated` |
+| Arena doğal açılışı | ✅/🟡 | `arena.py` bina 326 (Arena) lv>=1 kapısı: doğal hesapta bina öncesi tüm düzenli `req_arena_*` 3503 + state mutasyonu yok; F7'de 326 inşaatı 3503, F8'de gerçek kuyruk/süre
+| Arena SLG (expedition arena) | ✅/🟡 | `arena_slg.py` + `arena_slg_config.json`: client `open_limit [11,64]` → BattleFieldDay (sunucu günü) >= 64; 12 `req_arena_slg_*` kapı öncesi 3503 + state/audit koruması, kapalı init (arena_type 1); gün 64'te arena_type 3, gerçek robot/formation/ELO/ödül/challenge/refresh/daily/rank/rapor + ledger/audit; test 60. Limitler: tek hesap sıralaması, troop_limit taban 500 (araştırma bonusu yok), haftalık sezon settlement/cross-server yok, battle_report özet binary |; açılınca opponent/rank/rapor çalışır; `test_natural_arena_unlock` 30. Cross-server `arena_slg_*` doğal modda 3503; gerçek istemci Arena UI doğrulaması Android engeli nedeniyle bekliyor |
+| Modül açılış protokolü | ✅ | `unlock_module.py` + `unlock_config.json`: 45 gerçek `unlock_module_config` satırı; Fırın/bina/guide/sunucu günü/**BattleFieldDay (=sunucu açılış günü)** koşulları sunucuda doğrulanır, `unlocked_modules` persist + `module_unlock` audit + `notify_unlock_module_info` init push; test 51 (Expert 43/ExpertTravel 44 gün114+F25, FirecrystalScience 37 F35+gün225, RefineScience 45 F35+gün701 dahil) |
+| Alliance Showdown kapısı | ✅/🟡 | `alliance_showdown.py` + `mock_server.py` + `natural_cleanup.py`: client `player_level=10` → Fırın >=10 + gerçek ittifak; öncesi 23 `req_alliance_showdown_*` 3503 + state/audit koruması, init push'ları kapalı (endtime 0/season 0), kilitli tick sessiz; açılınca döngü başına tek aktif duyuru + activity_info; test 16; legacy 67 PASS. Gerçek istemci UI doğrulaması Android engeli nedeniyle bekliyor |
+| Arsenal League / War kapısı | ✅/🟡 | `arsenal_league.py` + `arsenal_war.py` + `natural_cleanup.py`: client `player_castlelv=16` + alliance şartı; doğal hesapta Fırın >=16 ve gerçek ittifak öncesi 173 arsenal protokolü 3503 + state/audit koruması, kilitli tick sessiz; F16 + `req_alliance_create` sonrası`allowed_alliance`/`get_history`/`guess_get_rank`/`battlefield_map_info` çalışır; test 17; legacy 163+214 PASS. Gerçek istemci UI doğrulaması Android engeli nedeniyle bekliyor |
+| Tundra/Frontier Trek (Travel) | ✅/🟡 | `travel.py` + `natural_cleanup.py`: modül 44 koşulları (gün 114 + Fırın 25) + guide 400039 step 1; öncesi 14 `req_*travel*` ucu 3503 ve state/audit mutasyonu yok; `test_natural_travel_gate` 36; legacy travel testleri 561/40/18/31 PASS. Gerçek istemci UI/etkinlik doğrulaması Android engeli nedeniyle bekliyor |
+| Erken Snowstorm rehberi | ✅/🟡 | `snow_guide.py` + `snow_guide_config.json`: iki dalga (Fırın 3 cutscene → 3600s, Fırın 6 → 86400s), gerçek görev/ödül configleri, `notify_snow_guide_info`/`notify_update_snowquest`/`notify_snow_end`, `req_get_snow_guide_reward`, fail/auto-success; test 37. Kaynak görev eşlemesi (wood 10000/coal 200000) `estimated`; gerçek istemci UI doğrulaması Android engeli nedeniyle bekliyor |
+| Guide/tutorial | ✅/🟡 | Doğal state `notify_guide_init` boş başlar, `req_guide_set_step` gerçek adım kaydı (137 guide max step, +1, idempotent, audit, restart); `req_guide_come_survivor` (3 seçenek, yatak 308/102 şartı, push) + `req_guide_dead_survivor` (Plot_StoryLine step 8); `test_natural_guide` 42. Legacy fixture eski tamam-işaretli davranışı korur. Gerçek istemcide snow/guide UI doğrulaması Android engeli nedeniyle bekliyor |
+| Android istemci doğrulaması | 🟡 | Cihaz (`com.gof.global` 1.35.46) 31.12.2026 02:20–02:50 arası 30101'e bağlanıp oynadı (`__main__`/unlock_module recursion düzeltmesi sonrası, heartbeat + oyun içi istekler kesintisiz, stderr 0); 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafında tamamlanmadı; Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ı içerik tamamlandıktan sonra yeniden test edilecek; doğal Fırın 1 redirect E2E hâlâ cihaz yönlendirmesi bekliyor (aşağıya bakın) |
+| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: son runtime commit `e90ade8` (hero gear; önceki `e95a28e`); bu commit ile `PROJECT_STATUS.md`, `docs/DURUM_RAPORU.md` ve `tools/gen_refine_science_config.py` taslağı + README notu eklendi |
+
+## Android engeli (31.12.2026)
+- Cihaz: TECNO KI7, `com.gof.global` 1.35.46 (`versionCode=401`), ADB `1005954355102605`,
+  Wi-Fi `192.168.1.142`, PC `192.168.1.107` (ping OK).
+- **31.12.2026 gece canlı bağlantı:** Cihaz 01:59–02:25 arasında 30101'e bağlandı (`accepted 192.168.1.142`);
+  tüm oyun içi istekler yanıtlandı; `req_unlock_module` recursion düzeltmesinden (02:17, PID 24100)
+  sonra 02:20'de bağlanıp kesintisiz oynadı (heartbeat, relic_adventure_draw vb.). Cihazda
+  `com.gof.global` 1.35.46 yanında `com.xyz.gofpro` 1.33.1 de kurulu.
+- **31.12.2026 akşam tekrar kontrol (ADB bağlı):** `adb devices` cihazı görüyor, cihaz PC'yi
+  ping'liyor; ancak `adb root` "adbd cannot run as root in production builds", `su` yok,
+  `/data/adb` Permission denied, `/system/etc/hosts` varsayılan (yalnız localhost),
+  `http_proxy`/`private_dns_mode` null, `run-as com.gof.global` "package not debuggable",
+  VPN/proxy uygulaması yok; `wos_bootstrap` modülü `/data/local/tmp/wos_cleanup.sh` ile
+  devre dışı bırakılmış. Oyun süreci (`com.gof.global`, pid 5431) gerçek uzak sunuculara
+  TCP 443 bağlantısı kurmuş durumda (`/proc/net/tcp`: `:01BB`); cihazdan yerel sunucuya
+  yönlendirme yapılamıyor. Yeniden yönlendirme (root/Magisk veya kullanıcı onayıyla VPN/proxy
+  kurulumu) sağlanmadan gerçek istemci E2E mümkün değil.
+- Eski yönlendirme (`/data/local/tmp/wos_service.sh`): `wos_bootstrap` Magisk modülü ile
+  `/system/etc/hosts` + `iptables -t nat OUTPUT --dport 30101 DNAT 192.168.1.107:30101`.
+- Şu an cihazda `su`/Magisk/root yok (`adb root` production build reddi, `/data/adb` erişilemez,
+  `iptables` permission denied), modül devre dışı; PC tarafında admin/WlanSvc yok (hotspot/DNS
+  yönlendirme kurulamıyor). Bu nedenle doğal Fırın 1 Android E2E oturumu başlatılamadı.
+- Gereken: cihazda root/redirect (Magisk modülü veya hosts+DNAT) yeniden etkinleştirilip
+  sunucu 30101/30102'de doğal state ile başlatıldığında login + şehir + 302 inşaatı +
+  kaynak üretimi + keşif/araştırma/asker/hero akışının logcat ile doğrulanması.
+- **Güncelleme (31.12.2026 02:20–02:50):** Cihaz bu gece 30101'e bağlanabildi ve `__main__`
+  düzeltmesi sonrası oynadı (conn 5, heartbeat + oyun içi istekler, `req_unlock_module` code 0,
+  stderr 0 byte); yani cihaz erişimi o oturumda sağlanmıştı. Kalan engel: oyun içi ~1 GB resmi
+  CDN ek içerik indirmesi (Python sunucusu bu paketi sunmaz; yönlendirme tüm trafiği PC'ye
+  çekiyorsa indirme sırasında geçici kapatılmalı). Cihazda ayrıca Showdown ekranında
+  `AllianceWarActivityView.UpdateRank` Lua exception'ı görüldü; 1 GB içerik tamamlandıktan
+  sonra tekrar test edilecek (server payload'ı `grade=0`, `activity`, `group` dönüyor).
+  Doğal Fırın 1 (redirect ile 30102) E2E'si henüz yapılmadı.
+
+## Sonraki öncelikler (sırayla)
+0. **Crystal bilimleri (yarın ilk iş)**: `tools/gen_refine_science_config.py` çalıştır →
+   `refine_science_config.json`; `tools/refine_science.py` (spar 37 + refine 45, ortak kuyruk,
+   8 req + 6 notify, elmas/item hızlandırma, anında bitirme, %50 stop iadesi, tick/offline,
+   audit/ledger, doğal kapılar F35+gün 225 / F35+gün 701, legacy delegasyon); login init
+   push'u yalnız state doluysa (taze 56 push korunur); `tools/test_natural_refine_science.py`
+   + smoke/regresyon + GitHub push. Ayrıntı ve kurallar bölüm 22'de.
+1. **Android E2E**: 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafından tamamlanınca
+   Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ını logcat + payload ile yeniden
+   test et; cihaz yönlendirmesi/root erişimi sağlandığında 30102'de izole doğal state
+   ile gerçek istemci testi; 56 init push (boş `notify_guide_init` dahil) ve doğal tutorial /
+   snow cutscene adımlarının UI'da hatasız ilerlemesi.
+2. **Kalan etkinlik kilitleri / takvimleri**: Arena (bina 326), Arena SLG (sunucu günü 64),
+   Capital War (gün 53 + haftalık Cumartesi savaşı), Alliance Duel (Fırın 6 + ittifak),
+   Alliance Showdown (Fırın 10 + ittifak), Travel (gün 114 + F25 + guide 400039) ve
+   Arsenal League/War (Fırın 16 + ittifak) tamam; BattleFieldDay=server günü düzeltildi.
+   Sırada Labyrinth/Relic Adventure (config gün 0'dan başlıyor; gerçek açılış kaynağı
+   doğrulanmalı), diğer `activity_prefab.open_condiftion` / `function_open_conditon`
+   koşulları; generic `features_more` ailelerinin (kalan etkinlik/uçlar) gerçek modülleri;
+   doğal orta oyun (hospital/gear/pet/ileri savaş) ve gerçek istemci E2E.
+3. **Doğal orta oyun**: hospital/ileri cure, arena doğal fight, world map savaş formülleri,
+   ekipman üretimi (hero gear / lords gear gerçek maliyet), pet unlock akışı, kalan Fırın
+   seviyeleri ve bina ön koşul zinciri.
+4. **Kalan `features_more` aileleri**: doğal modda 3503 kalan generic mock uçlarının (etkinlik
+   market/çekiliş/görev aileleri) gerçek client config + state + audit ile modül modül yazılması.
+5. **GitHub senkronu**: yeni garden/guide/snow-guide dosyaları ve testler `WOS-Private-Server`
+   temiz yapısına eklenip test + commit + push (her tur sonunda).
+
+## Riskler / notlar
+- İnşaat/araştırma/eğitim süreleri `WOS_BUILD_TIME_SCALE=0.01` (100× hızlı, max 300s) ile
+  ölçekleniyor; gerçek zamanlı timer mekanizması çalışır ama süreler tek oyunculu test içindir.
+- `economy_config.json` üretim katsayıları `estimated` (client config'te yok).
+- Online ödül zamanlaması `online_reward_config.json` meta.estimated (claim n → rewards[n],
+  cooldown durations[n+1]); drop ödülleri config'ten birebir.
+- Doğal hesapta `features_more` generic aileleri 3503; bu ailelerin gerçek karşılıkları ileride
+  ayrı modüllerle yazılmalı.
+- Canlı 30101 state (`tools/mock_state.*`, uid 200217707, legacy Fırın 80 fixture) ve
+  `--midgame-start` legacy fixture korunuyor; testler ayrı state/port kullanır. **30101
+  sunucusu 31.12.2026 02:51'de kullanıcı isteğiyle kapatıldı** (PID 24100 durduruldu, port
+  30101 kapalı, çalışan mock_server yok, state dosyaları değişmedi). Yeniden açmak için
+  "Çalıştırma" bölümündeki ilk komut.
+- `tools/gen_refine_science_config.py` 31.12.2026 gecesi yazılan taslaktır; henüz
+  çalıştırılmadı, çıktısı (`tools/refine_science_config.json`) ve testi yoktur; runtime
+  handler'larına (mock_server/features) eklenmedi, mevcut davranışı etkilemez.
+
+## Çalıştırma
+```powershell
+# Doğal yeni oyuncu (Fırın 1) — yeni/boş state
+python tools\mock_server.py --host 0.0.0.0 --port 30101 --state C:\yol\yeni_state.json
+
+# Eski Fırın-22 fixture (testler / uyumluluk)
+python tools\mock_server.py --host 0.0.0.0 --port 30101 --midgame-start
+
+# Testler
+python -X utf8 tools\test_new_player_start.py
+python -X utf8 tools\test_furniture.py
+python -X utf8 tools\test_alliance_core.py
+python -X utf8 tools\test_natural_early_game.py
+python -X utf8 tools\test_natural_guards.py
+python -X utf8 tools\test_garden_activity.py
+python -X utf8 tools\test_event_calendar.py
+python -X utf8 tools\test_natural_guide.py
+python -X utf8 tools\test_natural_snow_guide.py
+python -X utf8 tools\test_natural_unlock_module.py
+python -X utf8 tools\test_natural_arena_unlock.py
+python -X utf8 tools\test_natural_capital_war_gate.py
+python -X utf8 tools\test_natural_alliance_duel_gate.py
+python -X utf8 tools\test_natural_travel_gate.py
+python -X utf8 tools\test_natural_arsenal_gate.py
+python -X utf8 tools\test_natural_alliance_showdown_gate.py
+python -X utf8 tools\test_natural_arena_slg.py
+python -X utf8 tools\test_main_module_import.py
+python -X utf8 tools\test_natural_midgame.py
+python -X utf8 tools\test_natural_gear_source.py
+```
