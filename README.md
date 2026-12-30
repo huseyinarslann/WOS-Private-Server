@@ -95,6 +95,12 @@ katmanı ile çalışır.
   pencerelerdir. Açılış/gerçek faz öncesi tüm `req_capital_war_*` istekleri 3503 döner ve
   state'e dokunmaz; savaş penceresi `notify_capital_war_update_state` + dünya haritası
   güncellemesiyle başlar, kazanan mevcut Sunfire Castle akışıyla başkan olur.
+- **Alliance Duel:** Client `activity_prefab[2425001].open_condiftion = [1, 6]`
+  (Fırın >= 6) ve etkinlik ittifak tabanlıdır. Doğal hesapta Fırın 6 + gerçek
+  `data.alliance` (alliance_core) öncesi tüm `req_alliance_duel_*` 12606 döner, state/audit
+  değişmez; init push kapalı içerikle gelir (`activity.id=0`, boş `stage_ts`, `is_can=false`).
+  İttifak kurulunca döngü başına bir kez aktif `notify_alliance_duel_info` +
+  `notify_alliance_duel_base_info` duyurulur. Legacy fixture'da Duel açıktır.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---

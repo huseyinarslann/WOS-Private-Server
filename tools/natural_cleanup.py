@@ -293,6 +293,36 @@ for _name in list(features.HANDLERS):
     if _name.startswith("req_capital_war_"):
         _wrap(_name, _gate_capital_war)
 
+
+# ---------------------------------------------------------------------------
+# Alliance Duel: client activity_prefab[2425001].open_condiftion = [1, 6]
+# (Furnace >= 6) and the event is alliance-based -> natural accounts also need
+# a real data.alliance (alliance_core).  Before that all req_alliance_duel_*
+# return err_activity_not_open (12606) with no state/audit mutation.  The
+# module's init payload/tick/on_progress are gated in alliance_duel.py as well.
+# ---------------------------------------------------------------------------
+DUEL_E_NOT_OPEN = 12606
+
+
+def _alliance_duel_open(st) -> bool:
+    try:
+        import alliance_duel as _duel
+        return _duel.natural_unlocked(st.data)
+    except Exception as e:  # noqa: BLE001
+        print("[alliance_duel gate] failed: %r" % (e,), flush=True)
+        return False
+
+
+def _gate_alliance_duel(srv, conn, req, orig):
+    if not _alliance_duel_open(srv.state):
+        return ok(code=DUEL_E_NOT_OPEN)
+    return orig(srv, conn, req)
+
+
+for _name in list(features.HANDLERS):
+    if _name.startswith("req_alliance_duel_"):
+        _wrap(_name, _gate_alliance_duel)
+
 # --- generic features_more mock-event handlers are not real mechanics ------
 # All handlers still owned by features_more are legacy generic family
 # bookkeeping (fake scores/claims/records).  Natural accounts get 3503 instead

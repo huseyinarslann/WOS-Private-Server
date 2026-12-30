@@ -89,6 +89,45 @@ def _int(v, default=0) -> int:
             return default
 
 
+# Natural-start Alliance Duel opening condition:
+#   client activity_prefab[2425001].open_condiftion = [1, 6] -> Stove (Furnace)
+#   level >= 6 (ActivityHelper.IsShowConditionOK / LockConditionHelper).
+# The event is alliance-based (AllianceDuelCtrl.GetAlliance().target.aid); a
+# natural account without a real alliance has no valid duel alliance, so all
+# duel requests/scores/tick stay closed until Furnace >= 6 AND data.alliance
+# exists (created/joined via alliance_core).  Legacy fixtures are untouched.
+DUEL_OPEN_FURNACE_LV = 6
+
+
+def _furnace_lv(data: dict) -> int:
+    b = (data.get("buildings") or {}).get("301")
+    return _int(b.get("lv")) if isinstance(b, dict) else 0
+
+
+def natural_unlocked(data: dict) -> bool:
+    if not data.get("natural_start"):
+        return True
+    al = data.get("alliance")
+    has_alliance = isinstance(al, dict) and _int(al.get("aid")) > 0
+    return _furnace_lv(data) >= DUEL_OPEN_FURNACE_LV and has_alliance
+
+
+def closed_info_payload(st, now: int | None = None) -> dict:
+    """Pre-open natural payload: no active duel (empty stage_ts -> IsOpen false)
+    and is_can=false; no fabricated NPC alliance/opponent."""
+    now = _now() if now is None else int(now)
+    return {
+        "activity": {"id": 0, "stage_ts": [], "group": 0,
+                     "warzone_day": warzone_day(st.data, now), "stage": 0},
+        "alliance": {"is_can": False, "is_bye": False, "grade": 0,
+                     "target": {"kid": 0, "aid": 0, "grade": 0}},
+        "player": {"aid": 0, "is_bye": False},
+        "player_stage": {"score": 0, "received_box": [],
+                         "stove_lv": _furnace_lv(st.data)},
+        "settlement": [], "like_mvp": [],
+    }
+
+
 def _cfg() -> dict:
     return config().get("config") or {}
 
@@ -552,10 +591,20 @@ def _take_pending(st) -> list:
 
 def tick(srv, conn, now: int | None = None) -> bool:
     now = _now() if now is None else int(now)
-    pushes = sync(srv.state, now)
     st = srv.state
+    if not natural_unlocked(st.data):
+        return False
+    pushes = sync(st, now)
     pushes = _take_pending(st) + pushes
     s = st.data.get("alliance_duel") or {}
+    if st.data.get("natural_start"):
+        cs = _int(s.get("cycle_start"), 0)
+        if _int(s.get("_natural_announced_cycle"), -1) != cs:
+            with st.lock:
+                _st(st)["_natural_announced_cycle"] = cs
+                st.save()
+            pushes = [("notify_alliance_duel_info", info_payload(st, now)),
+                      ("notify_alliance_duel_base_info", base_info_payload(st))] + pushes
     if s.get("_dirty") and _battle_stage_now(s):
         pushes.append(("notify_alliance_duel_user_score_update",
                        {"id": AID, "stage": _int(s.get("stage"), 1), "score": _int((s.get("player") or {}).get("score"), 0)}))
@@ -582,6 +631,8 @@ def _pair_map(d: dict, bool_values: bool = False) -> list:
 
 def info_payload(st, now: int | None = None) -> dict:
     now = _now() if now is None else int(now)
+    if not natural_unlocked(st.data):
+        return closed_info_payload(st, now)
     s = _st(st)
     cs = _int(s["cycle_start"])
     p = s.get("player") or {}
@@ -602,6 +653,8 @@ def info_payload(st, now: int | None = None) -> dict:
 
 
 def base_info_payload(st) -> dict:
+    if not natural_unlocked(st.data):
+        return {"grade": 0, "max_grade": 0}
     s = _st(st)
     return {"grade": _int(s.get("grade"), 1), "max_grade": _int(s.get("max_grade"), 10)}
 
@@ -627,6 +680,8 @@ def _match_rule(hook: str):
 
 def on_progress(st, hook: str, amount: int, now: int | None = None) -> int:
     """Called from daily.add_progress for real game actions; adds duel points."""
+    if not natural_unlocked(st.data):
+        return 0
     now = _now() if now is None else int(now)
     try:
         amount = int(amount or 0)
