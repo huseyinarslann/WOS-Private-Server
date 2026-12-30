@@ -1,0 +1,5218 @@
+{
+ "meta": {
+  "source": "client systemconfig.arena + arena_explore_config/buy/refresh/award/ranking_award/robot_atb + drop_conf + resource_conf + hero_level (v1.35.46)",
+  "rules": [
+   "daily reset: free_times_use=0, buy_times=0, left_times=0, refresh_opponent_times=0, daily_reward=false, last_reset_ts=now",
+   "free challenges = 5/day; bought challenges stored in left_times (buy_times counts purchases, left_times remaining bought); prices 100/200/400/600/800 diamonds (arena_explore_buy)",
+   "opponent refresh: first 3/day free, then arena_explore_refresh prices (5..50 diamonds); same refresh interval 2s returns current list without charge",
+   "opponents are arena_explore_robot_atb robots (150 configs; fight 60000..166500, point 1000); robot payload only type=1,id (+scores/defence_power)",
+   "fight: team power = sum(hero_level.power[effective level]) of selected recruited heroes; win if attack_power >= robot.fight; loss otherwise",
+   "ELO K=20 on player score vs robot score (robot_scores initialized from robot.point, updated zero-sum); robot scores clamped >= 0",
+   "rank = 1 + number of leaderboard participants with better (score desc, score_time asc, uid asc); single-account mock starts with only self (rank 1)",
+   "fight rewards from arena_explore_award by furnace (city) level range; reward entries [id,count]: 800xxx ids are drop_conf drops rolled once per count, resources by resource_conf, others backpack items; lose_award applied on loss",
+   "daily reward requires today's completed challenges >= 5 (arena_explore_config[1].times); grants [109,100]+[560000,1] once per day",
+   "ranking_award tiers parsed (rank_type 1/2 regular, 3/4 cross-server) but settlement mail is not sent; arena_slg_* remains legacy"
+  ]
+ },
+ "system": {
+  "default_score": 1000,
+  "free_challenge_times": 5,
+  "elo_k_value": 20,
+  "refresh_opponent_interval": 2,
+  "opponent_front_count": 3,
+  "opponent_front_range": 50,
+  "opponent_back_count": 2,
+  "opponent_back_range": 100,
+  "report_count_limit": 50,
+  "battle_time_limit": 90000,
+  "day_rank_remain": 3,
+  "week_rank_remain": 1
+ },
+ "daily_reward": {
+  "times": 5,
+  "reward": [
+   [
+    109,
+    100
+   ],
+   [
+    560000,
+    1
+   ]
+  ],
+  "mail": 10425
+ },
+ "buy_prices": [
+  100,
+  200,
+  400,
+  600,
+  800
+ ],
+ "refresh_prices": [
+  0,
+  0,
+  0,
+  5,
+  10,
+  20,
+  30,
+  40,
+  50
+ ],
+ "awards": [
+  {
+   "city_level": [
+    1,
+    5
+   ],
+   "victory_award": [
+    [
+     107,
+     2000
+    ],
+    [
+     800004,
+     1
+    ]
+   ],
+   "lose_award": [
+    [
+     107,
+     2000
+    ],
+    [
+     800004,
+     1
+    ]
+   ]
+  },
+  {
+   "city_level": [
+    6,
+    10
+   ],
+   "victory_award": [
+    [
+     107,
+     3000
+    ],
+    [
+     800004,
+     1
+    ]
+   ],
+   "lose_award": [
+    [
+     107,
+     3000
+    ],
+    [
+     800004,
+     1
+    ]
+   ]
+  },
+  {
+   "city_level": [
+    11,
+    14
+   ],
+   "victory_award": [
+    [
+     107,
+     4000
+    ],
+    [
+     800004,
+     1
+    ]
+   ],
+   "lose_award": [
+    [
+     107,
+     4000
+    ],
+    [
+     800004,
+     1
+    ]
+   ]
+  },
+  {
+   "city_level": [
+    15,
+    20
+   ],
+   "victory_award": [
+    [
+     107,
+     5000
+    ],
+    [
+     800004,
+     1
+    ],
+    [
+     800038,
+     1
+    ]
+   ],
+   "lose_award": [
+    [
+     107,
+     5000
+    ],
+    [
+     800004,
+     1
+    ],
+    [
+     800038,
+     1
+    ]
+   ]
+  },
+  {
+   "city_level": [
+    21,
+    25
+   ],
+   "victory_award": [
+    [
+     107,
+     6000
+    ],
+    [
+     800004,
+     1
+    ],
+    [
+     800038,
+     1
+    ]
+   ],
+   "lose_award": [
+    [
+     107,
+     6000
+    ],
+    [
+     800004,
+     1
+    ],
+    [
+     800038,
+     1
+    ]
+   ]
+  },
+  {
+   "city_level": [
+    26,
+    29
+   ],
+   "victory_award": [
+    [
+     107,
+     7000
+    ],
+    [
+     800088,
+     1
+    ],
+    [
+     800038,
+     1
+    ]
+   ],
+   "lose_award": [
+    [
+     107,
+     7000
+    ],
+    [
+     800088,
+     1
+    ],
+    [
+     800038,
+     1
+    ]
+   ]
+  },
+  {
+   "city_level": [
+    30,
+    999
+   ],
+   "victory_award": [
+    [
+     107,
+     8000
+    ],
+    [
+     800088,
+     1
+    ],
+    [
+     800038,
+     1
+    ]
+   ],
+   "lose_award": [
+    [
+     107,
+     8000
+    ],
+    [
+     800088,
+     1
+    ],
+    [
+     800038,
+     1
+    ]
+   ]
+  }
+ ],
+ "ranking_awards": [
+  {
+   "rank_type": 1,
+   "ranking": [
+    1,
+    1
+   ],
+   "award": [
+    [
+     101,
+     1500
+    ],
+    [
+     109,
+     3000
+    ]
+   ]
+  },
+  {
+   "rank_type": 1,
+   "ranking": [
+    2,
+    2
+   ],
+   "award": [
+    [
+     101,
+     1200
+    ],
+    [
+     109,
+     2500
+    ]
+   ]
+  },
+  {
+   "rank_type": 1,
+   "ranking": [
+    3,
+    3
+   ],
+   "award": [
+    [
+     101,
+     1000
+    ],
+    [
+     109,
+     2000
+    ]
+   ]
+  },
+  {
+   "rank_type": 1,
+   "ranking": [
+    4,
+    5
+   ],
+   "award": [
+    [
+     101,
+     800
+    ],
+    [
+     109,
+     1500
+    ]
+   ]
+  },
+  {
+   "rank_type": 1,
+   "ranking": [
+    6,
+    10
+   ],
+   "award": [
+    [
+     101,
+     700
+    ],
+    [
+     109,
+     1200
+    ]
+   ]
+  },
+  {
+   "rank_type": 1,
+   "ranking": [
+    11,
+    50
+   ],
+   "award": [
+    [
+     101,
+     500
+    ],
+    [
+     109,
+     1000
+    ]
+   ]
+  },
+  {
+   "rank_type": 1,
+   "ranking": [
+    51,
+    100
+   ],
+   "award": [
+    [
+     101,
+     300
+    ],
+    [
+     109,
+     800
+    ]
+   ]
+  },
+  {
+   "rank_type": 1,
+   "ranking": [
+    101,
+    500
+   ],
+   "award": [
+    [
+     101,
+     200
+    ],
+    [
+     109,
+     500
+    ]
+   ]
+  },
+  {
+   "rank_type": 1,
+   "ranking": [
+    501,
+    99999
+   ],
+   "award": [
+    [
+     101,
+     100
+    ],
+    [
+     109,
+     300
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    1,
+    1
+   ],
+   "award": [
+    [
+     302505,
+     1
+    ],
+    [
+     101,
+     10000
+    ],
+    [
+     109,
+     20000
+    ],
+    [
+     500220,
+     20
+    ],
+    [
+     500200,
+     30
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    2,
+    2
+   ],
+   "award": [
+    [
+     302505,
+     1
+    ],
+    [
+     101,
+     8000
+    ],
+    [
+     109,
+     15000
+    ],
+    [
+     500220,
+     15
+    ],
+    [
+     500200,
+     20
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    3,
+    3
+   ],
+   "award": [
+    [
+     302505,
+     1
+    ],
+    [
+     101,
+     7000
+    ],
+    [
+     109,
+     12000
+    ],
+    [
+     500220,
+     10
+    ],
+    [
+     500200,
+     15
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    4,
+    4
+   ],
+   "award": [
+    [
+     101,
+     5000
+    ],
+    [
+     109,
+     10000
+    ],
+    [
+     500220,
+     8
+    ],
+    [
+     500200,
+     12
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    5,
+    5
+   ],
+   "award": [
+    [
+     101,
+     4500
+    ],
+    [
+     109,
+     9000
+    ],
+    [
+     500220,
+     7
+    ],
+    [
+     500200,
+     10
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    6,
+    6
+   ],
+   "award": [
+    [
+     101,
+     4000
+    ],
+    [
+     109,
+     8500
+    ],
+    [
+     500220,
+     6
+    ],
+    [
+     500200,
+     9
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    7,
+    7
+   ],
+   "award": [
+    [
+     101,
+     3500
+    ],
+    [
+     109,
+     8000
+    ],
+    [
+     500220,
+     6
+    ],
+    [
+     500200,
+     8
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    8,
+    8
+   ],
+   "award": [
+    [
+     101,
+     3000
+    ],
+    [
+     109,
+     7500
+    ],
+    [
+     500220,
+     5
+    ],
+    [
+     500200,
+     7
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    9,
+    9
+   ],
+   "award": [
+    [
+     101,
+     2500
+    ],
+    [
+     109,
+     7000
+    ],
+    [
+     500220,
+     4
+    ],
+    [
+     500200,
+     7
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    10,
+    10
+   ],
+   "award": [
+    [
+     101,
+     2000
+    ],
+    [
+     109,
+     6500
+    ],
+    [
+     500220,
+     4
+    ],
+    [
+     500200,
+     6
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    11,
+    20
+   ],
+   "award": [
+    [
+     101,
+     1500
+    ],
+    [
+     109,
+     6000
+    ],
+    [
+     500220,
+     3
+    ],
+    [
+     500200,
+     6
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    21,
+    50
+   ],
+   "award": [
+    [
+     101,
+     1000
+    ],
+    [
+     109,
+     5500
+    ],
+    [
+     500220,
+     2
+    ],
+    [
+     500200,
+     5
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    51,
+    100
+   ],
+   "award": [
+    [
+     101,
+     800
+    ],
+    [
+     109,
+     5000
+    ],
+    [
+     500220,
+     1
+    ],
+    [
+     500200,
+     4
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    101,
+    500
+   ],
+   "award": [
+    [
+     101,
+     600
+    ],
+    [
+     109,
+     3000
+    ],
+    [
+     500220,
+     1
+    ],
+    [
+     500200,
+     3
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    501,
+    1000
+   ],
+   "award": [
+    [
+     101,
+     400
+    ],
+    [
+     109,
+     2000
+    ],
+    [
+     500200,
+     1
+    ]
+   ]
+  },
+  {
+   "rank_type": 2,
+   "ranking": [
+    1001,
+    99999
+   ],
+   "award": [
+    [
+     101,
+     200
+    ],
+    [
+     109,
+     1000
+    ]
+   ]
+  },
+  {
+   "rank_type": 3,
+   "ranking": [
+    1,
+    1
+   ],
+   "award": [
+    [
+     101,
+     1500
+    ],
+    [
+     109,
+     3000
+    ]
+   ]
+  },
+  {
+   "rank_type": 3,
+   "ranking": [
+    2,
+    2
+   ],
+   "award": [
+    [
+     101,
+     1200
+    ],
+    [
+     109,
+     2500
+    ]
+   ]
+  },
+  {
+   "rank_type": 3,
+   "ranking": [
+    3,
+    3
+   ],
+   "award": [
+    [
+     101,
+     1000
+    ],
+    [
+     109,
+     2000
+    ]
+   ]
+  },
+  {
+   "rank_type": 3,
+   "ranking": [
+    4,
+    5
+   ],
+   "award": [
+    [
+     101,
+     800
+    ],
+    [
+     109,
+     1500
+    ]
+   ]
+  },
+  {
+   "rank_type": 3,
+   "ranking": [
+    6,
+    10
+   ],
+   "award": [
+    [
+     101,
+     700
+    ],
+    [
+     109,
+     1200
+    ]
+   ]
+  },
+  {
+   "rank_type": 3,
+   "ranking": [
+    11,
+    50
+   ],
+   "award": [
+    [
+     101,
+     500
+    ],
+    [
+     109,
+     1000
+    ]
+   ]
+  },
+  {
+   "rank_type": 3,
+   "ranking": [
+    51,
+    100
+   ],
+   "award": [
+    [
+     101,
+     300
+    ],
+    [
+     109,
+     800
+    ]
+   ]
+  },
+  {
+   "rank_type": 3,
+   "ranking": [
+    101,
+    500
+   ],
+   "award": [
+    [
+     101,
+     200
+    ],
+    [
+     109,
+     500
+    ]
+   ]
+  },
+  {
+   "rank_type": 3,
+   "ranking": [
+    501,
+    999999999
+   ],
+   "award": [
+    [
+     101,
+     100
+    ],
+    [
+     109,
+     300
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    1,
+    1
+   ],
+   "award": [
+    [
+     302505,
+     1
+    ],
+    [
+     560011,
+     1
+    ],
+    [
+     101,
+     10000
+    ],
+    [
+     109,
+     20000
+    ],
+    [
+     500220,
+     20
+    ],
+    [
+     500200,
+     30
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    2,
+    2
+   ],
+   "award": [
+    [
+     302505,
+     1
+    ],
+    [
+     560011,
+     1
+    ],
+    [
+     101,
+     8000
+    ],
+    [
+     109,
+     15000
+    ],
+    [
+     500220,
+     15
+    ],
+    [
+     500200,
+     20
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    3,
+    3
+   ],
+   "award": [
+    [
+     302505,
+     1
+    ],
+    [
+     560011,
+     1
+    ],
+    [
+     101,
+     7000
+    ],
+    [
+     109,
+     12000
+    ],
+    [
+     500220,
+     10
+    ],
+    [
+     500200,
+     15
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    4,
+    4
+   ],
+   "award": [
+    [
+     101,
+     5000
+    ],
+    [
+     109,
+     10000
+    ],
+    [
+     500220,
+     8
+    ],
+    [
+     500200,
+     12
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    5,
+    5
+   ],
+   "award": [
+    [
+     101,
+     4500
+    ],
+    [
+     109,
+     9000
+    ],
+    [
+     500220,
+     7
+    ],
+    [
+     500200,
+     10
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    6,
+    6
+   ],
+   "award": [
+    [
+     101,
+     4000
+    ],
+    [
+     109,
+     8500
+    ],
+    [
+     500220,
+     6
+    ],
+    [
+     500200,
+     9
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    7,
+    7
+   ],
+   "award": [
+    [
+     101,
+     3500
+    ],
+    [
+     109,
+     8000
+    ],
+    [
+     500220,
+     6
+    ],
+    [
+     500200,
+     8
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    8,
+    8
+   ],
+   "award": [
+    [
+     101,
+     3000
+    ],
+    [
+     109,
+     7500
+    ],
+    [
+     500220,
+     5
+    ],
+    [
+     500200,
+     7
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    9,
+    9
+   ],
+   "award": [
+    [
+     101,
+     2500
+    ],
+    [
+     109,
+     7000
+    ],
+    [
+     500220,
+     4
+    ],
+    [
+     500200,
+     7
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    10,
+    10
+   ],
+   "award": [
+    [
+     101,
+     2000
+    ],
+    [
+     109,
+     6500
+    ],
+    [
+     500220,
+     4
+    ],
+    [
+     500200,
+     6
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    11,
+    20
+   ],
+   "award": [
+    [
+     101,
+     1500
+    ],
+    [
+     109,
+     6000
+    ],
+    [
+     500220,
+     3
+    ],
+    [
+     500200,
+     6
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    21,
+    50
+   ],
+   "award": [
+    [
+     101,
+     1000
+    ],
+    [
+     109,
+     5500
+    ],
+    [
+     500220,
+     2
+    ],
+    [
+     500200,
+     5
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    51,
+    100
+   ],
+   "award": [
+    [
+     101,
+     800
+    ],
+    [
+     109,
+     5000
+    ],
+    [
+     500220,
+     1
+    ],
+    [
+     500200,
+     4
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    101,
+    500
+   ],
+   "award": [
+    [
+     101,
+     600
+    ],
+    [
+     109,
+     3000
+    ],
+    [
+     500220,
+     1
+    ],
+    [
+     500200,
+     3
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    501,
+    1000
+   ],
+   "award": [
+    [
+     101,
+     400
+    ],
+    [
+     109,
+     2000
+    ],
+    [
+     500200,
+     1
+    ]
+   ]
+  },
+  {
+   "rank_type": 4,
+   "ranking": [
+    1001,
+    999999999
+   ],
+   "award": [
+    [
+     101,
+     200
+    ],
+    [
+     109,
+     1000
+    ]
+   ]
+  }
+ ],
+ "robots": {
+  "1": {
+   "id": 1,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50004,
+    2,
+    10,
+    50000,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50006,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "2": {
+   "id": 2,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50000,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50006,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "3": {
+   "id": 3,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50004,
+    2,
+    10,
+    50000,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "4": {
+   "id": 4,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50001,
+    2,
+    10,
+    50004,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50006,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "5": {
+   "id": 5,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50000,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50006,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "6": {
+   "id": 6,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50004,
+    2,
+    10,
+    50000,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50006,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "7": {
+   "id": 7,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50000,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50005,
+    2,
+    10,
+    50003,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "8": {
+   "id": 8,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50001,
+    2,
+    10,
+    50000,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50005,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "9": {
+   "id": 9,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50003,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "10": {
+   "id": 10,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50004,
+    2,
+    10,
+    50000,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "11": {
+   "id": 11,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50000,
+    2,
+    10,
+    50004,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50003,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "12": {
+   "id": 12,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50001,
+    2,
+    10,
+    50000,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50003,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "13": {
+   "id": 13,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50001,
+    2,
+    10,
+    50000,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50006,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "14": {
+   "id": 14,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50000,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50005,
+    2,
+    10,
+    50003,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "15": {
+   "id": 15,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50001,
+    2,
+    10,
+    50004,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50003,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "16": {
+   "id": 16,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50001,
+    2,
+    10,
+    50004,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "17": {
+   "id": 17,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50001,
+    2,
+    10,
+    50000,
+    2,
+    10,
+    50005,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "18": {
+   "id": 18,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50004,
+    2,
+    10,
+    50000,
+    2,
+    10,
+    50005,
+    2,
+    10,
+    50003,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "19": {
+   "id": 19,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50005,
+    2,
+    10,
+    50003,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "20": {
+   "id": 20,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50004,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50005,
+    2,
+    10,
+    50003,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "21": {
+   "id": 21,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50001,
+    2,
+    10,
+    50004,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50006,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "22": {
+   "id": 22,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50000,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "23": {
+   "id": 23,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50000,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50006,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "24": {
+   "id": 24,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50005,
+    2,
+    10,
+    50006,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "25": {
+   "id": 25,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50000,
+    2,
+    10,
+    50004,
+    2,
+    10,
+    50005,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "26": {
+   "id": 26,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50001,
+    2,
+    10,
+    50000,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50003,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "27": {
+   "id": 27,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50001,
+    2,
+    10,
+    50004,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50003,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "28": {
+   "id": 28,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50000,
+    2,
+    10,
+    50004,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "29": {
+   "id": 29,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50004,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50006,
+    2,
+    10,
+    50003,
+    2,
+    10
+   ]
+  },
+  "30": {
+   "id": 30,
+   "fight": 166500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50004,
+    2,
+    10,
+    50001,
+    2,
+    10,
+    50007,
+    2,
+    10,
+    50012,
+    2,
+    10,
+    50006,
+    2,
+    10
+   ]
+  },
+  "31": {
+   "id": 31,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50004,
+    2,
+    8,
+    50000,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "32": {
+   "id": 32,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50001,
+    2,
+    8,
+    50000,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "33": {
+   "id": 33,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50000,
+    2,
+    8,
+    50001,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50006,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "34": {
+   "id": 34,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50001,
+    2,
+    8,
+    50000,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "35": {
+   "id": 35,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    2,
+    8,
+    50000,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "36": {
+   "id": 36,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    2,
+    8,
+    50001,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50006,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "37": {
+   "id": 37,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50004,
+    2,
+    8,
+    50000,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "38": {
+   "id": 38,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50001,
+    2,
+    8,
+    50004,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "39": {
+   "id": 39,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    2,
+    8,
+    50004,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "40": {
+   "id": 40,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50000,
+    2,
+    8,
+    50001,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "41": {
+   "id": 41,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    2,
+    8,
+    50001,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50003,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "42": {
+   "id": 42,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50004,
+    2,
+    8,
+    50000,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50003,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "43": {
+   "id": 43,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50004,
+    2,
+    8,
+    50001,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "44": {
+   "id": 44,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50000,
+    2,
+    8,
+    50001,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "45": {
+   "id": 45,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50004,
+    2,
+    8,
+    50001,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50006,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "46": {
+   "id": 46,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50000,
+    2,
+    8,
+    50001,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "47": {
+   "id": 47,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50001,
+    2,
+    8,
+    50004,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "48": {
+   "id": 48,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50000,
+    2,
+    8,
+    50001,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50006,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "49": {
+   "id": 49,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50001,
+    2,
+    8,
+    50004,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50006,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "50": {
+   "id": 50,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name01",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50001,
+    2,
+    8,
+    50000,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "51": {
+   "id": 51,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50004,
+    2,
+    8,
+    50001,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50006,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "52": {
+   "id": 52,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    2,
+    8,
+    50004,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "53": {
+   "id": 53,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50001,
+    2,
+    8,
+    50004,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50003,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "54": {
+   "id": 54,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    2,
+    8,
+    50001,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "55": {
+   "id": 55,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50000,
+    2,
+    8,
+    50004,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50006,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "56": {
+   "id": 56,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50000,
+    2,
+    8,
+    50004,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "57": {
+   "id": 57,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50004,
+    2,
+    8,
+    50000,
+    2,
+    8,
+    50007,
+    2,
+    8,
+    50006,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "58": {
+   "id": 58,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50001,
+    2,
+    8,
+    50000,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50003,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "59": {
+   "id": 59,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    2,
+    8,
+    50000,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50003,
+    2,
+    8,
+    50006,
+    2,
+    8
+   ]
+  },
+  "60": {
+   "id": 60,
+   "fight": 154500,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50000,
+    2,
+    8,
+    50004,
+    2,
+    8,
+    50012,
+    2,
+    8,
+    50005,
+    2,
+    8,
+    50003,
+    2,
+    8
+   ]
+  },
+  "61": {
+   "id": 61,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50000,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50006,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "62": {
+   "id": 62,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50001,
+    1,
+    6,
+    50000,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "63": {
+   "id": 63,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50001,
+    1,
+    6,
+    50004,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50012,
+    1,
+    6
+   ]
+  },
+  "64": {
+   "id": 64,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50004,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50006,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "65": {
+   "id": 65,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50000,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "66": {
+   "id": 66,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "67": {
+   "id": 67,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50001,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "68": {
+   "id": 68,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50004,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "69": {
+   "id": 69,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50001,
+    1,
+    6,
+    50004,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "70": {
+   "id": 70,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50004,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50003,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "71": {
+   "id": 71,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    1,
+    6,
+    50001,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50012,
+    1,
+    6
+   ]
+  },
+  "72": {
+   "id": 72,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50001,
+    1,
+    6,
+    50004,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "73": {
+   "id": 73,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "74": {
+   "id": 74,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50004,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50006,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "75": {
+   "id": 75,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50006,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "76": {
+   "id": 76,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50001,
+    1,
+    6,
+    50004,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50012,
+    1,
+    6
+   ]
+  },
+  "77": {
+   "id": 77,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50004,
+    1,
+    6,
+    50001,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50005,
+    1,
+    6
+   ]
+  },
+  "78": {
+   "id": 78,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50003,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "79": {
+   "id": 79,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50004,
+    1,
+    6,
+    50000,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50007,
+    1,
+    6
+   ]
+  },
+  "80": {
+   "id": 80,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50004,
+    1,
+    6,
+    50001,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "81": {
+   "id": 81,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50000,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "82": {
+   "id": 82,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50001,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "83": {
+   "id": 83,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50004,
+    1,
+    6,
+    50001,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50005,
+    1,
+    6
+   ]
+  },
+  "84": {
+   "id": 84,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50004,
+    1,
+    6,
+    50000,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "85": {
+   "id": 85,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50000,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50007,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "86": {
+   "id": 86,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50000,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50006,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "87": {
+   "id": 87,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50000,
+    1,
+    6,
+    50004,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "88": {
+   "id": 88,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50001,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50003,
+    1,
+    6
+   ]
+  },
+  "89": {
+   "id": 89,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50000,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50003,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "90": {
+   "id": 90,
+   "fight": 95600,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50001,
+    1,
+    6,
+    50005,
+    1,
+    6,
+    50012,
+    1,
+    6,
+    50006,
+    1,
+    6
+   ]
+  },
+  "91": {
+   "id": 91,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50001,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50006,
+    0,
+    4
+   ]
+  },
+  "92": {
+   "id": 92,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50006,
+    0,
+    4
+   ]
+  },
+  "93": {
+   "id": 93,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50001,
+    0,
+    4,
+    50004,
+    0,
+    4,
+    50007,
+    0,
+    4,
+    50005,
+    0,
+    4
+   ]
+  },
+  "94": {
+   "id": 94,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50004,
+    0,
+    4,
+    50000,
+    0,
+    4,
+    50007,
+    0,
+    4,
+    50012,
+    0,
+    4
+   ]
+  },
+  "95": {
+   "id": 95,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50003,
+    0,
+    4,
+    50006,
+    0,
+    4
+   ]
+  },
+  "96": {
+   "id": 96,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    0,
+    4,
+    50001,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50007,
+    0,
+    4
+   ]
+  },
+  "97": {
+   "id": 97,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50003,
+    0,
+    4,
+    50006,
+    0,
+    4
+   ]
+  },
+  "98": {
+   "id": 98,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50004,
+    0,
+    4,
+    50001,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50003,
+    0,
+    4
+   ]
+  },
+  "99": {
+   "id": 99,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50001,
+    0,
+    4,
+    50004,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50007,
+    0,
+    4
+   ]
+  },
+  "100": {
+   "id": 100,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name02",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    0,
+    4,
+    50001,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50012,
+    0,
+    4
+   ]
+  },
+  "101": {
+   "id": 101,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50001,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50005,
+    0,
+    4
+   ]
+  },
+  "102": {
+   "id": 102,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    0,
+    4,
+    50000,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50006,
+    0,
+    4
+   ]
+  },
+  "103": {
+   "id": 103,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50006,
+    0,
+    4,
+    50003,
+    0,
+    4
+   ]
+  },
+  "104": {
+   "id": 104,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50001,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50007,
+    0,
+    4
+   ]
+  },
+  "105": {
+   "id": 105,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50004,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50007,
+    0,
+    4,
+    50006,
+    0,
+    4
+   ]
+  },
+  "106": {
+   "id": 106,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50004,
+    0,
+    4,
+    50000,
+    0,
+    4,
+    50007,
+    0,
+    4,
+    50012,
+    0,
+    4
+   ]
+  },
+  "107": {
+   "id": 107,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50001,
+    0,
+    4,
+    50004,
+    0,
+    4,
+    50007,
+    0,
+    4,
+    50005,
+    0,
+    4
+   ]
+  },
+  "108": {
+   "id": 108,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50004,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50003,
+    0,
+    4
+   ]
+  },
+  "109": {
+   "id": 109,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50001,
+    0,
+    4,
+    50004,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50003,
+    0,
+    4
+   ]
+  },
+  "110": {
+   "id": 110,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50001,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50006,
+    0,
+    4
+   ]
+  },
+  "111": {
+   "id": 111,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50006,
+    0,
+    4,
+    50003,
+    0,
+    4
+   ]
+  },
+  "112": {
+   "id": 112,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50004,
+    0,
+    4,
+    50007,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50006,
+    0,
+    4
+   ]
+  },
+  "113": {
+   "id": 113,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50001,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50007,
+    0,
+    4
+   ]
+  },
+  "114": {
+   "id": 114,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50001,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50007,
+    0,
+    4,
+    50003,
+    0,
+    4
+   ]
+  },
+  "115": {
+   "id": 115,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50007,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50003,
+    0,
+    4
+   ]
+  },
+  "116": {
+   "id": 116,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50001,
+    0,
+    4,
+    50007,
+    0,
+    4,
+    50005,
+    0,
+    4
+   ]
+  },
+  "117": {
+   "id": 117,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50012,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50003,
+    0,
+    4
+   ]
+  },
+  "118": {
+   "id": 118,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50001,
+    0,
+    4,
+    50000,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50003,
+    0,
+    4
+   ]
+  },
+  "119": {
+   "id": 119,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    0,
+    4,
+    50004,
+    0,
+    4,
+    50005,
+    0,
+    4,
+    50012,
+    0,
+    4
+   ]
+  },
+  "120": {
+   "id": 120,
+   "fight": 72800,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50001,
+    0,
+    4,
+    50000,
+    0,
+    4,
+    50007,
+    0,
+    4,
+    50006,
+    0,
+    4
+   ]
+  },
+  "121": {
+   "id": 121,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50004,
+    0,
+    1,
+    50012,
+    0,
+    1,
+    50006,
+    0,
+    1,
+    50003,
+    0,
+    1
+   ]
+  },
+  "122": {
+   "id": 122,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50012,
+    0,
+    1,
+    50003,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "123": {
+   "id": 123,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50006,
+    0,
+    1,
+    50003,
+    0,
+    1
+   ]
+  },
+  "124": {
+   "id": 124,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50001,
+    0,
+    1,
+    50007,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "125": {
+   "id": 125,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50004,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "126": {
+   "id": 126,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50004,
+    0,
+    1,
+    50012,
+    0,
+    1,
+    50003,
+    0,
+    1
+   ]
+  },
+  "127": {
+   "id": 127,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50006,
+    0,
+    1,
+    50003,
+    0,
+    1
+   ]
+  },
+  "128": {
+   "id": 128,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50004,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "129": {
+   "id": 129,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50004,
+    0,
+    1,
+    50012,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "130": {
+   "id": 130,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50004,
+    0,
+    1,
+    50012,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "131": {
+   "id": 131,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50004,
+    0,
+    1,
+    50007,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "132": {
+   "id": 132,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50000,
+    0,
+    1,
+    50012,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "133": {
+   "id": 133,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50004,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50007,
+    0,
+    1
+   ]
+  },
+  "134": {
+   "id": 134,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50003,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "135": {
+   "id": 135,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50012",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50012,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "136": {
+   "id": 136,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50006,
+    0,
+    1,
+    50003,
+    0,
+    1
+   ]
+  },
+  "137": {
+   "id": 137,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50000,
+    0,
+    1,
+    50007,
+    0,
+    1,
+    50003,
+    0,
+    1
+   ]
+  },
+  "138": {
+   "id": 138,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50000",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50000,
+    0,
+    1,
+    50007,
+    0,
+    1,
+    50012,
+    0,
+    1
+   ]
+  },
+  "139": {
+   "id": 139,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50007",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50007,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "140": {
+   "id": 140,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50004",
+   "show_info": [
+    50004,
+    0,
+    1,
+    50000,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50003,
+    0,
+    1
+   ]
+  },
+  "141": {
+   "id": 141,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50001,
+    0,
+    1,
+    50012,
+    0,
+    1,
+    50007,
+    0,
+    1
+   ]
+  },
+  "142": {
+   "id": 142,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50007,
+    0,
+    1,
+    50003,
+    0,
+    1
+   ]
+  },
+  "143": {
+   "id": 143,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50004,
+    0,
+    1,
+    50007,
+    0,
+    1,
+    50003,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "144": {
+   "id": 144,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50007,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "145": {
+   "id": 145,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50001,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "146": {
+   "id": 146,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50001",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50001,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50012,
+    0,
+    1
+   ]
+  },
+  "147": {
+   "id": 147,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50003",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50007,
+    0,
+    1,
+    50006,
+    0,
+    1,
+    50003,
+    0,
+    1
+   ]
+  },
+  "148": {
+   "id": 148,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50005",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50007,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "149": {
+   "id": 149,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50001,
+    0,
+    1,
+    50000,
+    0,
+    1,
+    50005,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  },
+  "150": {
+   "id": 150,
+   "fight": 60000,
+   "point": 1000,
+   "robot_name": "arena_robot_name03",
+   "head_icon": "hero_headpic_50006",
+   "show_info": [
+    50000,
+    0,
+    1,
+    50012,
+    0,
+    1,
+    50003,
+    0,
+    1,
+    50006,
+    0,
+    1
+   ]
+  }
+ },
+ "drops": {
+  "800004": [
+   [
+    500200,
+    1,
+    250
+   ],
+   [
+    500201,
+    1,
+    2000
+   ],
+   [
+    500202,
+    1,
+    2750
+   ],
+   [
+    500210,
+    1,
+    250
+   ],
+   [
+    500211,
+    1,
+    2000
+   ],
+   [
+    500212,
+    1,
+    2750
+   ]
+  ],
+  "800038": [
+   [
+    1043301,
+    1,
+    20
+   ],
+   [
+    1033301,
+    1,
+    20
+   ],
+   [
+    1023301,
+    1,
+    20
+   ],
+   [
+    1013301,
+    1,
+    20
+   ],
+   [
+    1042301,
+    1,
+    25
+   ],
+   [
+    1032301,
+    1,
+    25
+   ],
+   [
+    1022301,
+    1,
+    25
+   ],
+   [
+    1012301,
+    1,
+    25
+   ],
+   [
+    1041301,
+    1,
+    25
+   ],
+   [
+    1031301,
+    1,
+    25
+   ],
+   [
+    1021301,
+    1,
+    25
+   ],
+   [
+    1011301,
+    1,
+    25
+   ],
+   [
+    1043201,
+    1,
+    390
+   ],
+   [
+    1033201,
+    1,
+    390
+   ],
+   [
+    1023201,
+    1,
+    390
+   ],
+   [
+    1013201,
+    1,
+    390
+   ],
+   [
+    1042201,
+    1,
+    390
+   ],
+   [
+    1032201,
+    1,
+    390
+   ],
+   [
+    1022201,
+    1,
+    390
+   ],
+   [
+    1012201,
+    1,
+    390
+   ],
+   [
+    1041201,
+    1,
+    390
+   ],
+   [
+    1031201,
+    1,
+    390
+   ],
+   [
+    1021201,
+    1,
+    390
+   ],
+   [
+    1011201,
+    1,
+    390
+   ],
+   [
+    1043101,
+    1,
+    420
+   ],
+   [
+    1033101,
+    1,
+    420
+   ],
+   [
+    1023101,
+    1,
+    420
+   ],
+   [
+    1013101,
+    1,
+    420
+   ],
+   [
+    1042101,
+    1,
+    420
+   ],
+   [
+    1032101,
+    1,
+    420
+   ],
+   [
+    1022101,
+    1,
+    420
+   ],
+   [
+    1012101,
+    1,
+    420
+   ],
+   [
+    1041101,
+    1,
+    420
+   ],
+   [
+    1031101,
+    1,
+    420
+   ],
+   [
+    1021101,
+    1,
+    420
+   ],
+   [
+    1011101,
+    1,
+    420
+   ]
+  ],
+  "800088": [
+   [
+    500200,
+    1,
+    500
+   ],
+   [
+    500201,
+    1,
+    4500
+   ],
+   [
+    500210,
+    1,
+    500
+   ],
+   [
+    500211,
+    1,
+    4500
+   ]
+  ]
+ },
+ "resource_ids": [
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  113,
+  114,
+  115,
+  116,
+  117,
+  118,
+  119,
+  120,
+  121,
+  122,
+  123,
+  190,
+  191,
+  192,
+  193,
+  194,
+  195,
+  196,
+  197,
+  201,
+  205,
+  211,
+  212,
+  213,
+  214,
+  215,
+  216,
+  217,
+  251,
+  255,
+  256,
+  257,
+  258,
+  259,
+  260,
+  261,
+  262,
+  263,
+  264,
+  265,
+  266,
+  267,
+  268,
+  269,
+  270,
+  271,
+  272,
+  273,
+  274,
+  277,
+  278,
+  279,
+  500,
+  501,
+  502,
+  503,
+  504,
+  505,
+  506,
+  507,
+  508,
+  509,
+  510,
+  601,
+  602,
+  603,
+  604,
+  605,
+  606,
+  607,
+  608,
+  609,
+  701,
+  702,
+  705,
+  710,
+  711,
+  712,
+  713,
+  714,
+  715,
+  716,
+  717,
+  720,
+  721,
+  722,
+  724,
+  725,
+  726,
+  727,
+  728,
+  729,
+  730,
+  731,
+  732,
+  733,
+  734,
+  735,
+  736,
+  737,
+  739,
+  741,
+  742,
+  743,
+  744,
+  745,
+  746,
+  747,
+  748,
+  749,
+  750,
+  751,
+  752,
+  762,
+  763,
+  764,
+  766,
+  767,
+  768,
+  769,
+  770,
+  771,
+  772,
+  773,
+  774,
+  775,
+  776,
+  777,
+  779,
+  801,
+  802,
+  804,
+  805,
+  806,
+  811,
+  812,
+  813,
+  814,
+  815,
+  816,
+  817,
+  901,
+  902,
+  903,
+  904,
+  905,
+  906,
+  910,
+  951,
+  960,
+  998,
+  999,
+  6280001
+ ],
+ "hero_power": {
+  "1": 5000,
+  "2": 6100,
+  "3": 7100,
+  "4": 8200,
+  "5": 9400,
+  "6": 10500,
+  "7": 11700,
+  "8": 12900,
+  "9": 14100,
+  "10": 15300,
+  "11": 16600,
+  "12": 17900,
+  "13": 19200,
+  "14": 20500,
+  "15": 21800,
+  "16": 23200,
+  "17": 24600,
+  "18": 26100,
+  "19": 27500,
+  "20": 29000,
+  "21": 30500,
+  "22": 32000,
+  "23": 33600,
+  "24": 35200,
+  "25": 36800,
+  "26": 38500,
+  "27": 40200,
+  "28": 41900,
+  "29": 43600,
+  "30": 45400,
+  "31": 47200,
+  "32": 49000,
+  "33": 50900,
+  "34": 52800,
+  "35": 54700,
+  "36": 56700,
+  "37": 58700,
+  "38": 60700,
+  "39": 62800,
+  "40": 64900,
+  "41": 67000,
+  "42": 69200,
+  "43": 71400,
+  "44": 73600,
+  "45": 75900,
+  "46": 78200,
+  "47": 80600,
+  "48": 83000,
+  "49": 85400,
+  "50": 87900,
+  "51": 90500,
+  "52": 93000,
+  "53": 95600,
+  "54": 98300,
+  "55": 101000,
+  "56": 103700,
+  "57": 106500,
+  "58": 109300,
+  "59": 112200,
+  "60": 115100,
+  "61": 118100,
+  "62": 121100,
+  "63": 124200,
+  "64": 127300,
+  "65": 130400,
+  "66": 133700,
+  "67": 136900,
+  "68": 140200,
+  "69": 143600,
+  "70": 147000,
+  "71": 150500,
+  "72": 154000,
+  "73": 157600,
+  "74": 161300,
+  "75": 165000,
+  "76": 168700,
+  "77": 172500,
+  "78": 176400,
+  "79": 180400,
+  "80": 186600
+ }
+}

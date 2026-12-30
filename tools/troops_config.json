@@ -1,0 +1,492 @@
+{
+ "meta": {
+  "source": "whiteout-survival-data data/chief/troops.json (MIT, Christopher Pezza)",
+  "soldier_id_rule": "sid = type*10000 + tier*100 (infantry=1, lancer=2, marksman=3)",
+  "note": "trainingTimeSeconds is the total base time for the tier (multiplied by count in server, scaled by WOS_TRAIN_TIME_SCALE/CAP)."
+ },
+ "types": {
+  "infantry": {
+   "bid": 321,
+   "tiers": {
+    "1": {
+     "sid": 10100,
+     "cost": {
+      "102": 36,
+      "103": 27,
+      "104": 7,
+      "105": 2
+     },
+     "unknown_cost": [],
+     "time": 12,
+     "power": 3,
+     "unlock_camp_level": 1
+    },
+    "2": {
+     "sid": 10200,
+     "cost": {
+      "102": 58,
+      "103": 44,
+      "104": 10,
+      "105": 3
+     },
+     "unknown_cost": [],
+     "time": 17,
+     "power": 4,
+     "unlock_camp_level": 4
+    },
+    "3": {
+     "sid": 10300,
+     "cost": {
+      "102": 92,
+      "103": 69,
+      "104": 17,
+      "105": 4
+     },
+     "unknown_cost": [],
+     "time": 24,
+     "power": 6,
+     "unlock_camp_level": 7
+    },
+    "4": {
+     "sid": 10400,
+     "cost": {
+      "102": 120,
+      "103": 90,
+      "104": 21,
+      "105": 5
+     },
+     "unknown_cost": [],
+     "time": 32,
+     "power": 9,
+     "unlock_camp_level": 11
+    },
+    "5": {
+     "sid": 10500,
+     "cost": {
+      "102": 156,
+      "103": 117,
+      "104": 27,
+      "105": 6
+     },
+     "unknown_cost": [],
+     "time": 44,
+     "power": 13,
+     "unlock_camp_level": 13
+    },
+    "6": {
+     "sid": 10600,
+     "cost": {
+      "102": 186,
+      "103": 140,
+      "104": 33,
+      "105": 7
+     },
+     "unknown_cost": [],
+     "time": 60,
+     "power": 20,
+     "unlock_camp_level": 16
+    },
+    "7": {
+     "sid": 10700,
+     "cost": {
+      "102": 279,
+      "103": 210,
+      "104": 49,
+      "105": 11
+     },
+     "unknown_cost": [],
+     "time": 83,
+     "power": 28,
+     "unlock_camp_level": 19
+    },
+    "8": {
+     "sid": 10800,
+     "cost": {
+      "102": 558,
+      "103": 419,
+      "104": 98,
+      "105": 21
+     },
+     "unknown_cost": [],
+     "time": 113,
+     "power": 38,
+     "unlock_camp_level": 22
+    },
+    "9": {
+     "sid": 10900,
+     "cost": {
+      "102": 1394,
+      "103": 1046,
+      "104": 244,
+      "105": 51
+     },
+     "unknown_cost": [],
+     "time": 131,
+     "power": 50,
+     "unlock_camp_level": 26
+    },
+    "10": {
+     "sid": 11000,
+     "cost": {
+      "102": 2788,
+      "103": 2091,
+      "104": 488,
+      "105": 102
+     },
+     "unknown_cost": [],
+     "time": 152,
+     "power": 66,
+     "unlock_camp_level": 30
+    },
+    "11": {
+     "sid": 11100,
+     "cost": {
+      "102": 6970,
+      "103": 5228,
+      "104": 1220,
+      "105": 253
+     },
+     "unknown_cost": [],
+     "time": 180,
+     "power": 80,
+     "unlock_camp_level": 1
+    },
+    "12": {
+     "sid": 11200,
+     "cost": {
+      "102": 6970,
+      "103": 5228,
+      "104": 1220,
+      "105": 254
+     },
+     "unknown_cost": [],
+     "time": 215,
+     "power": 178,
+     "unlock_camp_level": 1
+    }
+   }
+  },
+  "lancer": {
+   "bid": 322,
+   "tiers": {
+    "1": {
+     "sid": 20100,
+     "cost": {
+      "102": 32,
+      "103": 30,
+      "104": 7,
+      "105": 2
+     },
+     "unknown_cost": [],
+     "time": 12,
+     "power": 3,
+     "unlock_camp_level": 1
+    },
+    "2": {
+     "sid": 20200,
+     "cost": {
+      "102": 51,
+      "103": 48,
+      "104": 10,
+      "105": 3
+     },
+     "unknown_cost": [],
+     "time": 17,
+     "power": 4,
+     "unlock_camp_level": 4
+    },
+    "3": {
+     "sid": 20300,
+     "cost": {
+      "102": 81,
+      "103": 76,
+      "104": 16,
+      "105": 4
+     },
+     "unknown_cost": [],
+     "time": 24,
+     "power": 6,
+     "unlock_camp_level": 7
+    },
+    "4": {
+     "sid": 20400,
+     "cost": {
+      "102": 105,
+      "103": 99,
+      "104": 21,
+      "105": 5
+     },
+     "unknown_cost": [],
+     "time": 32,
+     "power": 9,
+     "unlock_camp_level": 11
+    },
+    "5": {
+     "sid": 20500,
+     "cost": {
+      "102": 136,
+      "103": 129,
+      "104": 27,
+      "105": 7
+     },
+     "unknown_cost": [],
+     "time": 44,
+     "power": 13,
+     "unlock_camp_level": 13
+    },
+    "6": {
+     "sid": 20600,
+     "cost": {
+      "102": 163,
+      "103": 154,
+      "104": 32,
+      "105": 8
+     },
+     "unknown_cost": [],
+     "time": 60,
+     "power": 20,
+     "unlock_camp_level": 16
+    },
+    "7": {
+     "sid": 20700,
+     "cost": {
+      "102": 244,
+      "103": 231,
+      "104": 48,
+      "105": 11
+     },
+     "unknown_cost": [],
+     "time": 83,
+     "power": 28,
+     "unlock_camp_level": 19
+    },
+    "8": {
+     "sid": 20800,
+     "cost": {
+      "102": 488,
+      "103": 461,
+      "104": 95,
+      "105": 22
+     },
+     "unknown_cost": [],
+     "time": 113,
+     "power": 38,
+     "unlock_camp_level": 22
+    },
+    "9": {
+     "sid": 20900,
+     "cost": {
+      "102": 1220,
+      "103": 1151,
+      "104": 237,
+      "105": 55
+     },
+     "unknown_cost": [],
+     "time": 131,
+     "power": 50,
+     "unlock_camp_level": 26
+    },
+    "10": {
+     "sid": 21000,
+     "cost": {
+      "102": 2440,
+      "103": 2301,
+      "104": 474,
+      "105": 109
+     },
+     "unknown_cost": [],
+     "time": 152,
+     "power": 66,
+     "unlock_camp_level": 30
+    },
+    "11": {
+     "sid": 21100,
+     "cost": {
+      "102": 6099,
+      "103": 5751,
+      "104": 1185,
+      "105": 271
+     },
+     "unknown_cost": [],
+     "time": 180,
+     "power": 80,
+     "unlock_camp_level": 1
+    },
+    "12": {
+     "sid": 21200,
+     "cost": {
+      "102": 6099,
+      "103": 5751,
+      "104": 1185,
+      "105": 272
+     },
+     "unknown_cost": [],
+     "time": 215,
+     "power": 178,
+     "unlock_camp_level": 1
+    }
+   }
+  },
+  "marksman": {
+   "bid": 323,
+   "tiers": {
+    "1": {
+     "sid": 30100,
+     "cost": {
+      "102": 23,
+      "103": 34,
+      "104": 6,
+      "105": 2
+     },
+     "unknown_cost": [],
+     "time": 12,
+     "power": 3,
+     "unlock_camp_level": 1
+    },
+    "2": {
+     "sid": 30200,
+     "cost": {
+      "102": 36,
+      "103": 54,
+      "104": 9,
+      "105": 4
+     },
+     "unknown_cost": [],
+     "time": 17,
+     "power": 4,
+     "unlock_camp_level": 4
+    },
+    "3": {
+     "sid": 30300,
+     "cost": {
+      "102": 58,
+      "103": 86,
+      "104": 15,
+      "105": 5
+     },
+     "unknown_cost": [],
+     "time": 24,
+     "power": 6,
+     "unlock_camp_level": 7
+    },
+    "4": {
+     "sid": 30400,
+     "cost": {
+      "102": 75,
+      "103": 111,
+      "104": 19,
+      "105": 6
+     },
+     "unknown_cost": [],
+     "time": 32,
+     "power": 9,
+     "unlock_camp_level": 11
+    },
+    "5": {
+     "sid": 30500,
+     "cost": {
+      "102": 97,
+      "103": 144,
+      "104": 24,
+      "105": 8
+     },
+     "unknown_cost": [],
+     "time": 44,
+     "power": 13,
+     "unlock_camp_level": 13
+    },
+    "6": {
+     "sid": 30600,
+     "cost": {
+      "102": 117,
+      "103": 173,
+      "104": 29,
+      "105": 10
+     },
+     "unknown_cost": [],
+     "time": 60,
+     "power": 20,
+     "unlock_camp_level": 16
+    },
+    "7": {
+     "sid": 30700,
+     "cost": {
+      "102": 175,
+      "103": 258,
+      "104": 44,
+      "105": 14
+     },
+     "unknown_cost": [],
+     "time": 83,
+     "power": 28,
+     "unlock_camp_level": 19
+    },
+    "8": {
+     "sid": 30800,
+     "cost": {
+      "102": 349,
+      "103": 516,
+      "104": 87,
+      "105": 28
+     },
+     "unknown_cost": [],
+     "time": 113,
+     "power": 38,
+     "unlock_camp_level": 22
+    },
+    "9": {
+     "sid": 30900,
+     "cost": {
+      "102": 872,
+      "103": 1290,
+      "104": 217,
+      "105": 70
+     },
+     "unknown_cost": [],
+     "time": 131,
+     "power": 50,
+     "unlock_camp_level": 26
+    },
+    "10": {
+     "sid": 31000,
+     "cost": {
+      "102": 1740,
+      "103": 2579,
+      "104": 433,
+      "105": 140
+     },
+     "unknown_cost": [],
+     "time": 152,
+     "power": 66,
+     "unlock_camp_level": 30
+    },
+    "11": {
+     "sid": 31100,
+     "cost": {
+      "102": 4357,
+      "103": 6448,
+      "104": 1081,
+      "105": 349
+     },
+     "unknown_cost": [],
+     "time": 180,
+     "power": 80,
+     "unlock_camp_level": 1
+    },
+    "12": {
+     "sid": 31200,
+     "cost": {
+      "102": 4357,
+      "103": 6448,
+      "104": 1081,
+      "105": 350
+     },
+     "unknown_cost": [],
+     "time": 215,
+     "power": 178,
+     "unlock_camp_level": 1
+    }
+   }
+  }
+ }
+}

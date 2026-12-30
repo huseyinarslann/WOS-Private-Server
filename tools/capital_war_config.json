@@ -1,0 +1,1952 @@
+{
+ "meta": {
+  "source": "client v1.35.46 decompiled game_config_default_capital_war_* + capital_flag + systemconfig.capital_war",
+  "generator": "tools/gen_capital_war_config.py",
+  "estimated": {
+   "dominance_initial_recommended": 250000,
+   "dominance_initial_reason": "Client config holds the skill costs (18000..45000) but no dominance accrual table was found; 250000 lets one president term use every normal skill at least once.",
+   "president_reward_period": "term",
+   "president_reward_reason": "capital_war_gift[99] num=1 and the client red point compares GetGiftSend(99) == 0; treated as one claim per presidential term.",
+   "kingdom_name_rename_limit": 2,
+   "kingdom_name_rename_reason": "Client shows the rename button while modify_name_count <= 1 and only the length range is in config; 2 changes per term enforced."
+  }
+ },
+ "system": {
+  "goal_rank_show_count": 100,
+  "goal_rank_mail": 10063,
+  "prepare_time_before_war": 3600,
+  "start_week_day": 6,
+  "manifesto_len": 300,
+  "random_warning_area_city_mail": 10036,
+  "first_show_day": 604800,
+  "office_refuse_way2_mail": 10361,
+  "capital_war_skill_move_city_mail": 10039,
+  "attacked_by_tower_mail": 30040,
+  "war_ban_cd": 28800,
+  "change_buff_cd": 300,
+  "elect_time": 36000,
+  "player_quit_office_mail": 10375,
+  "progress_maxnumber_time": 3,
+  "office_apply_condition": 16,
+  "goal_points_mail": 10064,
+  "mass_capital_battle": 30060,
+  "office_reserve_mail": 10181,
+  "skill_shield_duration": 36000,
+  "broadcast_before_war_min": 5,
+  "ban_office_max": 100,
+  "capital_war_kill_monster": 10065,
+  "be_appointed_cd": 600,
+  "office_list_max": 100,
+  "office_appoint_way2_mail": 10365,
+  "reserve_period_time": 1800,
+  "gift_duration_time": 86400,
+  "be_appointed_mail": 10038,
+  "office_expired_way2_mail": 10362,
+  "reserve_notice_mail": 10188,
+  "reserve_refuse_way2_mail": 10364,
+  "skill_reserve_fail_mail": 10240,
+  "cross_reserve_notice_mail": 10247,
+  "res_conversion_coefficient": 50000,
+  "war_ban_mail": 10049,
+  "president_mail": 10066,
+  "office_op_cd": 1800,
+  "max_single": 3,
+  "modify_manifesto_mail": 10050,
+  "drop_probability": 10,
+  "use_skill_mail": 10048,
+  "period_num_limit": 48,
+  "warning_time_before_war": 7200,
+  "atk_tower_battle": 30044,
+  "office_mode_timeout": 7200,
+  "dismissal_mail": 10047,
+  "cross_office_reserve_mail": 10245,
+  "first_open_day": 53,
+  "atk_capital_battle": 30041,
+  "progress_number": 9000,
+  "gift_mail": 10037,
+  "capital_war_mutex_gift_id": 300077,
+  "first_start_hour": 12,
+  "reserve_dismissal_mail": 10187,
+  "progress_number_time": 1,
+  "reserve_list_max": 100,
+  "start_hour": 12,
+  "cross_reserve_refuse_mail": 10246,
+  "mass_tower_battle": 30061,
+  "capital_war_gift_id": 300065,
+  "mass_capital_dismiss": 30043,
+  "fight_end_mail": 10046,
+  "mass_tower_dismiss": 30046,
+  "slot_application_limit": 10,
+  "reserve_passive_way2_mail": 10363,
+  "reserve_expired_mail": 10183,
+  "office_apply_cd": 86400,
+  "be_attacked_by_tower_loss": 0.02,
+  "reserve_refuse_mail": 10182,
+  "first_open_day_map": [],
+  "territory_level": [
+   10,
+   10
+  ],
+  "appoint_permission": [
+   3,
+   16
+  ],
+  "king_skin_itemid_list": [
+   302509,
+   302708
+  ],
+  "kingdom_name_len_range": [
+   3,
+   16
+  ],
+  "res_conversion": [
+   "[194.0] = 5",
+   "[102.0] = 1",
+   "[104.0] = 5",
+   "[193.0] = 1",
+   "[192.0] = 1",
+   "[103.0] = 1",
+   "[105.0] = 20",
+   "[195.0] = 20"
+  ]
+ },
+ "config": {
+  "war_fight_time": 18000
+ },
+ "offices": {
+  "1": {
+   "id": 1,
+   "type": 0,
+   "office_type": 1,
+   "office_property": 1,
+   "showid": 83001,
+   "name": "king_war_ui_70",
+   "des": "king_war_ui_225",
+   "icon": "kingbattle_office_icon_101",
+   "small_icon": "capital_small_icon_107",
+   "skin": [
+    6000070,
+    6030080
+   ],
+   "attrs": [
+    [
+     10325,
+     500
+    ],
+    [
+     10326,
+     500
+    ],
+    [
+     10327,
+     500
+    ],
+    [
+     10328,
+     500
+    ]
+   ]
+  },
+  "2": {
+   "id": 2,
+   "type": 1,
+   "office_type": 1,
+   "office_property": 1,
+   "showid": 83002,
+   "name": "king_war_ui_82",
+   "des": "king_war_ui_226",
+   "icon": "kingbattle_office_icon_201",
+   "small_icon": "capital_small_icon_105",
+   "skin": [],
+   "attrs": [
+    [
+     10406,
+     1000
+    ],
+    [
+     10404,
+     1000
+    ],
+    [
+     10410,
+     1000
+    ]
+   ]
+  },
+  "3": {
+   "id": 3,
+   "type": 1,
+   "office_type": 1,
+   "office_property": 1,
+   "showid": 83003,
+   "name": "king_war_ui_83",
+   "des": "king_war_ui_226",
+   "icon": "kingbattle_office_icon_202",
+   "small_icon": "capital_small_icon_106",
+   "skin": [],
+   "attrs": [
+    [
+     10412,
+     8000
+    ]
+   ]
+  },
+  "4": {
+   "id": 4,
+   "type": 1,
+   "office_type": 1,
+   "office_property": 1,
+   "showid": 83004,
+   "name": "king_war_ui_84",
+   "des": "king_war_ui_226",
+   "icon": "kingbattle_office_icon_203",
+   "small_icon": "capital_small_icon_101",
+   "skin": [],
+   "attrs": [
+    [
+     10408,
+     10000
+    ],
+    [
+     10501,
+     5000
+    ]
+   ]
+  },
+  "5": {
+   "id": 5,
+   "type": 1,
+   "office_type": 1,
+   "office_property": 1,
+   "showid": 83005,
+   "name": "king_war_ui_85",
+   "des": "king_war_ui_226",
+   "icon": "kingbattle_office_icon_204",
+   "small_icon": "capital_small_icon_102",
+   "skin": [],
+   "attrs": [
+    [
+     10327,
+     1000
+    ]
+   ]
+  },
+  "6": {
+   "id": 6,
+   "type": 1,
+   "office_type": 1,
+   "office_property": 1,
+   "showid": 83006,
+   "name": "king_war_ui_86",
+   "des": "king_war_ui_226",
+   "icon": "kingbattle_office_icon_205",
+   "small_icon": "capital_small_icon_103",
+   "skin": [],
+   "attrs": [
+    [
+     10325,
+     500
+    ],
+    [
+     10506,
+     2500
+    ]
+   ]
+  },
+  "7": {
+   "id": 7,
+   "type": 1,
+   "office_type": 1,
+   "office_property": 1,
+   "showid": 83007,
+   "name": "king_war_ui_87",
+   "des": "king_war_ui_226",
+   "icon": "kingbattle_office_icon_206",
+   "small_icon": "capital_small_icon_104",
+   "skin": [],
+   "attrs": [
+    [
+     10410,
+     5000
+    ],
+    [
+     10503,
+     200
+    ]
+   ]
+  },
+  "8": {
+   "id": 8,
+   "type": 2,
+   "office_type": 1,
+   "office_property": 0,
+   "showid": 83008,
+   "name": "king_war_ui_89",
+   "des": "king_war_ui_227",
+   "icon": "kingbattle_office_icon_301",
+   "small_icon": "capital_small_icon_201",
+   "skin": [],
+   "attrs": [
+    [
+     10407,
+     1000
+    ],
+    [
+     10405,
+     1000
+    ],
+    [
+     10411,
+     1000
+    ]
+   ]
+  },
+  "9": {
+   "id": 9,
+   "type": 2,
+   "office_type": 1,
+   "office_property": 0,
+   "showid": 83009,
+   "name": "king_war_ui_88",
+   "des": "king_war_ui_227",
+   "icon": "kingbattle_office_icon_302",
+   "small_icon": "capital_small_icon_202",
+   "skin": [],
+   "attrs": [
+    [
+     10413,
+     4000
+    ]
+   ]
+  },
+  "10": {
+   "id": 10,
+   "type": 2,
+   "office_type": 1,
+   "office_property": 0,
+   "showid": 83010,
+   "name": "king_war_ui_90",
+   "des": "king_war_ui_227",
+   "icon": "kingbattle_office_icon_303",
+   "small_icon": "capital_small_icon_203",
+   "skin": [],
+   "attrs": [
+    [
+     10409,
+     5000
+    ],
+    [
+     10502,
+     2500
+    ]
+   ]
+  },
+  "11": {
+   "id": 11,
+   "type": 2,
+   "office_type": 1,
+   "office_property": 0,
+   "showid": 83011,
+   "name": "king_war_ui_91",
+   "des": "king_war_ui_227",
+   "icon": "kingbattle_office_icon_304",
+   "small_icon": "capital_small_icon_204",
+   "skin": [],
+   "attrs": [
+    [
+     10331,
+     500
+    ]
+   ]
+  },
+  "12": {
+   "id": 12,
+   "type": 2,
+   "office_type": 1,
+   "office_property": 0,
+   "showid": 83012,
+   "name": "king_war_ui_92",
+   "des": "king_war_ui_227",
+   "icon": "kingbattle_office_icon_305",
+   "small_icon": "capital_small_icon_205",
+   "skin": [],
+   "attrs": [
+    [
+     10329,
+     200
+    ],
+    [
+     10507,
+     1500
+    ]
+   ]
+  },
+  "13": {
+   "id": 13,
+   "type": 2,
+   "office_type": 1,
+   "office_property": 0,
+   "showid": 83013,
+   "name": "king_war_ui_93",
+   "des": "king_war_ui_227",
+   "icon": "kingbattle_office_icon_306",
+   "small_icon": "capital_small_icon_206",
+   "skin": [],
+   "attrs": [
+    [
+     10411,
+     2500
+    ],
+    [
+     10504,
+     100
+    ]
+   ]
+  },
+  "14": {
+   "id": 14,
+   "type": 0,
+   "office_type": 2,
+   "office_property": 1,
+   "showid": 83021,
+   "name": "cross_war_ui_187",
+   "des": "cross_war_ui_223",
+   "icon": "kingbattle_office_icon_102",
+   "small_icon": "capital_small_icon_107",
+   "skin": [
+    6000070,
+    6030080
+   ],
+   "attrs": [
+    [
+     10325,
+     750
+    ],
+    [
+     10326,
+     750
+    ],
+    [
+     10327,
+     750
+    ],
+    [
+     10328,
+     750
+    ]
+   ]
+  },
+  "15": {
+   "id": 15,
+   "type": 1,
+   "office_type": 2,
+   "office_property": 1,
+   "showid": 83022,
+   "name": "king_war_ui_82",
+   "des": "cross_war_ui_224",
+   "icon": "kingbattle_office_icon_201",
+   "small_icon": "capital_small_icon_105",
+   "skin": [],
+   "attrs": [
+    [
+     10406,
+     1500
+    ],
+    [
+     10404,
+     1500
+    ],
+    [
+     10410,
+     1500
+    ]
+   ]
+  },
+  "16": {
+   "id": 16,
+   "type": 1,
+   "office_type": 2,
+   "office_property": 1,
+   "showid": 83023,
+   "name": "king_war_ui_83",
+   "des": "cross_war_ui_224",
+   "icon": "kingbattle_office_icon_202",
+   "small_icon": "capital_small_icon_106",
+   "skin": [],
+   "attrs": [
+    [
+     10412,
+     12000
+    ]
+   ]
+  },
+  "17": {
+   "id": 17,
+   "type": 1,
+   "office_type": 2,
+   "office_property": 1,
+   "showid": 83024,
+   "name": "king_war_ui_84",
+   "des": "cross_war_ui_224",
+   "icon": "kingbattle_office_icon_203",
+   "small_icon": "capital_small_icon_101",
+   "skin": [],
+   "attrs": [
+    [
+     10408,
+     15000
+    ],
+    [
+     10501,
+     7500
+    ]
+   ]
+  },
+  "18": {
+   "id": 18,
+   "type": 1,
+   "office_type": 2,
+   "office_property": 1,
+   "showid": 83025,
+   "name": "king_war_ui_85",
+   "des": "cross_war_ui_224",
+   "icon": "kingbattle_office_icon_204",
+   "small_icon": "capital_small_icon_102",
+   "skin": [],
+   "attrs": [
+    [
+     10327,
+     1500
+    ]
+   ]
+  },
+  "19": {
+   "id": 19,
+   "type": 1,
+   "office_type": 2,
+   "office_property": 1,
+   "showid": 83026,
+   "name": "king_war_ui_86",
+   "des": "cross_war_ui_224",
+   "icon": "kingbattle_office_icon_205",
+   "small_icon": "capital_small_icon_103",
+   "skin": [],
+   "attrs": [
+    [
+     10325,
+     800
+    ],
+    [
+     10506,
+     3750
+    ]
+   ]
+  },
+  "20": {
+   "id": 20,
+   "type": 1,
+   "office_type": 2,
+   "office_property": 1,
+   "showid": 83027,
+   "name": "king_war_ui_87",
+   "des": "cross_war_ui_224",
+   "icon": "kingbattle_office_icon_206",
+   "small_icon": "capital_small_icon_104",
+   "skin": [],
+   "attrs": [
+    [
+     10410,
+     7500
+    ],
+    [
+     10503,
+     300
+    ]
+   ]
+  },
+  "21": {
+   "id": 21,
+   "type": 2,
+   "office_type": 2,
+   "office_property": 0,
+   "showid": 83028,
+   "name": "king_war_ui_89",
+   "des": "cross_war_ui_225",
+   "icon": "kingbattle_office_icon_301",
+   "small_icon": "capital_small_icon_201",
+   "skin": [],
+   "attrs": [
+    [
+     10407,
+     1500
+    ],
+    [
+     10405,
+     1500
+    ],
+    [
+     10411,
+     1500
+    ]
+   ]
+  },
+  "22": {
+   "id": 22,
+   "type": 2,
+   "office_type": 2,
+   "office_property": 0,
+   "showid": 83029,
+   "name": "king_war_ui_88",
+   "des": "cross_war_ui_225",
+   "icon": "kingbattle_office_icon_302",
+   "small_icon": "capital_small_icon_202",
+   "skin": [],
+   "attrs": [
+    [
+     10413,
+     6000
+    ]
+   ]
+  },
+  "23": {
+   "id": 23,
+   "type": 2,
+   "office_type": 2,
+   "office_property": 0,
+   "showid": 83030,
+   "name": "king_war_ui_90",
+   "des": "cross_war_ui_225",
+   "icon": "kingbattle_office_icon_303",
+   "small_icon": "capital_small_icon_203",
+   "skin": [],
+   "attrs": [
+    [
+     10409,
+     7500
+    ],
+    [
+     10502,
+     3750
+    ]
+   ]
+  },
+  "24": {
+   "id": 24,
+   "type": 2,
+   "office_type": 2,
+   "office_property": 0,
+   "showid": 83031,
+   "name": "king_war_ui_91",
+   "des": "cross_war_ui_225",
+   "icon": "kingbattle_office_icon_304",
+   "small_icon": "capital_small_icon_204",
+   "skin": [],
+   "attrs": [
+    [
+     10331,
+     750
+    ]
+   ]
+  },
+  "25": {
+   "id": 25,
+   "type": 2,
+   "office_type": 2,
+   "office_property": 0,
+   "showid": 83032,
+   "name": "king_war_ui_92",
+   "des": "cross_war_ui_225",
+   "icon": "kingbattle_office_icon_305",
+   "small_icon": "capital_small_icon_205",
+   "skin": [],
+   "attrs": [
+    [
+     10329,
+     300
+    ],
+    [
+     10507,
+     2250
+    ]
+   ]
+  },
+  "26": {
+   "id": 26,
+   "type": 2,
+   "office_type": 2,
+   "office_property": 0,
+   "showid": 83033,
+   "name": "king_war_ui_93",
+   "des": "cross_war_ui_225",
+   "icon": "kingbattle_office_icon_306",
+   "small_icon": "capital_small_icon_206",
+   "skin": [],
+   "attrs": [
+    [
+     10411,
+     3800
+    ],
+    [
+     10504,
+     150
+    ]
+   ]
+  }
+ },
+ "skills": {
+  "1": {
+   "id": 1,
+   "office_type": 1,
+   "type": 1,
+   "name": "king_war_ui_110",
+   "des": "king_war_ui_147",
+   "record": "king_war_ui_166",
+   "icon": "kingbattle_skill_icon_101",
+   "small_icon": "capital_small_icon_401",
+   "showid": 84001,
+   "cost": 45000,
+   "cd": 604200,
+   "times": 2,
+   "live": 86400,
+   "cycle": 2,
+   "is_reserve": 1,
+   "use_in_enemy": 0,
+   "enemy_effect": false,
+   "order": 2,
+   "param": [
+    10408,
+    5000
+   ]
+  },
+  "2": {
+   "id": 2,
+   "office_type": 1,
+   "type": 1,
+   "name": "king_war_ui_111",
+   "des": "king_war_ui_148",
+   "record": "king_war_ui_166",
+   "icon": "kingbattle_skill_icon_102",
+   "small_icon": "capital_small_icon_402",
+   "showid": 84002,
+   "cost": 45000,
+   "cd": 604200,
+   "times": 2,
+   "live": 86400,
+   "cycle": 2,
+   "is_reserve": 1,
+   "use_in_enemy": 0,
+   "enemy_effect": false,
+   "order": 3,
+   "param": [
+    10406,
+    1000
+   ]
+  },
+  "3": {
+   "id": 3,
+   "office_type": 1,
+   "type": 1,
+   "name": "king_war_ui_112",
+   "des": "king_war_ui_149",
+   "record": "king_war_ui_166",
+   "icon": "kingbattle_skill_icon_103",
+   "small_icon": "capital_small_icon_403",
+   "showid": 84003,
+   "cost": 45000,
+   "cd": 604200,
+   "times": 2,
+   "live": 86400,
+   "cycle": 2,
+   "is_reserve": 1,
+   "use_in_enemy": 0,
+   "enemy_effect": false,
+   "order": 4,
+   "param": [
+    10404,
+    1000
+   ]
+  },
+  "4": {
+   "id": 4,
+   "office_type": 1,
+   "type": 2,
+   "name": "king_war_ui_113",
+   "des": "king_war_ui_150",
+   "record": "king_war_ui_167",
+   "icon": "kingbattle_skill_icon_104",
+   "small_icon": "capital_small_icon_406",
+   "showid": 84004,
+   "cost": 27000,
+   "cd": 7200,
+   "times": 14,
+   "live": 3600,
+   "cycle": 2,
+   "is_reserve": 0,
+   "use_in_enemy": 0,
+   "enemy_effect": false,
+   "order": 6,
+   "param": []
+  },
+  "5": {
+   "id": 5,
+   "office_type": 1,
+   "type": 3,
+   "name": "king_war_ui_114",
+   "des": "king_war_ui_151",
+   "record": "king_war_ui_167",
+   "icon": "kingbattle_skill_icon_105",
+   "small_icon": "",
+   "showid": 0,
+   "cost": 27000,
+   "cd": 14400,
+   "times": 14,
+   "live": 0,
+   "cycle": 2,
+   "is_reserve": 0,
+   "use_in_enemy": 0,
+   "enemy_effect": false,
+   "order": 7,
+   "param": []
+  },
+  "6": {
+   "id": 6,
+   "office_type": 1,
+   "type": 4,
+   "name": "king_war_ui_115",
+   "des": "king_war_ui_152",
+   "record": "king_war_ui_167",
+   "icon": "kingbattle_skill_icon_106",
+   "small_icon": "",
+   "showid": 0,
+   "cost": 18000,
+   "cd": 7200,
+   "times": 56,
+   "live": 0,
+   "cycle": 2,
+   "is_reserve": 0,
+   "use_in_enemy": 0,
+   "enemy_effect": false,
+   "order": 8,
+   "param": []
+  },
+  "7": {
+   "id": 7,
+   "office_type": 1,
+   "type": 5,
+   "name": "king_war_ui_116",
+   "des": "king_war_ui_153",
+   "record": "king_war_ui_168",
+   "icon": "kingbattle_skill_icon_107",
+   "small_icon": "",
+   "showid": 0,
+   "cost": 27000,
+   "cd": 0,
+   "times": 3,
+   "live": 0,
+   "cycle": 1,
+   "is_reserve": 0,
+   "use_in_enemy": 0,
+   "enemy_effect": false,
+   "order": 1,
+   "param": [
+    101,
+    300,
+    101,
+    400,
+    101,
+    500
+   ]
+  },
+  "8": {
+   "id": 8,
+   "office_type": 1,
+   "type": 1,
+   "name": "king_war_ui_215",
+   "des": "king_war_ui_219",
+   "record": "king_war_ui_166",
+   "icon": "kingbattle_skill_icon_108",
+   "small_icon": "capital_small_icon_401",
+   "showid": 84005,
+   "cost": 45000,
+   "cd": 604200,
+   "times": 2,
+   "live": 86400,
+   "cycle": 2,
+   "is_reserve": 1,
+   "use_in_enemy": 0,
+   "enemy_effect": false,
+   "order": 5,
+   "param": [
+    10410,
+    3000
+   ]
+  },
+  "9": {
+   "id": 9,
+   "office_type": 2,
+   "type": 1,
+   "name": "king_war_ui_110",
+   "des": "king_war_ui_147",
+   "record": "cross_war_ui_237",
+   "icon": "kingbattle_skill_icon_101",
+   "small_icon": "capital_small_icon_401",
+   "showid": 84021,
+   "cost": 45000,
+   "cd": 604200,
+   "times": 2,
+   "live": 86400,
+   "cycle": 2,
+   "is_reserve": 1,
+   "use_in_enemy": 1,
+   "enemy_effect": true,
+   "order": 6,
+   "param": [
+    10408,
+    5000
+   ]
+  },
+  "10": {
+   "id": 10,
+   "office_type": 2,
+   "type": 1,
+   "name": "king_war_ui_111",
+   "des": "king_war_ui_148",
+   "record": "cross_war_ui_237",
+   "icon": "kingbattle_skill_icon_102",
+   "small_icon": "capital_small_icon_402",
+   "showid": 84022,
+   "cost": 45000,
+   "cd": 604200,
+   "times": 2,
+   "live": 86400,
+   "cycle": 2,
+   "is_reserve": 1,
+   "use_in_enemy": 1,
+   "enemy_effect": true,
+   "order": 4,
+   "param": [
+    10406,
+    1000
+   ]
+  },
+  "11": {
+   "id": 11,
+   "office_type": 2,
+   "type": 1,
+   "name": "king_war_ui_112",
+   "des": "king_war_ui_149",
+   "record": "cross_war_ui_237",
+   "icon": "kingbattle_skill_icon_103",
+   "small_icon": "capital_small_icon_403",
+   "showid": 84023,
+   "cost": 45000,
+   "cd": 604200,
+   "times": 2,
+   "live": 86400,
+   "cycle": 2,
+   "is_reserve": 1,
+   "use_in_enemy": 1,
+   "enemy_effect": true,
+   "order": 5,
+   "param": [
+    10404,
+    1000
+   ]
+  },
+  "12": {
+   "id": 12,
+   "office_type": 2,
+   "type": 2,
+   "name": "king_war_ui_113",
+   "des": "king_war_ui_150",
+   "record": "cross_war_ui_238",
+   "icon": "kingbattle_skill_icon_104",
+   "small_icon": "capital_small_icon_406",
+   "showid": 84024,
+   "cost": 27000,
+   "cd": 7200,
+   "times": 14,
+   "live": 3600,
+   "cycle": 2,
+   "is_reserve": 0,
+   "use_in_enemy": 1,
+   "enemy_effect": false,
+   "order": 7,
+   "param": []
+  },
+  "13": {
+   "id": 13,
+   "office_type": 2,
+   "type": 3,
+   "name": "king_war_ui_114",
+   "des": "king_war_ui_151",
+   "record": "cross_war_ui_238",
+   "icon": "kingbattle_skill_icon_105",
+   "small_icon": "",
+   "showid": 0,
+   "cost": 27000,
+   "cd": 14400,
+   "times": 14,
+   "live": 0,
+   "cycle": 2,
+   "is_reserve": 0,
+   "use_in_enemy": 1,
+   "enemy_effect": false,
+   "order": 8,
+   "param": []
+  },
+  "14": {
+   "id": 14,
+   "office_type": 2,
+   "type": 4,
+   "name": "king_war_ui_115",
+   "des": "king_war_ui_152",
+   "record": "cross_war_ui_238",
+   "icon": "kingbattle_skill_icon_106",
+   "small_icon": "",
+   "showid": 0,
+   "cost": 18000,
+   "cd": 7200,
+   "times": 56,
+   "live": 0,
+   "cycle": 2,
+   "is_reserve": 0,
+   "use_in_enemy": 0,
+   "enemy_effect": false,
+   "order": 9,
+   "param": []
+  },
+  "15": {
+   "id": 15,
+   "office_type": 2,
+   "type": 5,
+   "name": "king_war_ui_116",
+   "des": "king_war_ui_153",
+   "record": "cross_war_ui_239",
+   "icon": "kingbattle_skill_icon_107",
+   "small_icon": "",
+   "showid": 0,
+   "cost": 27000,
+   "cd": 0,
+   "times": 3,
+   "live": 0,
+   "cycle": 1,
+   "is_reserve": 0,
+   "use_in_enemy": 1,
+   "enemy_effect": false,
+   "order": 1,
+   "param": [
+    101,
+    300,
+    101,
+    400,
+    101,
+    500
+   ]
+  },
+  "16": {
+   "id": 16,
+   "office_type": 2,
+   "type": 1,
+   "name": "king_war_ui_215",
+   "des": "king_war_ui_219",
+   "record": "cross_war_ui_237",
+   "icon": "kingbattle_skill_icon_108",
+   "small_icon": "capital_small_icon_401",
+   "showid": 84025,
+   "cost": 45000,
+   "cd": 604200,
+   "times": 2,
+   "live": 86400,
+   "cycle": 2,
+   "is_reserve": 1,
+   "use_in_enemy": 1,
+   "enemy_effect": true,
+   "order": 3,
+   "param": [
+    10410,
+    3000
+   ]
+  },
+  "17": {
+   "id": 17,
+   "office_type": 2,
+   "type": 1,
+   "name": "cross_war_ui_240",
+   "des": "cross_war_ui_299",
+   "record": "cross_war_ui_237",
+   "icon": "kingbattle_skill_icon_109",
+   "small_icon": "capital_small_icon_401",
+   "showid": 84026,
+   "cost": 45000,
+   "cd": 604200,
+   "times": 2,
+   "live": 86400,
+   "cycle": 2,
+   "is_reserve": 1,
+   "use_in_enemy": 1,
+   "enemy_effect": true,
+   "order": 2,
+   "param": [
+    10115,
+    1000
+   ]
+  }
+ },
+ "gifts": {
+  "11": {
+   "id": 11,
+   "office_type": 2,
+   "num": 2,
+   "name": "king_war_ui_172",
+   "des": "king_war_ui_175",
+   "reward": [
+    [
+     101,
+     5000
+    ],
+    [
+     500231,
+     10
+    ],
+    [
+     100071,
+     20
+    ],
+    [
+     200303,
+     6
+    ],
+    [
+     200503,
+     6
+    ],
+    [
+     200403,
+     6
+    ],
+    [
+     100013,
+     100
+    ],
+    [
+     100023,
+     100
+    ],
+    [
+     100033,
+     20
+    ],
+    [
+     100043,
+     5
+    ]
+   ]
+  },
+  "12": {
+   "id": 12,
+   "office_type": 2,
+   "num": 10,
+   "name": "king_war_ui_171",
+   "des": "king_war_ui_174",
+   "reward": [
+    [
+     101,
+     1000
+    ],
+    [
+     500231,
+     7
+    ],
+    [
+     100071,
+     10
+    ],
+    [
+     200302,
+     10
+    ],
+    [
+     200502,
+     10
+    ],
+    [
+     200402,
+     10
+    ],
+    [
+     100012,
+     200
+    ],
+    [
+     100022,
+     200
+    ],
+    [
+     100032,
+     40
+    ],
+    [
+     100042,
+     10
+    ]
+   ]
+  },
+  "13": {
+   "id": 13,
+   "office_type": 2,
+   "num": 50,
+   "name": "king_war_ui_170",
+   "des": "king_war_ui_173",
+   "reward": [
+    [
+     101,
+     500
+    ],
+    [
+     500231,
+     5
+    ],
+    [
+     100071,
+     5
+    ],
+    [
+     100012,
+     100
+    ],
+    [
+     100022,
+     100
+    ],
+    [
+     100032,
+     20
+    ],
+    [
+     100042,
+     5
+    ]
+   ]
+  },
+  "99": {
+   "id": 99,
+   "office_type": 1,
+   "num": 1,
+   "name": "",
+   "des": "",
+   "reward": [
+    [
+     101,
+     20000
+    ],
+    [
+     500231,
+     20
+    ],
+    [
+     100073,
+     5
+    ],
+    [
+     200104,
+     10
+    ],
+    [
+     100013,
+     200
+    ],
+    [
+     100023,
+     200
+    ],
+    [
+     100033,
+     40
+    ],
+    [
+     100043,
+     10
+    ]
+   ]
+  },
+  "999": {
+   "id": 999,
+   "office_type": 2,
+   "num": 1,
+   "name": "",
+   "des": "",
+   "reward": [
+    [
+     101,
+     20000
+    ],
+    [
+     500231,
+     20
+    ],
+    [
+     100073,
+     5
+    ],
+    [
+     200104,
+     10
+    ],
+    [
+     100013,
+     200
+    ],
+    [
+     100023,
+     200
+    ],
+    [
+     100033,
+     40
+    ],
+    [
+     100043,
+     10
+    ]
+   ]
+  },
+  "1": {
+   "id": 1,
+   "office_type": 1,
+   "num": 1,
+   "name": "king_war_ui_172",
+   "des": "king_war_ui_175",
+   "reward": [
+    [
+     101,
+     5000
+    ],
+    [
+     500231,
+     10
+    ],
+    [
+     100071,
+     20
+    ],
+    [
+     200303,
+     6
+    ],
+    [
+     200503,
+     6
+    ],
+    [
+     200403,
+     6
+    ],
+    [
+     100013,
+     100
+    ],
+    [
+     100023,
+     100
+    ],
+    [
+     100033,
+     20
+    ],
+    [
+     100043,
+     5
+    ]
+   ]
+  },
+  "2": {
+   "id": 2,
+   "office_type": 1,
+   "num": 5,
+   "name": "king_war_ui_171",
+   "des": "king_war_ui_174",
+   "reward": [
+    [
+     101,
+     1000
+    ],
+    [
+     500231,
+     7
+    ],
+    [
+     100071,
+     10
+    ],
+    [
+     200302,
+     10
+    ],
+    [
+     200502,
+     10
+    ],
+    [
+     200402,
+     10
+    ],
+    [
+     100012,
+     200
+    ],
+    [
+     100022,
+     200
+    ],
+    [
+     100032,
+     40
+    ],
+    [
+     100042,
+     10
+    ]
+   ]
+  },
+  "3": {
+   "id": 3,
+   "office_type": 1,
+   "num": 30,
+   "name": "king_war_ui_170",
+   "des": "king_war_ui_173",
+   "reward": [
+    [
+     101,
+     500
+    ],
+    [
+     500231,
+     5
+    ],
+    [
+     100071,
+     5
+    ],
+    [
+     100012,
+     100
+    ],
+    [
+     100022,
+     100
+    ],
+    [
+     100032,
+     20
+    ],
+    [
+     100042,
+     5
+    ]
+   ]
+  }
+ },
+ "flags": {
+  "1": {
+   "id": 1,
+   "img": "capital_icon_501",
+   "sort": 14
+  },
+  "2": {
+   "id": 2,
+   "img": "capital_icon_502",
+   "sort": 15
+  },
+  "3": {
+   "id": 3,
+   "img": "capital_icon_503",
+   "sort": 16
+  },
+  "4": {
+   "id": 4,
+   "img": "capital_icon_504",
+   "sort": 17
+  },
+  "5": {
+   "id": 5,
+   "img": "capital_icon_505",
+   "sort": 18
+  },
+  "6": {
+   "id": 6,
+   "img": "capital_icon_506",
+   "sort": 19
+  },
+  "7": {
+   "id": 7,
+   "img": "capital_icon_507",
+   "sort": 20
+  },
+  "8": {
+   "id": 8,
+   "img": "capital_icon_508",
+   "sort": 21
+  },
+  "9": {
+   "id": 9,
+   "img": "capital_icon_509",
+   "sort": 22
+  },
+  "10": {
+   "id": 10,
+   "img": "capital_icon_510",
+   "sort": 23
+  },
+  "11": {
+   "id": 11,
+   "img": "capital_icon_511",
+   "sort": 24
+  },
+  "12": {
+   "id": 12,
+   "img": "capital_icon_512",
+   "sort": 25
+  },
+  "13": {
+   "id": 13,
+   "img": "capital_icon_513",
+   "sort": 26
+  },
+  "14": {
+   "id": 14,
+   "img": "capital_icon_514",
+   "sort": 27
+  },
+  "15": {
+   "id": 15,
+   "img": "capital_icon_515",
+   "sort": 28
+  },
+  "16": {
+   "id": 16,
+   "img": "capital_icon_516",
+   "sort": 29
+  },
+  "17": {
+   "id": 17,
+   "img": "capital_icon_582",
+   "sort": 30
+  },
+  "18": {
+   "id": 18,
+   "img": "capital_icon_518",
+   "sort": 31
+  },
+  "19": {
+   "id": 19,
+   "img": "capital_icon_519",
+   "sort": 32
+  },
+  "20": {
+   "id": 20,
+   "img": "capital_icon_520",
+   "sort": 33
+  },
+  "21": {
+   "id": 21,
+   "img": "capital_icon_521",
+   "sort": 34
+  },
+  "22": {
+   "id": 22,
+   "img": "capital_icon_522",
+   "sort": 35
+  },
+  "23": {
+   "id": 23,
+   "img": "capital_icon_523",
+   "sort": 36
+  },
+  "24": {
+   "id": 24,
+   "img": "capital_icon_524",
+   "sort": 37
+  },
+  "25": {
+   "id": 25,
+   "img": "capital_icon_525",
+   "sort": 38
+  },
+  "26": {
+   "id": 26,
+   "img": "capital_icon_526",
+   "sort": 39
+  },
+  "27": {
+   "id": 27,
+   "img": "capital_icon_527",
+   "sort": 40
+  },
+  "28": {
+   "id": 28,
+   "img": "capital_icon_528",
+   "sort": 41
+  },
+  "29": {
+   "id": 29,
+   "img": "capital_icon_529",
+   "sort": 42
+  },
+  "30": {
+   "id": 30,
+   "img": "capital_icon_530",
+   "sort": 43
+  },
+  "31": {
+   "id": 31,
+   "img": "capital_icon_531",
+   "sort": 44
+  },
+  "32": {
+   "id": 32,
+   "img": "capital_icon_532",
+   "sort": 45
+  },
+  "33": {
+   "id": 33,
+   "img": "capital_icon_533",
+   "sort": 46
+  },
+  "34": {
+   "id": 34,
+   "img": "capital_icon_534",
+   "sort": 47
+  },
+  "35": {
+   "id": 35,
+   "img": "capital_icon_535",
+   "sort": 48
+  },
+  "36": {
+   "id": 36,
+   "img": "capital_icon_536",
+   "sort": 49
+  },
+  "37": {
+   "id": 37,
+   "img": "capital_icon_537",
+   "sort": 50
+  },
+  "38": {
+   "id": 38,
+   "img": "capital_icon_538",
+   "sort": 51
+  },
+  "39": {
+   "id": 39,
+   "img": "capital_icon_539",
+   "sort": 52
+  },
+  "40": {
+   "id": 40,
+   "img": "capital_icon_540",
+   "sort": 53
+  },
+  "41": {
+   "id": 41,
+   "img": "capital_icon_541",
+   "sort": 54
+  },
+  "42": {
+   "id": 42,
+   "img": "capital_icon_542",
+   "sort": 55
+  },
+  "43": {
+   "id": 43,
+   "img": "capital_icon_543",
+   "sort": 56
+  },
+  "44": {
+   "id": 44,
+   "img": "capital_icon_544",
+   "sort": 57
+  },
+  "45": {
+   "id": 45,
+   "img": "capital_icon_545",
+   "sort": 58
+  },
+  "46": {
+   "id": 46,
+   "img": "capital_icon_581",
+   "sort": 59
+  },
+  "47": {
+   "id": 47,
+   "img": "capital_icon_547",
+   "sort": 60
+  },
+  "48": {
+   "id": 48,
+   "img": "capital_icon_548",
+   "sort": 61
+  },
+  "49": {
+   "id": 49,
+   "img": "capital_icon_549",
+   "sort": 62
+  },
+  "50": {
+   "id": 50,
+   "img": "capital_icon_550",
+   "sort": 63
+  },
+  "51": {
+   "id": 51,
+   "img": "capital_icon_551",
+   "sort": 64
+  },
+  "52": {
+   "id": 52,
+   "img": "capital_icon_552",
+   "sort": 65
+  },
+  "53": {
+   "id": 53,
+   "img": "capital_icon_553",
+   "sort": 66
+  },
+  "54": {
+   "id": 54,
+   "img": "capital_icon_554",
+   "sort": 67
+  },
+  "55": {
+   "id": 55,
+   "img": "capital_icon_555",
+   "sort": 68
+  },
+  "56": {
+   "id": 56,
+   "img": "capital_icon_556",
+   "sort": 69
+  },
+  "57": {
+   "id": 57,
+   "img": "capital_icon_546",
+   "sort": 70
+  },
+  "58": {
+   "id": 58,
+   "img": "capital_icon_558",
+   "sort": 71
+  },
+  "59": {
+   "id": 59,
+   "img": "capital_icon_559",
+   "sort": 72
+  },
+  "60": {
+   "id": 60,
+   "img": "capital_icon_560",
+   "sort": 73
+  },
+  "61": {
+   "id": 61,
+   "img": "capital_icon_561",
+   "sort": 74
+  },
+  "62": {
+   "id": 62,
+   "img": "capital_icon_562",
+   "sort": 75
+  },
+  "63": {
+   "id": 63,
+   "img": "capital_icon_563",
+   "sort": 76
+  },
+  "64": {
+   "id": 64,
+   "img": "capital_icon_564",
+   "sort": 77
+  },
+  "65": {
+   "id": 65,
+   "img": "capital_icon_565",
+   "sort": 78
+  },
+  "66": {
+   "id": 66,
+   "img": "capital_icon_566",
+   "sort": 79
+  },
+  "67": {
+   "id": 67,
+   "img": "capital_icon_567",
+   "sort": 80
+  },
+  "68": {
+   "id": 68,
+   "img": "capital_icon_568",
+   "sort": 81
+  },
+  "69": {
+   "id": 69,
+   "img": "capital_icon_569",
+   "sort": 82
+  },
+  "70": {
+   "id": 70,
+   "img": "capital_icon_570",
+   "sort": 83
+  },
+  "71": {
+   "id": 71,
+   "img": "capital_icon_571",
+   "sort": 84
+  },
+  "72": {
+   "id": 72,
+   "img": "capital_icon_572",
+   "sort": 85
+  },
+  "73": {
+   "id": 73,
+   "img": "capital_icon_573",
+   "sort": 86
+  },
+  "74": {
+   "id": 74,
+   "img": "capital_icon_574",
+   "sort": 87
+  },
+  "75": {
+   "id": 75,
+   "img": "capital_icon_575",
+   "sort": 88
+  },
+  "76": {
+   "id": 76,
+   "img": "capital_icon_576",
+   "sort": 89
+  },
+  "77": {
+   "id": 77,
+   "img": "capital_icon_577",
+   "sort": 90
+  },
+  "78": {
+   "id": 78,
+   "img": "capital_icon_578",
+   "sort": 91
+  },
+  "79": {
+   "id": 79,
+   "img": "capital_icon_579",
+   "sort": 92
+  },
+  "80": {
+   "id": 80,
+   "img": "capital_icon_580",
+   "sort": 93
+  },
+  "81": {
+   "id": 81,
+   "img": "capital_icon_500",
+   "sort": 13
+  },
+  "82": {
+   "id": 82,
+   "img": "capital_icon_584",
+   "sort": 94
+  },
+  "83": {
+   "id": 83,
+   "img": "capital_icon_585",
+   "sort": 95
+  },
+  "84": {
+   "id": 84,
+   "img": "capital_icon_586",
+   "sort": 96
+  },
+  "85": {
+   "id": 85,
+   "img": "capital_icon_587",
+   "sort": 97
+  },
+  "86": {
+   "id": 86,
+   "img": "capital_icon_588",
+   "sort": 98
+  },
+  "87": {
+   "id": 87,
+   "img": "capital_icon_589",
+   "sort": 99
+  },
+  "88": {
+   "id": 88,
+   "img": "capital_icon_590",
+   "sort": 100
+  },
+  "89": {
+   "id": 89,
+   "img": "capital_flag_icon_001",
+   "sort": 1
+  },
+  "90": {
+   "id": 90,
+   "img": "capital_flag_icon_002",
+   "sort": 2
+  },
+  "91": {
+   "id": 91,
+   "img": "capital_flag_icon_003",
+   "sort": 3
+  },
+  "92": {
+   "id": 92,
+   "img": "capital_flag_icon_004",
+   "sort": 4
+  },
+  "93": {
+   "id": 93,
+   "img": "capital_flag_icon_005",
+   "sort": 5
+  },
+  "94": {
+   "id": 94,
+   "img": "capital_flag_icon_006",
+   "sort": 6
+  },
+  "95": {
+   "id": 95,
+   "img": "capital_flag_icon_007",
+   "sort": 7
+  },
+  "96": {
+   "id": 96,
+   "img": "capital_flag_icon_008",
+   "sort": 8
+  },
+  "97": {
+   "id": 97,
+   "img": "capital_flag_icon_009",
+   "sort": 9
+  },
+  "98": {
+   "id": 98,
+   "img": "capital_flag_icon_010",
+   "sort": 10
+  },
+  "99": {
+   "id": 99,
+   "img": "capital_flag_icon_011",
+   "sort": 11
+  },
+  "100": {
+   "id": 100,
+   "img": "capital_flag_icon_012",
+   "sort": 12
+  }
+ }
+}

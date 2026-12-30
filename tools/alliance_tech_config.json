@@ -1,0 +1,10649 @@
+{
+ "meta": {
+  "source": "client alliance_science_detail + alliance_science_type (BuildMeta defaults) + systemconfig alliance_science_conf/init_resources/help_reward + recover_attr_conf[205] + AttributeHelper science attributes (v1.35.46)",
+  "mechanics_notes": [
+   "donate_cost is paid per donation (player resources 102-105); common donate also spends 1 LEAGUE_DONATE (resource 205, recover 1/600s up to 25); diamond donate costs (1 + floor(diamond_count/5)) * diamond_cost and does not spend 205",
+   "donation multiple rolled from alliance_science_conf.res_conf rates [65,25,7,2,1] -> multiples [1,2,5,10,20]; donated points = sum(donate_cost) * multiple (diamond donate multiple=1, server convention)",
+   "donation reward = floor(ceil(base_reward * (1 + recommend_bonus_if_recommended) * 10000)/10000) * multiple; base donate_reward [505,100,500,100,110,100]; recommend_reward_num 0.2",
+   "level is complete only after research: donate >= need_donation_value, prerequisites prepose_technology met, alliance resources cost_alliance_resource paid, no other active research (research_max_num=1), timer cost_time seconds from config (BuildMeta default 3600)",
+   "research finish increments science lv and resets donate to 0; notify_alliance_science_research_start/finish drive the client countdown",
+   "recommend: one tech id per alliance (initial 4001), +20% donation reward, client notify_alliance_science_recommend_update",
+   "alliance resources live under alliance.resources (init 501:150000, 502:150000, 503:100000, 504:100000 from systemconfig init_resources) and are exposed via alliance.resource",
+   "science attribute map from AttributeHelper (buff id -> attr/mode) lets the server compute total active bonuses; help-related alliance_help_time/alliance_help_count are exposed for the help system; combat/economy wiring remains incremental",
+   "alliance help_reward [110,20], basic_help_reduce_time 10s, basic_help_limit_times 6, glory day max 2000 (help request/help-all cleared to no fake rewards)"
+  ]
+ },
+ "science_conf": {
+  "divisor": 5,
+  "diamond_cost": 10,
+  "recommend_reward_num": 0.2,
+  "initial_recommend_science": 4001,
+  "research_max_num": 1,
+  "donate_reward": [
+   [
+    505,
+    100
+   ],
+   [
+    500,
+    100
+   ],
+   [
+    110,
+    100
+   ]
+  ],
+  "res_conf": {
+   "rates": [
+    65,
+    25,
+    7,
+    2,
+    1
+   ],
+   "multiple": [
+    1,
+    2,
+    5,
+    10,
+    20
+   ]
+  },
+  "day_rank_conf": {
+   "standard_count": 3,
+   "member_count": 3,
+   "standard_value": 12000
+  },
+  "week_rank_conf": {
+   "standard_count": 3,
+   "member_count": 3,
+   "standard_value": 60000
+  }
+ },
+ "donation_rewards": [
+  {
+   "type": 1,
+   "from": 1,
+   "to": 1,
+   "reward": [
+    [
+     101,
+     300
+    ],
+    [
+     110,
+     2000
+    ]
+   ]
+  },
+  {
+   "type": 1,
+   "from": 2,
+   "to": 2,
+   "reward": [
+    [
+     101,
+     200
+    ],
+    [
+     110,
+     1000
+    ]
+   ]
+  },
+  {
+   "type": 1,
+   "from": 3,
+   "to": 3,
+   "reward": [
+    [
+     101,
+     100
+    ],
+    [
+     110,
+     500
+    ]
+   ]
+  },
+  {
+   "type": 1,
+   "from": 4,
+   "to": 999,
+   "reward": [
+    [
+     101,
+     50
+    ],
+    [
+     110,
+     500
+    ]
+   ]
+  },
+  {
+   "type": 2,
+   "from": 1,
+   "to": 1,
+   "reward": [
+    [
+     101,
+     1500
+    ],
+    [
+     110,
+     10000
+    ]
+   ]
+  },
+  {
+   "type": 2,
+   "from": 2,
+   "to": 2,
+   "reward": [
+    [
+     101,
+     1000
+    ],
+    [
+     110,
+     5000
+    ]
+   ]
+  },
+  {
+   "type": 2,
+   "from": 3,
+   "to": 3,
+   "reward": [
+    [
+     101,
+     500
+    ],
+    [
+     110,
+     2500
+    ]
+   ]
+  },
+  {
+   "type": 2,
+   "from": 4,
+   "to": 999,
+   "reward": [
+    [
+     101,
+     250
+    ],
+    [
+     110,
+     2500
+    ]
+   ]
+  }
+ ],
+ "npc_donate_sim": {
+  "base": 15000,
+  "span": 9000,
+  "estimated": true,
+  "note": "single-player NPC ally donation simulation for rank snapshots: per-member daily points = base + (uid*31 + day_ordinal*137) % span (15000..23999 >= daily standard 12000; weekly accumulates daily so weekly standard 60000 is met from day 4 / guaranteed at week end); server convention because no other real players exist"
+ },
+ "init_resources": {
+  "503": 100000,
+  "504": 100000,
+  "501": 150000,
+  "502": 150000
+ },
+ "alliance_levels": [
+  0,
+  40000,
+  250000,
+  600000,
+  1200000,
+  1400000,
+  1400000,
+  1400000,
+  2100000,
+  2700000,
+  2800000
+ ],
+ "help": {
+  "basic_help_limit_times": 6,
+  "basic_help_reduce_time": 10,
+  "help_reward": [
+   [
+    110,
+    20
+   ]
+  ],
+  "help_glory_day_max": 2000,
+  "glory_per_help": 1,
+  "glory_per_help_estimated": true,
+  "recover_205": {
+   "cd": 600,
+   "max": 25,
+   "recover": 1
+  },
+  "npc_sim_note": "estimated single-player simulation: NPC ally help requests/auto-help timing (interval 45s, spawn 900s, duration 1800s, max 2 pending) and glory_per_help=1 are server conventions because the mock alliance has no other real players; help_reward/reduce time/limit/glory cap come from client config."
+ },
+ "buff_map": {
+  "10404": {
+   "attr": "science_speed_up",
+   "mode": "boost"
+  },
+  "10406": {
+   "attr": "building_speed_increase",
+   "mode": "boost"
+  },
+  "10408": {
+   "attr": "soldier_cure_speed_increase",
+   "mode": "boost"
+  },
+  "10410": {
+   "attr": "barrack_training_speed_increase",
+   "mode": "boost"
+  },
+  "10419": {
+   "attr": "collect_meat",
+   "mode": "boost"
+  },
+  "10420": {
+   "attr": "collect_wood",
+   "mode": "boost"
+  },
+  "10421": {
+   "attr": "collect_coal",
+   "mode": "boost"
+  },
+  "10422": {
+   "attr": "collect_steel",
+   "mode": "boost"
+  },
+  "10509": {
+   "attr": "alliance_member_count",
+   "mode": "value"
+  },
+  "10510": {
+   "attr": "alliance_help_time",
+   "mode": "value"
+  },
+  "10511": {
+   "attr": "alliance_help_count",
+   "mode": "value"
+  },
+  "10514": {
+   "attr": "alliance_plain_unlock",
+   "mode": "value"
+  },
+  "10515": {
+   "attr": "alliance_oasis_unlock",
+   "mode": "value"
+  },
+  "10423": {
+   "attr": "march_move_speed",
+   "mode": "boost"
+  },
+  "10512": {
+   "attr": "alliance_flag_count_increase",
+   "mode": "value"
+  },
+  "10513": {
+   "attr": "alliance_building_hp_increase",
+   "mode": "value"
+  },
+  "10608": {
+   "attr": "alliance_building_destroy_speed",
+   "mode": "boost"
+  },
+  "10609": {
+   "attr": "alliance_building_build_speed",
+   "mode": "boost"
+  },
+  "10610": {
+   "attr": "alliance_warehouse_capacity",
+   "mode": "boost"
+  },
+  "10101": {
+   "attr": "infantry_atk_increase",
+   "mode": "boost"
+  },
+  "10102": {
+   "attr": "infantry_def_increase",
+   "mode": "boost"
+  },
+  "10103": {
+   "attr": "infantry_dmg_increase",
+   "mode": "boost"
+  },
+  "10104": {
+   "attr": "infantry_hp_increase",
+   "mode": "boost"
+  },
+  "10105": {
+   "attr": "cavalry_atk_increase",
+   "mode": "boost"
+  },
+  "10106": {
+   "attr": "cavalry_def_increase",
+   "mode": "boost"
+  },
+  "10107": {
+   "attr": "cavalry_dmg_increase",
+   "mode": "boost"
+  },
+  "10108": {
+   "attr": "cavalry_hp_increase",
+   "mode": "boost"
+  },
+  "10109": {
+   "attr": "archer_atk_increase",
+   "mode": "boost"
+  },
+  "10110": {
+   "attr": "archer_def_increase",
+   "mode": "boost"
+  },
+  "10111": {
+   "attr": "archer_dmg_increase",
+   "mode": "boost"
+  },
+  "10112": {
+   "attr": "archer_hp_increase",
+   "mode": "boost"
+  },
+  "10113": {
+   "attr": "soldier_atk_increase",
+   "mode": "boost"
+  },
+  "10114": {
+   "attr": "soldier_def_increase",
+   "mode": "boost"
+  },
+  "10115": {
+   "attr": "soldier_dmg_increase",
+   "mode": "boost"
+  },
+  "10116": {
+   "attr": "soldier_hp_increase",
+   "mode": "boost"
+  },
+  "10525": {
+   "attr": "mass_player_max_num",
+   "mode": "value"
+  }
+ },
+ "techs": {
+  "4001": {
+   "name": "alliance_technology_name_4001||I",
+   "list_name": "alliance_technology_listname_4001||I",
+   "describe": "alliance_technology_desc_4001",
+   "icon": "alliancescience_icon_4001",
+   "add_type_vaule": 10509,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4002": {
+   "name": "alliance_technology_name_4002||I",
+   "list_name": "alliance_technology_listname_4002||I",
+   "describe": "alliance_technology_desc_4002",
+   "icon": "alliancescience_icon_4002",
+   "add_type_vaule": 10510,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4003": {
+   "name": "alliance_technology_name_4003||I",
+   "list_name": "alliance_technology_listname_4003||I",
+   "describe": "alliance_technology_desc_4003",
+   "icon": "alliancescience_icon_4003",
+   "add_type_vaule": 10406,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4004": {
+   "name": "alliance_technology_name_4004||I",
+   "list_name": "alliance_technology_listname_4004||I",
+   "describe": "alliance_technology_desc_4004",
+   "icon": "alliancescience_icon_4004",
+   "add_type_vaule": 10404,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4005": {
+   "name": "alliance_technology_name_4005||I",
+   "list_name": "alliance_technology_listname_4005||I",
+   "describe": "alliance_technology_desc_4005",
+   "icon": "alliancescience_icon_4005",
+   "add_type_vaule": 10511,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4006": {
+   "name": "alliance_technology_name_4006||I",
+   "list_name": "alliance_technology_listname_4006||I",
+   "describe": "alliance_technology_desc_4006",
+   "icon": "alliancescience_icon_4006",
+   "add_type_vaule": 10410,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4007": {
+   "name": "alliance_technology_name_4001||II",
+   "list_name": "alliance_technology_listname_4001||II",
+   "describe": "alliance_technology_desc_4001",
+   "icon": "alliancescience_icon_4001",
+   "add_type_vaule": 10509,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4008": {
+   "name": "alliance_technology_name_4008",
+   "list_name": "alliance_technology_listname_4008",
+   "describe": "alliance_technology_desc_4008",
+   "icon": "alliancescience_icon_4008",
+   "add_type_vaule": 10514,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 1,
+   "max_level": 1
+  },
+  "4009": {
+   "name": "alliance_technology_name_4009||I",
+   "list_name": "alliance_technology_listname_4009||I",
+   "describe": "alliance_technology_desc_4009",
+   "icon": "alliancescience_icon_4009",
+   "add_type_vaule": 10419,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4010": {
+   "name": "alliance_technology_name_4010||I",
+   "list_name": "alliance_technology_listname_4010||I",
+   "describe": "alliance_technology_desc_4010",
+   "icon": "alliancescience_icon_4010",
+   "add_type_vaule": 10420,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4011": {
+   "name": "alliance_technology_name_4011||I",
+   "list_name": "alliance_technology_listname_4011||I",
+   "describe": "alliance_technology_desc_4011",
+   "icon": "alliancescience_icon_4011",
+   "add_type_vaule": 10421,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4012": {
+   "name": "alliance_technology_name_4012||I",
+   "list_name": "alliance_technology_listname_4012||I",
+   "describe": "alliance_technology_desc_4012",
+   "icon": "alliancescience_icon_4012",
+   "add_type_vaule": 10422,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4013": {
+   "name": "alliance_technology_name_4001||III",
+   "list_name": "alliance_technology_listname_4001||III",
+   "describe": "alliance_technology_desc_4001",
+   "icon": "alliancescience_icon_4001",
+   "add_type_vaule": 10509,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4014": {
+   "name": "alliance_technology_name_4014",
+   "list_name": "alliance_technology_listname_4014",
+   "describe": "alliance_technology_desc_4014",
+   "icon": "alliancescience_icon_4014",
+   "add_type_vaule": 10515,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 1,
+   "max_level": 1
+  },
+  "4015": {
+   "name": "alliance_technology_name_4003||II",
+   "list_name": "alliance_technology_listname_4003||II",
+   "describe": "alliance_technology_desc_4003",
+   "icon": "alliancescience_icon_4003",
+   "add_type_vaule": 10406,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4016": {
+   "name": "alliance_technology_name_4004||II",
+   "list_name": "alliance_technology_listname_4004||II",
+   "describe": "alliance_technology_desc_4004",
+   "icon": "alliancescience_icon_4004",
+   "add_type_vaule": 10404,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4017": {
+   "name": "alliance_technology_name_4005||II",
+   "list_name": "alliance_technology_listname_4005||II",
+   "describe": "alliance_technology_desc_4005",
+   "icon": "alliancescience_icon_4005",
+   "add_type_vaule": 10511,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4018": {
+   "name": "alliance_technology_name_4006||II",
+   "list_name": "alliance_technology_listname_4006||II",
+   "describe": "alliance_technology_desc_4006",
+   "icon": "alliancescience_icon_4006",
+   "add_type_vaule": 10410,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4019": {
+   "name": "alliance_technology_name_4019||I",
+   "list_name": "alliance_technology_listname_4019||I",
+   "describe": "alliance_technology_desc_4019",
+   "icon": "alliancescience_icon_4019",
+   "add_type_vaule": 10408,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4020": {
+   "name": "alliance_technology_name_4009||II",
+   "list_name": "alliance_technology_listname_4009||II",
+   "describe": "alliance_technology_desc_4009",
+   "icon": "alliancescience_icon_4009",
+   "add_type_vaule": 10419,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4021": {
+   "name": "alliance_technology_name_4010||II",
+   "list_name": "alliance_technology_listname_4010||II",
+   "describe": "alliance_technology_desc_4010",
+   "icon": "alliancescience_icon_4010",
+   "add_type_vaule": 10420,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4022": {
+   "name": "alliance_technology_name_4011||II",
+   "list_name": "alliance_technology_listname_4011||II",
+   "describe": "alliance_technology_desc_4011",
+   "icon": "alliancescience_icon_4011",
+   "add_type_vaule": 10421,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "4023": {
+   "name": "alliance_technology_name_4012||II",
+   "list_name": "alliance_technology_listname_4012||II",
+   "describe": "alliance_technology_desc_4012",
+   "icon": "alliancescience_icon_4012",
+   "add_type_vaule": 10422,
+   "technology_type": 1,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5001": {
+   "name": "alliance_technology_name_5001||I",
+   "list_name": "alliance_technology_listname_5001||I",
+   "describe": "alliance_technology_desc_5001",
+   "icon": "alliancescience_icon_5001",
+   "add_type_vaule": 10423,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5002": {
+   "name": "alliance_technology_name_5002||I",
+   "list_name": "alliance_technology_listname_5002||I",
+   "describe": "alliance_technology_desc_5002",
+   "icon": "alliancescience_icon_5002",
+   "add_type_vaule": 10512,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5003": {
+   "name": "alliance_technology_name_5003||I",
+   "list_name": "alliance_technology_listname_5003||I",
+   "describe": "alliance_technology_desc_5003",
+   "icon": "alliancescience_icon_5003",
+   "add_type_vaule": 10513,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5004": {
+   "name": "alliance_technology_name_5004||I",
+   "list_name": "alliance_technology_listname_5004||I",
+   "describe": "alliance_technology_desc_5004",
+   "icon": "alliancescience_icon_5004",
+   "add_type_vaule": 10608,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5005": {
+   "name": "alliance_technology_name_5005||I",
+   "list_name": "alliance_technology_listname_5005||I",
+   "describe": "alliance_technology_desc_5005",
+   "icon": "alliancescience_icon_5005",
+   "add_type_vaule": 10610,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5006": {
+   "name": "alliance_technology_name_5006||I",
+   "list_name": "alliance_technology_listname_5006||I",
+   "describe": "alliance_technology_desc_5006",
+   "icon": "alliancescience_icon_5006",
+   "add_type_vaule": 10609,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5007": {
+   "name": "alliance_technology_name_5002||II",
+   "list_name": "alliance_technology_listname_5002||II",
+   "describe": "alliance_technology_desc_5002",
+   "icon": "alliancescience_icon_5002",
+   "add_type_vaule": 10512,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5008": {
+   "name": "alliance_technology_name_5003||II",
+   "list_name": "alliance_technology_listname_5003||II",
+   "describe": "alliance_technology_desc_5003",
+   "icon": "alliancescience_icon_5003",
+   "add_type_vaule": 10513,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5009": {
+   "name": "alliance_technology_name_5004||II",
+   "list_name": "alliance_technology_listname_5004||II",
+   "describe": "alliance_technology_desc_5004",
+   "icon": "alliancescience_icon_5004",
+   "add_type_vaule": 10608,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5010": {
+   "name": "alliance_technology_name_5005||II",
+   "list_name": "alliance_technology_listname_5005||II",
+   "describe": "alliance_technology_desc_5005",
+   "icon": "alliancescience_icon_5005",
+   "add_type_vaule": 10610,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5011": {
+   "name": "alliance_technology_name_5006||II",
+   "list_name": "alliance_technology_listname_5006||II",
+   "describe": "alliance_technology_desc_5006",
+   "icon": "alliancescience_icon_5006",
+   "add_type_vaule": 10609,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5012": {
+   "name": "alliance_technology_name_5002||III",
+   "list_name": "alliance_technology_listname_5002||III",
+   "describe": "alliance_technology_desc_5002",
+   "icon": "alliancescience_icon_5002",
+   "add_type_vaule": 10512,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5013": {
+   "name": "alliance_technology_name_5003||III",
+   "list_name": "alliance_technology_listname_5003||III",
+   "describe": "alliance_technology_desc_5003",
+   "icon": "alliancescience_icon_5003",
+   "add_type_vaule": 10513,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5014": {
+   "name": "alliance_technology_name_5004||III",
+   "list_name": "alliance_technology_listname_5004||III",
+   "describe": "alliance_technology_desc_5004",
+   "icon": "alliancescience_icon_5004",
+   "add_type_vaule": 10608,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5015": {
+   "name": "alliance_technology_name_5005||III",
+   "list_name": "alliance_technology_listname_5005||III",
+   "describe": "alliance_technology_desc_5005",
+   "icon": "alliancescience_icon_5005",
+   "add_type_vaule": 10610,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "5016": {
+   "name": "alliance_technology_name_5006||III",
+   "list_name": "alliance_technology_listname_5006||III",
+   "describe": "alliance_technology_desc_5006",
+   "icon": "alliancescience_icon_5006",
+   "add_type_vaule": 10609,
+   "technology_type": 2,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6001": {
+   "name": "alliance_technology_name_6001||I",
+   "list_name": "alliance_technology_listname_6001||I",
+   "describe": "alliance_technology_desc_6001",
+   "icon": "alliancescience_icon_6001",
+   "add_type_vaule": 10101,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6002": {
+   "name": "alliance_technology_name_6002||I",
+   "list_name": "alliance_technology_listname_6002||I",
+   "describe": "alliance_technology_desc_6002",
+   "icon": "alliancescience_icon_6002",
+   "add_type_vaule": 10105,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6003": {
+   "name": "alliance_technology_name_6003||I",
+   "list_name": "alliance_technology_listname_6003||I",
+   "describe": "alliance_technology_desc_6003",
+   "icon": "alliancescience_icon_6003",
+   "add_type_vaule": 10109,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6004": {
+   "name": "alliance_technology_name_6004||I",
+   "list_name": "alliance_technology_listname_6004||I",
+   "describe": "alliance_technology_desc_6004",
+   "icon": "alliancescience_icon_6004",
+   "add_type_vaule": 10113,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6005": {
+   "name": "alliance_technology_name_6005||I",
+   "list_name": "alliance_technology_listname_6005||I",
+   "describe": "alliance_technology_desc_6005",
+   "icon": "alliancescience_icon_6005",
+   "add_type_vaule": 10525,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 3,
+   "max_level": 3
+  },
+  "6007": {
+   "name": "alliance_technology_name_6007||I",
+   "list_name": "alliance_technology_listname_6007||I",
+   "describe": "alliance_technology_desc_6007",
+   "icon": "alliancescience_icon_6007",
+   "add_type_vaule": 10102,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6008": {
+   "name": "alliance_technology_name_6008||I",
+   "list_name": "alliance_technology_listname_6008||I",
+   "describe": "alliance_technology_desc_6008",
+   "icon": "alliancescience_icon_6008",
+   "add_type_vaule": 10106,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6009": {
+   "name": "alliance_technology_name_6009||I",
+   "list_name": "alliance_technology_listname_6009||I",
+   "describe": "alliance_technology_desc_6009",
+   "icon": "alliancescience_icon_6009",
+   "add_type_vaule": 10110,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6010": {
+   "name": "alliance_technology_name_6010||I",
+   "list_name": "alliance_technology_listname_6010||I",
+   "describe": "alliance_technology_desc_6010",
+   "icon": "alliancescience_icon_6010",
+   "add_type_vaule": 10114,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6011": {
+   "name": "alliance_technology_name_6005||II",
+   "list_name": "alliance_technology_listname_6005||II",
+   "describe": "alliance_technology_desc_6005",
+   "icon": "alliancescience_icon_6005",
+   "add_type_vaule": 10525,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 3,
+   "max_level": 3
+  },
+  "6013": {
+   "name": "alliance_technology_name_6013||I",
+   "list_name": "alliance_technology_listname_6013||I",
+   "describe": "alliance_technology_desc_6013",
+   "icon": "alliancescience_icon_6013",
+   "add_type_vaule": 10103,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6014": {
+   "name": "alliance_technology_name_6014||I",
+   "list_name": "alliance_technology_listname_6014||I",
+   "describe": "alliance_technology_desc_6014",
+   "icon": "alliancescience_icon_6014",
+   "add_type_vaule": 10107,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6015": {
+   "name": "alliance_technology_name_6015||I",
+   "list_name": "alliance_technology_listname_6015||I",
+   "describe": "alliance_technology_desc_6015",
+   "icon": "alliancescience_icon_6015",
+   "add_type_vaule": 10111,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6016": {
+   "name": "alliance_technology_name_6016||I",
+   "list_name": "alliance_technology_listname_6016||I",
+   "describe": "alliance_technology_desc_6016",
+   "icon": "alliancescience_icon_6016",
+   "add_type_vaule": 10115,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6017": {
+   "name": "alliance_technology_name_6005||III",
+   "list_name": "alliance_technology_listname_6005||III",
+   "describe": "alliance_technology_desc_6005",
+   "icon": "alliancescience_icon_6005",
+   "add_type_vaule": 10525,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 4,
+   "max_level": 4
+  },
+  "6019": {
+   "name": "alliance_technology_name_6019||I",
+   "list_name": "alliance_technology_listname_6019||I",
+   "describe": "alliance_technology_desc_6019",
+   "icon": "alliancescience_icon_6019",
+   "add_type_vaule": 10104,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6020": {
+   "name": "alliance_technology_name_6020||I",
+   "list_name": "alliance_technology_listname_6020||I",
+   "describe": "alliance_technology_desc_6020",
+   "icon": "alliancescience_icon_6020",
+   "add_type_vaule": 10108,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6021": {
+   "name": "alliance_technology_name_6021||I",
+   "list_name": "alliance_technology_listname_6021||I",
+   "describe": "alliance_technology_desc_6021",
+   "icon": "alliancescience_icon_6021",
+   "add_type_vaule": 10112,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6022": {
+   "name": "alliance_technology_name_6022||I",
+   "list_name": "alliance_technology_listname_6022||I",
+   "describe": "alliance_technology_desc_6022",
+   "icon": "alliancescience_icon_6022",
+   "add_type_vaule": 10116,
+   "technology_type": 3,
+   "add_type": 1,
+   "limit_lv": 5,
+   "max_level": 5
+  },
+  "6023": {
+   "name": "alliance_technology_name_6023||I",
+   "list_name": "alliance_technology_listname_6023||I",
+   "describe": "alliance_technology_desc_6023",
+   "icon": "alliancescience_icon_4014",
+   "add_type_vaule": 0,
+   "technology_type": 3,
+   "add_type": 2,
+   "limit_lv": 1,
+   "max_level": 1
+  }
+ },
+ "levels": {
+  "40011": {
+   "tid": 4001,
+   "level": 1,
+   "need": 123000,
+   "cost_time": 1800,
+   "value": 2,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1700
+    ],
+    [
+     502,
+     1700
+    ]
+   ],
+   "prepose": []
+  },
+  "40012": {
+   "tid": 4001,
+   "level": 2,
+   "need": 148000,
+   "cost_time": 3600,
+   "value": 4,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     2000
+    ],
+    [
+     502,
+     2000
+    ]
+   ],
+   "prepose": []
+  },
+  "40013": {
+   "tid": 4001,
+   "level": 3,
+   "need": 172000,
+   "cost_time": 5400,
+   "value": 6,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     2500
+    ],
+    [
+     502,
+     2500
+    ]
+   ],
+   "prepose": []
+  },
+  "40014": {
+   "tid": 4001,
+   "level": 4,
+   "need": 197000,
+   "cost_time": 7200,
+   "value": 8,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     3000
+    ],
+    [
+     502,
+     3000
+    ]
+   ],
+   "prepose": []
+  },
+  "40015": {
+   "tid": 4001,
+   "level": 5,
+   "need": 222000,
+   "cost_time": 9000,
+   "value": 10,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     3400
+    ],
+    [
+     502,
+     3400
+    ]
+   ],
+   "prepose": []
+  },
+  "40021": {
+   "tid": 4002,
+   "level": 1,
+   "need": 61000,
+   "cost_time": 1800,
+   "value": 30,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1700
+    ],
+    [
+     502,
+     1700
+    ]
+   ],
+   "prepose": []
+  },
+  "40022": {
+   "tid": 4002,
+   "level": 2,
+   "need": 74000,
+   "cost_time": 3600,
+   "value": 60,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     2000
+    ],
+    [
+     502,
+     2000
+    ]
+   ],
+   "prepose": []
+  },
+  "40023": {
+   "tid": 4002,
+   "level": 3,
+   "need": 86000,
+   "cost_time": 5400,
+   "value": 90,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     2500
+    ],
+    [
+     502,
+     2500
+    ]
+   ],
+   "prepose": []
+  },
+  "40024": {
+   "tid": 4002,
+   "level": 4,
+   "need": 98000,
+   "cost_time": 7200,
+   "value": 120,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     3000
+    ],
+    [
+     502,
+     3000
+    ]
+   ],
+   "prepose": []
+  },
+  "40025": {
+   "tid": 4002,
+   "level": 5,
+   "need": 111000,
+   "cost_time": 9000,
+   "value": 150,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     3400
+    ],
+    [
+     502,
+     3400
+    ]
+   ],
+   "prepose": []
+  },
+  "40031": {
+   "tid": 4003,
+   "level": 1,
+   "need": 61000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     30700
+    ],
+    [
+     502,
+     30700
+    ]
+   ],
+   "prepose": [
+    [
+     4001,
+     1
+    ]
+   ]
+  },
+  "40032": {
+   "tid": 4003,
+   "level": 2,
+   "need": 74000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     36800
+    ],
+    [
+     502,
+     36800
+    ]
+   ],
+   "prepose": [
+    [
+     4001,
+     2
+    ]
+   ]
+  },
+  "40033": {
+   "tid": 4003,
+   "level": 3,
+   "need": 86000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     46000
+    ],
+    [
+     502,
+     46000
+    ]
+   ],
+   "prepose": [
+    [
+     4001,
+     3
+    ]
+   ]
+  },
+  "40034": {
+   "tid": 4003,
+   "level": 4,
+   "need": 98000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     55200
+    ],
+    [
+     502,
+     55200
+    ],
+    [
+     503,
+     15400
+    ]
+   ],
+   "prepose": [
+    [
+     4001,
+     4
+    ]
+   ]
+  },
+  "40035": {
+   "tid": 4003,
+   "level": 5,
+   "need": 111000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     61400
+    ],
+    [
+     502,
+     61400
+    ],
+    [
+     503,
+     19100
+    ]
+   ],
+   "prepose": [
+    [
+     4001,
+     5
+    ]
+   ]
+  },
+  "40041": {
+   "tid": 4004,
+   "level": 1,
+   "need": 61000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     30700
+    ],
+    [
+     502,
+     30700
+    ]
+   ],
+   "prepose": [
+    [
+     4003,
+     1
+    ]
+   ]
+  },
+  "40042": {
+   "tid": 4004,
+   "level": 2,
+   "need": 74000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     36800
+    ],
+    [
+     502,
+     36800
+    ]
+   ],
+   "prepose": [
+    [
+     4003,
+     2
+    ]
+   ]
+  },
+  "40043": {
+   "tid": 4004,
+   "level": 3,
+   "need": 86000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     46000
+    ],
+    [
+     502,
+     46000
+    ]
+   ],
+   "prepose": [
+    [
+     4003,
+     3
+    ]
+   ]
+  },
+  "40044": {
+   "tid": 4004,
+   "level": 4,
+   "need": 98000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     55200
+    ],
+    [
+     502,
+     55200
+    ],
+    [
+     503,
+     15400
+    ]
+   ],
+   "prepose": [
+    [
+     4003,
+     4
+    ]
+   ]
+  },
+  "40045": {
+   "tid": 4004,
+   "level": 5,
+   "need": 111000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     61400
+    ],
+    [
+     502,
+     61400
+    ],
+    [
+     503,
+     19100
+    ]
+   ],
+   "prepose": [
+    [
+     4003,
+     5
+    ]
+   ]
+  },
+  "40051": {
+   "tid": 4005,
+   "level": 1,
+   "need": 61000,
+   "cost_time": 1800,
+   "value": 1,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     30700
+    ],
+    [
+     502,
+     30700
+    ]
+   ],
+   "prepose": [
+    [
+     4002,
+     1
+    ]
+   ]
+  },
+  "40052": {
+   "tid": 4005,
+   "level": 2,
+   "need": 74000,
+   "cost_time": 3600,
+   "value": 2,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     36800
+    ],
+    [
+     502,
+     36800
+    ]
+   ],
+   "prepose": [
+    [
+     4002,
+     2
+    ]
+   ]
+  },
+  "40053": {
+   "tid": 4005,
+   "level": 3,
+   "need": 86000,
+   "cost_time": 5400,
+   "value": 3,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     46000
+    ],
+    [
+     502,
+     46000
+    ]
+   ],
+   "prepose": [
+    [
+     4002,
+     3
+    ]
+   ]
+  },
+  "40054": {
+   "tid": 4005,
+   "level": 4,
+   "need": 98000,
+   "cost_time": 7200,
+   "value": 4,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     55200
+    ],
+    [
+     502,
+     55200
+    ],
+    [
+     503,
+     15400
+    ]
+   ],
+   "prepose": [
+    [
+     4002,
+     4
+    ]
+   ]
+  },
+  "40055": {
+   "tid": 4005,
+   "level": 5,
+   "need": 111000,
+   "cost_time": 9000,
+   "value": 5,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     61400
+    ],
+    [
+     502,
+     61400
+    ],
+    [
+     503,
+     19100
+    ]
+   ],
+   "prepose": [
+    [
+     4002,
+     5
+    ]
+   ]
+  },
+  "40061": {
+   "tid": 4006,
+   "level": 1,
+   "need": 61000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     30700
+    ],
+    [
+     502,
+     30700
+    ]
+   ],
+   "prepose": [
+    [
+     4005,
+     1
+    ]
+   ]
+  },
+  "40062": {
+   "tid": 4006,
+   "level": 2,
+   "need": 74000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     36800
+    ],
+    [
+     502,
+     36800
+    ]
+   ],
+   "prepose": [
+    [
+     4005,
+     2
+    ]
+   ]
+  },
+  "40063": {
+   "tid": 4006,
+   "level": 3,
+   "need": 86000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     46000
+    ],
+    [
+     502,
+     46000
+    ]
+   ],
+   "prepose": [
+    [
+     4005,
+     3
+    ]
+   ]
+  },
+  "40064": {
+   "tid": 4006,
+   "level": 4,
+   "need": 98000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     55200
+    ],
+    [
+     502,
+     55200
+    ],
+    [
+     503,
+     15400
+    ]
+   ],
+   "prepose": [
+    [
+     4005,
+     4
+    ]
+   ]
+  },
+  "40065": {
+   "tid": 4006,
+   "level": 5,
+   "need": 111000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     61400
+    ],
+    [
+     502,
+     61400
+    ],
+    [
+     503,
+     19100
+    ]
+   ],
+   "prepose": [
+    [
+     4005,
+     5
+    ]
+   ]
+  },
+  "40071": {
+   "tid": 4007,
+   "level": 1,
+   "need": 123000,
+   "cost_time": 1800,
+   "value": 4,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     71100
+    ],
+    [
+     502,
+     71100
+    ]
+   ],
+   "prepose": [
+    [
+     4004,
+     1
+    ],
+    [
+     4006,
+     1
+    ]
+   ]
+  },
+  "40072": {
+   "tid": 4007,
+   "level": 2,
+   "need": 148000,
+   "cost_time": 3600,
+   "value": 8,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     85300
+    ],
+    [
+     502,
+     85300
+    ]
+   ],
+   "prepose": [
+    [
+     4004,
+     2
+    ],
+    [
+     4006,
+     2
+    ]
+   ]
+  },
+  "40073": {
+   "tid": 4007,
+   "level": 3,
+   "need": 173000,
+   "cost_time": 5400,
+   "value": 12,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     106600
+    ],
+    [
+     502,
+     106600
+    ]
+   ],
+   "prepose": [
+    [
+     4004,
+     3
+    ],
+    [
+     4006,
+     3
+    ]
+   ]
+  },
+  "40074": {
+   "tid": 4007,
+   "level": 4,
+   "need": 197000,
+   "cost_time": 7200,
+   "value": 16,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     127900
+    ],
+    [
+     502,
+     127900
+    ],
+    [
+     503,
+     24000
+    ]
+   ],
+   "prepose": [
+    [
+     4004,
+     4
+    ],
+    [
+     4006,
+     4
+    ]
+   ]
+  },
+  "40075": {
+   "tid": 4007,
+   "level": 5,
+   "need": 222000,
+   "cost_time": 9000,
+   "value": 20,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     142200
+    ],
+    [
+     502,
+     142200
+    ],
+    [
+     503,
+     30100
+    ]
+   ],
+   "prepose": [
+    [
+     4004,
+     5
+    ],
+    [
+     4006,
+     5
+    ]
+   ]
+  },
+  "40081": {
+   "tid": 4008,
+   "level": 1,
+   "need": 432000,
+   "cost_time": 1800,
+   "value": 1,
+   "donate_cost": [
+    [
+     104,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     253700
+    ],
+    [
+     502,
+     253700
+    ],
+    [
+     503,
+     58600
+    ]
+   ],
+   "prepose": [
+    [
+     4007,
+     5
+    ]
+   ]
+  },
+  "40091": {
+   "tid": 4009,
+   "level": 1,
+   "need": 153000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     188200
+    ],
+    [
+     502,
+     188200
+    ]
+   ],
+   "prepose": [
+    [
+     4007,
+     1
+    ]
+   ]
+  },
+  "40092": {
+   "tid": 4009,
+   "level": 2,
+   "need": 183000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     225800
+    ],
+    [
+     502,
+     225800
+    ]
+   ],
+   "prepose": [
+    [
+     4007,
+     2
+    ]
+   ]
+  },
+  "40093": {
+   "tid": 4009,
+   "level": 3,
+   "need": 214000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     282300
+    ],
+    [
+     502,
+     282300
+    ],
+    [
+     503,
+     101600
+    ]
+   ],
+   "prepose": [
+    [
+     4007,
+     3
+    ]
+   ]
+  },
+  "40094": {
+   "tid": 4009,
+   "level": 4,
+   "need": 244000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     338800
+    ],
+    [
+     502,
+     338800
+    ],
+    [
+     503,
+     208200
+    ],
+    [
+     504,
+     46400
+    ]
+   ],
+   "prepose": [
+    [
+     4007,
+     4
+    ]
+   ]
+  },
+  "40095": {
+   "tid": 4009,
+   "level": 5,
+   "need": 275000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     376400
+    ],
+    [
+     502,
+     376400
+    ],
+    [
+     503,
+     234100
+    ],
+    [
+     504,
+     130700
+    ]
+   ],
+   "prepose": [
+    [
+     4007,
+     5
+    ]
+   ]
+  },
+  "40101": {
+   "tid": 4010,
+   "level": 1,
+   "need": 153000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     188200
+    ],
+    [
+     502,
+     188200
+    ]
+   ],
+   "prepose": [
+    [
+     4007,
+     1
+    ]
+   ]
+  },
+  "40102": {
+   "tid": 4010,
+   "level": 2,
+   "need": 183000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     225800
+    ],
+    [
+     502,
+     225800
+    ]
+   ],
+   "prepose": [
+    [
+     4007,
+     2
+    ]
+   ]
+  },
+  "40103": {
+   "tid": 4010,
+   "level": 3,
+   "need": 214000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     282300
+    ],
+    [
+     502,
+     282300
+    ],
+    [
+     503,
+     101600
+    ]
+   ],
+   "prepose": [
+    [
+     4007,
+     3
+    ]
+   ]
+  },
+  "40104": {
+   "tid": 4010,
+   "level": 4,
+   "need": 244000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     338800
+    ],
+    [
+     502,
+     338800
+    ],
+    [
+     503,
+     208200
+    ],
+    [
+     504,
+     46400
+    ]
+   ],
+   "prepose": [
+    [
+     4007,
+     4
+    ]
+   ]
+  },
+  "40105": {
+   "tid": 4010,
+   "level": 5,
+   "need": 275000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     376400
+    ],
+    [
+     502,
+     376400
+    ],
+    [
+     503,
+     234100
+    ],
+    [
+     504,
+     130700
+    ]
+   ],
+   "prepose": [
+    [
+     4007,
+     5
+    ]
+   ]
+  },
+  "40111": {
+   "tid": 4011,
+   "level": 1,
+   "need": 153000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     104,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     188200
+    ],
+    [
+     502,
+     188200
+    ]
+   ],
+   "prepose": [
+    [
+     4009,
+     1
+    ]
+   ]
+  },
+  "40112": {
+   "tid": 4011,
+   "level": 2,
+   "need": 183000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     104,
+     500
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     225800
+    ],
+    [
+     502,
+     225800
+    ]
+   ],
+   "prepose": [
+    [
+     4009,
+     2
+    ]
+   ]
+  },
+  "40113": {
+   "tid": 4011,
+   "level": 3,
+   "need": 214000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     104,
+     750
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     282300
+    ],
+    [
+     502,
+     282300
+    ],
+    [
+     503,
+     101600
+    ]
+   ],
+   "prepose": [
+    [
+     4009,
+     3
+    ]
+   ]
+  },
+  "40114": {
+   "tid": 4011,
+   "level": 4,
+   "need": 244000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     104,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     338800
+    ],
+    [
+     502,
+     338800
+    ],
+    [
+     503,
+     208200
+    ],
+    [
+     504,
+     46400
+    ]
+   ],
+   "prepose": [
+    [
+     4009,
+     4
+    ]
+   ]
+  },
+  "40115": {
+   "tid": 4011,
+   "level": 5,
+   "need": 275000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     104,
+     1250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     376400
+    ],
+    [
+     502,
+     376400
+    ],
+    [
+     503,
+     234100
+    ],
+    [
+     504,
+     130700
+    ]
+   ],
+   "prepose": [
+    [
+     4009,
+     5
+    ]
+   ]
+  },
+  "40121": {
+   "tid": 4012,
+   "level": 1,
+   "need": 153000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     105,
+     50
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     188200
+    ],
+    [
+     502,
+     188200
+    ]
+   ],
+   "prepose": [
+    [
+     4010,
+     1
+    ]
+   ]
+  },
+  "40122": {
+   "tid": 4012,
+   "level": 2,
+   "need": 183000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     105,
+     100
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     225800
+    ],
+    [
+     502,
+     225800
+    ]
+   ],
+   "prepose": [
+    [
+     4010,
+     2
+    ]
+   ]
+  },
+  "40123": {
+   "tid": 4012,
+   "level": 3,
+   "need": 214000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     105,
+     150
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     282300
+    ],
+    [
+     502,
+     282300
+    ],
+    [
+     503,
+     101600
+    ]
+   ],
+   "prepose": [
+    [
+     4010,
+     3
+    ]
+   ]
+  },
+  "40124": {
+   "tid": 4012,
+   "level": 4,
+   "need": 244000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     105,
+     200
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     338800
+    ],
+    [
+     502,
+     338800
+    ],
+    [
+     503,
+     208200
+    ],
+    [
+     504,
+     46400
+    ]
+   ],
+   "prepose": [
+    [
+     4010,
+     4
+    ]
+   ]
+  },
+  "40125": {
+   "tid": 4012,
+   "level": 5,
+   "need": 275000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     105,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     376400
+    ],
+    [
+     502,
+     376400
+    ],
+    [
+     503,
+     234100
+    ],
+    [
+     504,
+     130700
+    ]
+   ],
+   "prepose": [
+    [
+     4010,
+     5
+    ]
+   ]
+  },
+  "40131": {
+   "tid": 4013,
+   "level": 1,
+   "need": 306000,
+   "cost_time": 1800,
+   "value": 4,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     402100
+    ],
+    [
+     502,
+     402100
+    ],
+    [
+     503,
+     179000
+    ]
+   ],
+   "prepose": [
+    [
+     4011,
+     1
+    ],
+    [
+     4012,
+     1
+    ]
+   ]
+  },
+  "40132": {
+   "tid": 4013,
+   "level": 2,
+   "need": 367000,
+   "cost_time": 3600,
+   "value": 8,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     482500
+    ],
+    [
+     502,
+     482500
+    ],
+    [
+     503,
+     214700
+    ]
+   ],
+   "prepose": [
+    [
+     4011,
+     2
+    ],
+    [
+     4012,
+     2
+    ]
+   ]
+  },
+  "40133": {
+   "tid": 4013,
+   "level": 3,
+   "need": 428000,
+   "cost_time": 5400,
+   "value": 12,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     603100
+    ],
+    [
+     502,
+     603100
+    ],
+    [
+     503,
+     500700
+    ],
+    [
+     504,
+     100100
+    ]
+   ],
+   "prepose": [
+    [
+     4011,
+     3
+    ],
+    [
+     4012,
+     3
+    ]
+   ]
+  },
+  "40134": {
+   "tid": 4013,
+   "level": 4,
+   "need": 489000,
+   "cost_time": 7200,
+   "value": 16,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     723800
+    ],
+    [
+     502,
+     723800
+    ],
+    [
+     503,
+     328500
+    ],
+    [
+     504,
+     209400
+    ]
+   ],
+   "prepose": [
+    [
+     4011,
+     4
+    ],
+    [
+     4012,
+     4
+    ]
+   ]
+  },
+  "40135": {
+   "tid": 4013,
+   "level": 5,
+   "need": 550000,
+   "cost_time": 9000,
+   "value": 20,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     804200
+    ],
+    [
+     502,
+     804200
+    ],
+    [
+     503,
+     369500
+    ],
+    [
+     504,
+     235500
+    ]
+   ],
+   "prepose": [
+    [
+     4011,
+     5
+    ],
+    [
+     4012,
+     5
+    ]
+   ]
+  },
+  "40141": {
+   "tid": 4014,
+   "level": 1,
+   "need": 856000,
+   "cost_time": 3600,
+   "value": 1,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1100000
+    ],
+    [
+     502,
+     1100000
+    ],
+    [
+     503,
+     765200
+    ],
+    [
+     504,
+     501600
+    ]
+   ],
+   "prepose": [
+    [
+     4013,
+     5
+    ]
+   ]
+  },
+  "40151": {
+   "tid": 4015,
+   "level": 1,
+   "need": 378000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     831300
+    ],
+    [
+     502,
+     831300
+    ],
+    [
+     503,
+     566600
+    ],
+    [
+     504,
+     344200
+    ]
+   ],
+   "prepose": [
+    [
+     4013,
+     1
+    ]
+   ]
+  },
+  "40152": {
+   "tid": 4015,
+   "level": 2,
+   "need": 453000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     997500
+    ],
+    [
+     502,
+     997500
+    ],
+    [
+     503,
+     639900
+    ],
+    [
+     504,
+     388700
+    ]
+   ],
+   "prepose": [
+    [
+     4013,
+     2
+    ]
+   ]
+  },
+  "40153": {
+   "tid": 4015,
+   "level": 3,
+   "need": 529000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     807300
+    ],
+    [
+     504,
+     547100
+    ]
+   ],
+   "prepose": [
+    [
+     4013,
+     3
+    ]
+   ]
+  },
+  "40154": {
+   "tid": 4015,
+   "level": 4,
+   "need": 604000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1400000
+    ],
+    [
+     502,
+     1400000
+    ],
+    [
+     503,
+     1000000
+    ],
+    [
+     504,
+     662900
+    ]
+   ],
+   "prepose": [
+    [
+     4013,
+     4
+    ]
+   ]
+  },
+  "40155": {
+   "tid": 4015,
+   "level": 5,
+   "need": 679000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1600000
+    ],
+    [
+     502,
+     1600000
+    ],
+    [
+     503,
+     1000000
+    ],
+    [
+     504,
+     659300
+    ]
+   ],
+   "prepose": [
+    [
+     4013,
+     5
+    ]
+   ]
+  },
+  "40161": {
+   "tid": 4016,
+   "level": 1,
+   "need": 226000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     591400
+    ],
+    [
+     502,
+     591400
+    ],
+    [
+     503,
+     350900
+    ],
+    [
+     504,
+     246200
+    ]
+   ],
+   "prepose": [
+    [
+     4015,
+     1
+    ]
+   ]
+  },
+  "40162": {
+   "tid": 4016,
+   "level": 2,
+   "need": 271000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     709600
+    ],
+    [
+     502,
+     709600
+    ],
+    [
+     503,
+     384200
+    ],
+    [
+     504,
+     233400
+    ]
+   ],
+   "prepose": [
+    [
+     4015,
+     2
+    ]
+   ]
+  },
+  "40163": {
+   "tid": 4016,
+   "level": 3,
+   "need": 316000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     887100
+    ],
+    [
+     502,
+     887100
+    ],
+    [
+     503,
+     623500
+    ],
+    [
+     504,
+     378700
+    ]
+   ],
+   "prepose": [
+    [
+     4015,
+     3
+    ]
+   ]
+  },
+  "40164": {
+   "tid": 4016,
+   "level": 4,
+   "need": 361000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     623500
+    ],
+    [
+     504,
+     378800
+    ]
+   ],
+   "prepose": [
+    [
+     4015,
+     4
+    ]
+   ]
+  },
+  "40165": {
+   "tid": 4016,
+   "level": 5,
+   "need": 407000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1100000
+    ],
+    [
+     502,
+     1100000
+    ],
+    [
+     503,
+     1000000
+    ],
+    [
+     504,
+     600800
+    ]
+   ],
+   "prepose": [
+    [
+     4015,
+     5
+    ]
+   ]
+  },
+  "40171": {
+   "tid": 4017,
+   "level": 1,
+   "need": 378000,
+   "cost_time": 1800,
+   "value": 2,
+   "donate_cost": [
+    [
+     104,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     789700
+    ],
+    [
+     502,
+     789700
+    ],
+    [
+     503,
+     586900
+    ],
+    [
+     504,
+     411800
+    ]
+   ],
+   "prepose": [
+    [
+     4013,
+     1
+    ]
+   ]
+  },
+  "40172": {
+   "tid": 4017,
+   "level": 2,
+   "need": 453000,
+   "cost_time": 3600,
+   "value": 4,
+   "donate_cost": [
+    [
+     104,
+     500
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     947700
+    ],
+    [
+     502,
+     947700
+    ],
+    [
+     503,
+     639900
+    ],
+    [
+     504,
+     388700
+    ]
+   ],
+   "prepose": [
+    [
+     4013,
+     2
+    ]
+   ]
+  },
+  "40173": {
+   "tid": 4017,
+   "level": 3,
+   "need": 529000,
+   "cost_time": 5400,
+   "value": 6,
+   "donate_cost": [
+    [
+     104,
+     750
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1100000
+    ],
+    [
+     502,
+     1100000
+    ],
+    [
+     503,
+     1000000
+    ],
+    [
+     504,
+     632000
+    ]
+   ],
+   "prepose": [
+    [
+     4013,
+     3
+    ]
+   ]
+  },
+  "40174": {
+   "tid": 4017,
+   "level": 4,
+   "need": 604000,
+   "cost_time": 7200,
+   "value": 8,
+   "donate_cost": [
+    [
+     104,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1400000
+    ],
+    [
+     502,
+     1400000
+    ],
+    [
+     503,
+     1000000
+    ],
+    [
+     504,
+     632000
+    ]
+   ],
+   "prepose": [
+    [
+     4013,
+     4
+    ]
+   ]
+  },
+  "40175": {
+   "tid": 4017,
+   "level": 5,
+   "need": 679000,
+   "cost_time": 9000,
+   "value": 10,
+   "donate_cost": [
+    [
+     104,
+     1250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     734100
+    ],
+    [
+     504,
+     445900
+    ]
+   ],
+   "prepose": [
+    [
+     4013,
+     5
+    ]
+   ]
+  },
+  "40181": {
+   "tid": 4018,
+   "level": 1,
+   "need": 226000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     105,
+     50
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     462900
+    ],
+    [
+     502,
+     462900
+    ],
+    [
+     503,
+     350900
+    ],
+    [
+     504,
+     246200
+    ]
+   ],
+   "prepose": [
+    [
+     4017,
+     1
+    ]
+   ]
+  },
+  "40182": {
+   "tid": 4018,
+   "level": 2,
+   "need": 271000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     105,
+     100
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     555500
+    ],
+    [
+     502,
+     555500
+    ],
+    [
+     503,
+     415100
+    ],
+    [
+     504,
+     281300
+    ]
+   ],
+   "prepose": [
+    [
+     4017,
+     2
+    ]
+   ]
+  },
+  "40183": {
+   "tid": 4018,
+   "level": 3,
+   "need": 316000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     105,
+     150
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     694400
+    ],
+    [
+     502,
+     694400
+    ],
+    [
+     503,
+     572700
+    ],
+    [
+     504,
+     347900
+    ]
+   ],
+   "prepose": [
+    [
+     4017,
+     3
+    ]
+   ]
+  },
+  "40184": {
+   "tid": 4018,
+   "level": 4,
+   "need": 361000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     105,
+     200
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     833300
+    ],
+    [
+     502,
+     833300
+    ],
+    [
+     503,
+     578600
+    ],
+    [
+     504,
+     351500
+    ]
+   ],
+   "prepose": [
+    [
+     4017,
+     4
+    ]
+   ]
+  },
+  "40185": {
+   "tid": 4018,
+   "level": 5,
+   "need": 407000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     105,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     925900
+    ],
+    [
+     502,
+     925900
+    ],
+    [
+     503,
+     440000
+    ],
+    [
+     504,
+     267300
+    ]
+   ],
+   "prepose": [
+    [
+     4017,
+     5
+    ]
+   ]
+  },
+  "40191": {
+   "tid": 4019,
+   "level": 1,
+   "need": 226000,
+   "cost_time": 1800,
+   "value": 400,
+   "donate_cost": [
+    [
+     104,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     504900
+    ],
+    [
+     502,
+     504900
+    ],
+    [
+     503,
+     285900
+    ],
+    [
+     504,
+     173700
+    ]
+   ],
+   "prepose": [
+    [
+     4016,
+     1
+    ],
+    [
+     4018,
+     1
+    ]
+   ]
+  },
+  "40192": {
+   "tid": 4019,
+   "level": 2,
+   "need": 271000,
+   "cost_time": 3600,
+   "value": 800,
+   "donate_cost": [
+    [
+     104,
+     500
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     605900
+    ],
+    [
+     502,
+     605900
+    ],
+    [
+     503,
+     342900
+    ],
+    [
+     504,
+     208300
+    ]
+   ],
+   "prepose": [
+    [
+     4016,
+     2
+    ],
+    [
+     4018,
+     2
+    ]
+   ]
+  },
+  "40193": {
+   "tid": 4019,
+   "level": 3,
+   "need": 316000,
+   "cost_time": 5400,
+   "value": 1200,
+   "donate_cost": [
+    [
+     104,
+     750
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     757400
+    ],
+    [
+     502,
+     757400
+    ],
+    [
+     503,
+     399800
+    ],
+    [
+     504,
+     242900
+    ]
+   ],
+   "prepose": [
+    [
+     4016,
+     3
+    ],
+    [
+     4018,
+     3
+    ]
+   ]
+  },
+  "40194": {
+   "tid": 4019,
+   "level": 4,
+   "need": 361000,
+   "cost_time": 7200,
+   "value": 1600,
+   "donate_cost": [
+    [
+     104,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     908900
+    ],
+    [
+     502,
+     908900
+    ],
+    [
+     503,
+     755500
+    ],
+    [
+     504,
+     475700
+    ]
+   ],
+   "prepose": [
+    [
+     4016,
+     4
+    ],
+    [
+     4018,
+     4
+    ]
+   ]
+  },
+  "40195": {
+   "tid": 4019,
+   "level": 5,
+   "need": 406000,
+   "cost_time": 9000,
+   "value": 2000,
+   "donate_cost": [
+    [
+     104,
+     1250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     849700
+    ],
+    [
+     504,
+     535000
+    ]
+   ],
+   "prepose": [
+    [
+     4016,
+     5
+    ],
+    [
+     4018,
+     5
+    ]
+   ]
+  },
+  "40201": {
+   "tid": 4020,
+   "level": 1,
+   "need": 371000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     849000
+    ],
+    [
+     502,
+     849000
+    ],
+    [
+     503,
+     664400
+    ],
+    [
+     504,
+     410600
+    ]
+   ],
+   "prepose": [
+    [
+     4019,
+     1
+    ]
+   ]
+  },
+  "40202": {
+   "tid": 4020,
+   "level": 2,
+   "need": 445000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     749100
+    ],
+    [
+     504,
+     464000
+    ]
+   ],
+   "prepose": [
+    [
+     4019,
+     2
+    ]
+   ]
+  },
+  "40203": {
+   "tid": 4020,
+   "level": 3,
+   "need": 519000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     970600
+    ],
+    [
+     504,
+     582600
+    ]
+   ],
+   "prepose": [
+    [
+     4019,
+     3
+    ]
+   ]
+  },
+  "40204": {
+   "tid": 4020,
+   "level": 4,
+   "need": 593000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     966000
+    ],
+    [
+     504,
+     604900
+    ]
+   ],
+   "prepose": [
+    [
+     4019,
+     4
+    ]
+   ]
+  },
+  "40205": {
+   "tid": 4020,
+   "level": 5,
+   "need": 667000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1600000
+    ],
+    [
+     502,
+     1600000
+    ],
+    [
+     503,
+     990400
+    ],
+    [
+     504,
+     619700
+    ]
+   ],
+   "prepose": [
+    [
+     4019,
+     5
+    ]
+   ]
+  },
+  "40211": {
+   "tid": 4021,
+   "level": 1,
+   "need": 371000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     849000
+    ],
+    [
+     502,
+     849000
+    ],
+    [
+     503,
+     664400
+    ],
+    [
+     504,
+     410600
+    ]
+   ],
+   "prepose": [
+    [
+     4019,
+     1
+    ]
+   ]
+  },
+  "40212": {
+   "tid": 4021,
+   "level": 2,
+   "need": 445000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     749100
+    ],
+    [
+     504,
+     464000
+    ]
+   ],
+   "prepose": [
+    [
+     4019,
+     2
+    ]
+   ]
+  },
+  "40213": {
+   "tid": 4021,
+   "level": 3,
+   "need": 519000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     970600
+    ],
+    [
+     504,
+     582600
+    ]
+   ],
+   "prepose": [
+    [
+     4019,
+     3
+    ]
+   ]
+  },
+  "40214": {
+   "tid": 4021,
+   "level": 4,
+   "need": 593000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     966000
+    ],
+    [
+     504,
+     604900
+    ]
+   ],
+   "prepose": [
+    [
+     4019,
+     4
+    ]
+   ]
+  },
+  "40215": {
+   "tid": 4021,
+   "level": 5,
+   "need": 667000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1600000
+    ],
+    [
+     502,
+     1600000
+    ],
+    [
+     503,
+     990400
+    ],
+    [
+     504,
+     619700
+    ]
+   ],
+   "prepose": [
+    [
+     4019,
+     5
+    ]
+   ]
+  },
+  "40221": {
+   "tid": 4022,
+   "level": 1,
+   "need": 371000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     104,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     849000
+    ],
+    [
+     502,
+     849000
+    ],
+    [
+     503,
+     664400
+    ],
+    [
+     504,
+     410600
+    ]
+   ],
+   "prepose": [
+    [
+     4020,
+     1
+    ]
+   ]
+  },
+  "40222": {
+   "tid": 4022,
+   "level": 2,
+   "need": 445000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     104,
+     500
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     749100
+    ],
+    [
+     504,
+     464000
+    ]
+   ],
+   "prepose": [
+    [
+     4020,
+     2
+    ]
+   ]
+  },
+  "40223": {
+   "tid": 4022,
+   "level": 3,
+   "need": 519000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     104,
+     750
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     970600
+    ],
+    [
+     504,
+     582600
+    ]
+   ],
+   "prepose": [
+    [
+     4020,
+     3
+    ]
+   ]
+  },
+  "40224": {
+   "tid": 4022,
+   "level": 4,
+   "need": 593000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     104,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     966000
+    ],
+    [
+     504,
+     604900
+    ]
+   ],
+   "prepose": [
+    [
+     4020,
+     4
+    ]
+   ]
+  },
+  "40225": {
+   "tid": 4022,
+   "level": 5,
+   "need": 667000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     104,
+     1250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1600000
+    ],
+    [
+     502,
+     1600000
+    ],
+    [
+     503,
+     990400
+    ],
+    [
+     504,
+     619700
+    ]
+   ],
+   "prepose": [
+    [
+     4020,
+     5
+    ]
+   ]
+  },
+  "40231": {
+   "tid": 4023,
+   "level": 1,
+   "need": 371000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     105,
+     50
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     849000
+    ],
+    [
+     502,
+     849000
+    ],
+    [
+     503,
+     664400
+    ],
+    [
+     504,
+     410600
+    ]
+   ],
+   "prepose": [
+    [
+     4021,
+     1
+    ]
+   ]
+  },
+  "40232": {
+   "tid": 4023,
+   "level": 2,
+   "need": 445000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     105,
+     100
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     749100
+    ],
+    [
+     504,
+     464000
+    ]
+   ],
+   "prepose": [
+    [
+     4021,
+     2
+    ]
+   ]
+  },
+  "40233": {
+   "tid": 4023,
+   "level": 3,
+   "need": 519000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     105,
+     150
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     970600
+    ],
+    [
+     504,
+     582600
+    ]
+   ],
+   "prepose": [
+    [
+     4021,
+     3
+    ]
+   ]
+  },
+  "40234": {
+   "tid": 4023,
+   "level": 4,
+   "need": 593000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     105,
+     200
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     966000
+    ],
+    [
+     504,
+     604900
+    ]
+   ],
+   "prepose": [
+    [
+     4021,
+     4
+    ]
+   ]
+  },
+  "40235": {
+   "tid": 4023,
+   "level": 5,
+   "need": 667000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     105,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1600000
+    ],
+    [
+     502,
+     1600000
+    ],
+    [
+     503,
+     990400
+    ],
+    [
+     504,
+     619700
+    ]
+   ],
+   "prepose": [
+    [
+     4021,
+     5
+    ]
+   ]
+  },
+  "50011": {
+   "tid": 5001,
+   "level": 1,
+   "need": 61000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     5300
+    ],
+    [
+     502,
+     5300
+    ]
+   ],
+   "prepose": []
+  },
+  "50012": {
+   "tid": 5001,
+   "level": 2,
+   "need": 74000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     6300
+    ],
+    [
+     502,
+     6300
+    ]
+   ],
+   "prepose": []
+  },
+  "50013": {
+   "tid": 5001,
+   "level": 3,
+   "need": 86000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     7900
+    ],
+    [
+     502,
+     7900
+    ]
+   ],
+   "prepose": []
+  },
+  "50014": {
+   "tid": 5001,
+   "level": 4,
+   "need": 98000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     9500
+    ],
+    [
+     502,
+     9500
+    ]
+   ],
+   "prepose": []
+  },
+  "50015": {
+   "tid": 5001,
+   "level": 5,
+   "need": 110000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     10600
+    ],
+    [
+     502,
+     10600
+    ]
+   ],
+   "prepose": []
+  },
+  "50021": {
+   "tid": 5002,
+   "level": 1,
+   "need": 86000,
+   "cost_time": 1800,
+   "value": 18,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     10200
+    ],
+    [
+     502,
+     10200
+    ]
+   ],
+   "prepose": [
+    [
+     5001,
+     1
+    ]
+   ]
+  },
+  "50022": {
+   "tid": 5002,
+   "level": 2,
+   "need": 129000,
+   "cost_time": 3600,
+   "value": 36,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     12300
+    ],
+    [
+     502,
+     12300
+    ]
+   ],
+   "prepose": [
+    [
+     5001,
+     2
+    ]
+   ]
+  },
+  "50023": {
+   "tid": 5002,
+   "level": 3,
+   "need": 172000,
+   "cost_time": 5400,
+   "value": 54,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     15400
+    ],
+    [
+     502,
+     15400
+    ]
+   ],
+   "prepose": [
+    [
+     5001,
+     3
+    ]
+   ]
+  },
+  "50024": {
+   "tid": 5002,
+   "level": 4,
+   "need": 215000,
+   "cost_time": 7200,
+   "value": 72,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     18500
+    ],
+    [
+     502,
+     18500
+    ]
+   ],
+   "prepose": [
+    [
+     5001,
+     4
+    ]
+   ]
+  },
+  "50025": {
+   "tid": 5002,
+   "level": 5,
+   "need": 259000,
+   "cost_time": 9000,
+   "value": 90,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     20500
+    ],
+    [
+     502,
+     20500
+    ]
+   ],
+   "prepose": [
+    [
+     5001,
+     5
+    ]
+   ]
+  },
+  "50031": {
+   "tid": 5003,
+   "level": 1,
+   "need": 33000,
+   "cost_time": 1800,
+   "value": 1000,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     29100
+    ],
+    [
+     502,
+     29100
+    ]
+   ],
+   "prepose": [
+    [
+     5002,
+     1
+    ]
+   ]
+  },
+  "50032": {
+   "tid": 5003,
+   "level": 2,
+   "need": 41000,
+   "cost_time": 3600,
+   "value": 2000,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     35700
+    ],
+    [
+     502,
+     35700
+    ]
+   ],
+   "prepose": [
+    [
+     5002,
+     2
+    ]
+   ]
+  },
+  "50033": {
+   "tid": 5003,
+   "level": 3,
+   "need": 49000,
+   "cost_time": 5400,
+   "value": 3000,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     43600
+    ],
+    [
+     502,
+     43600
+    ]
+   ],
+   "prepose": [
+    [
+     5002,
+     3
+    ]
+   ]
+  },
+  "50034": {
+   "tid": 5003,
+   "level": 4,
+   "need": 57000,
+   "cost_time": 7200,
+   "value": 4000,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     52400
+    ],
+    [
+     502,
+     52400
+    ]
+   ],
+   "prepose": [
+    [
+     5002,
+     4
+    ]
+   ]
+  },
+  "50035": {
+   "tid": 5003,
+   "level": 5,
+   "need": 65000,
+   "cost_time": 9000,
+   "value": 5000,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     58200
+    ],
+    [
+     502,
+     58200
+    ],
+    [
+     503,
+     21800
+    ]
+   ],
+   "prepose": [
+    [
+     5002,
+     5
+    ]
+   ]
+  },
+  "50041": {
+   "tid": 5004,
+   "level": 1,
+   "need": 33000,
+   "cost_time": 1800,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     50400
+    ],
+    [
+     502,
+     50400
+    ]
+   ],
+   "prepose": [
+    [
+     5003,
+     1
+    ]
+   ]
+  },
+  "50042": {
+   "tid": 5004,
+   "level": 2,
+   "need": 41000,
+   "cost_time": 3600,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     60500
+    ],
+    [
+     502,
+     60500
+    ]
+   ],
+   "prepose": [
+    [
+     5003,
+     2
+    ]
+   ]
+  },
+  "50043": {
+   "tid": 5004,
+   "level": 3,
+   "need": 49000,
+   "cost_time": 5400,
+   "value": 600,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     75600
+    ],
+    [
+     502,
+     75600
+    ]
+   ],
+   "prepose": [
+    [
+     5003,
+     3
+    ]
+   ]
+  },
+  "50044": {
+   "tid": 5004,
+   "level": 4,
+   "need": 57000,
+   "cost_time": 7200,
+   "value": 800,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     90700
+    ],
+    [
+     502,
+     90700
+    ],
+    [
+     503,
+     21400
+    ]
+   ],
+   "prepose": [
+    [
+     5003,
+     4
+    ]
+   ]
+  },
+  "50045": {
+   "tid": 5004,
+   "level": 5,
+   "need": 65000,
+   "cost_time": 9000,
+   "value": 1000,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     100800
+    ],
+    [
+     502,
+     100800
+    ],
+    [
+     503,
+     24000
+    ]
+   ],
+   "prepose": [
+    [
+     5003,
+     5
+    ]
+   ]
+  },
+  "50051": {
+   "tid": 5005,
+   "level": 1,
+   "need": 98000,
+   "cost_time": 1800,
+   "value": 5000,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     50400
+    ],
+    [
+     502,
+     50400
+    ]
+   ],
+   "prepose": [
+    [
+     5002,
+     1
+    ]
+   ]
+  },
+  "50052": {
+   "tid": 5005,
+   "level": 2,
+   "need": 118000,
+   "cost_time": 3600,
+   "value": 10000,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     60500
+    ],
+    [
+     502,
+     60500
+    ]
+   ],
+   "prepose": [
+    [
+     5002,
+     2
+    ]
+   ]
+  },
+  "50053": {
+   "tid": 5005,
+   "level": 3,
+   "need": 138000,
+   "cost_time": 5400,
+   "value": 20000,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     75600
+    ],
+    [
+     502,
+     75600
+    ]
+   ],
+   "prepose": [
+    [
+     5002,
+     3
+    ]
+   ]
+  },
+  "50054": {
+   "tid": 5005,
+   "level": 4,
+   "need": 158000,
+   "cost_time": 7200,
+   "value": 30000,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     90800
+    ],
+    [
+     502,
+     90800
+    ],
+    [
+     503,
+     21400
+    ]
+   ],
+   "prepose": [
+    [
+     5002,
+     4
+    ]
+   ]
+  },
+  "50055": {
+   "tid": 5005,
+   "level": 5,
+   "need": 177000,
+   "cost_time": 9000,
+   "value": 40000,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     100900
+    ],
+    [
+     502,
+     100900
+    ],
+    [
+     503,
+     24000
+    ]
+   ],
+   "prepose": [
+    [
+     5002,
+     5
+    ]
+   ]
+  },
+  "50061": {
+   "tid": 5006,
+   "level": 1,
+   "need": 98000,
+   "cost_time": 1800,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     50700
+    ],
+    [
+     502,
+     50700
+    ]
+   ],
+   "prepose": [
+    [
+     5005,
+     1
+    ]
+   ]
+  },
+  "50062": {
+   "tid": 5006,
+   "level": 2,
+   "need": 118000,
+   "cost_time": 3600,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     60900
+    ],
+    [
+     502,
+     60900
+    ]
+   ],
+   "prepose": [
+    [
+     5005,
+     2
+    ]
+   ]
+  },
+  "50063": {
+   "tid": 5006,
+   "level": 3,
+   "need": 138000,
+   "cost_time": 5400,
+   "value": 600,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     76100
+    ],
+    [
+     502,
+     76100
+    ]
+   ],
+   "prepose": [
+    [
+     5005,
+     3
+    ]
+   ]
+  },
+  "50064": {
+   "tid": 5006,
+   "level": 4,
+   "need": 158000,
+   "cost_time": 7200,
+   "value": 800,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     91300
+    ],
+    [
+     502,
+     91300
+    ],
+    [
+     503,
+     21400
+    ]
+   ],
+   "prepose": [
+    [
+     5005,
+     4
+    ]
+   ]
+  },
+  "50065": {
+   "tid": 5006,
+   "level": 5,
+   "need": 177000,
+   "cost_time": 9000,
+   "value": 1000,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     101400
+    ],
+    [
+     502,
+     101400
+    ],
+    [
+     503,
+     24500
+    ]
+   ],
+   "prepose": [
+    [
+     5005,
+     5
+    ]
+   ]
+  },
+  "50071": {
+   "tid": 5007,
+   "level": 1,
+   "need": 257000,
+   "cost_time": 1800,
+   "value": 20,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     316400
+    ],
+    [
+     502,
+     316400
+    ],
+    [
+     503,
+     64100
+    ]
+   ],
+   "prepose": [
+    [
+     5004,
+     1
+    ],
+    [
+     5006,
+     1
+    ]
+   ]
+  },
+  "50072": {
+   "tid": 5007,
+   "level": 2,
+   "need": 385000,
+   "cost_time": 3600,
+   "value": 40,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     379700
+    ],
+    [
+     502,
+     379700
+    ],
+    [
+     503,
+     96100
+    ]
+   ],
+   "prepose": [
+    [
+     5004,
+     2
+    ],
+    [
+     5006,
+     2
+    ]
+   ]
+  },
+  "50073": {
+   "tid": 5007,
+   "level": 3,
+   "need": 514000,
+   "cost_time": 5400,
+   "value": 60,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     474600
+    ],
+    [
+     502,
+     474600
+    ],
+    [
+     503,
+     154160
+    ]
+   ],
+   "prepose": [
+    [
+     5004,
+     3
+    ],
+    [
+     5006,
+     3
+    ]
+   ]
+  },
+  "50074": {
+   "tid": 5007,
+   "level": 4,
+   "need": 642000,
+   "cost_time": 7200,
+   "value": 80,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     569600
+    ],
+    [
+     502,
+     569600
+    ],
+    [
+     503,
+     173400
+    ]
+   ],
+   "prepose": [
+    [
+     5004,
+     4
+    ],
+    [
+     5006,
+     4
+    ]
+   ]
+  },
+  "50075": {
+   "tid": 5007,
+   "level": 5,
+   "need": 771000,
+   "cost_time": 9000,
+   "value": 100,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     632900
+    ],
+    [
+     502,
+     632900
+    ],
+    [
+     503,
+     192700
+    ]
+   ],
+   "prepose": [
+    [
+     5004,
+     5
+    ],
+    [
+     5006,
+     5
+    ]
+   ]
+  },
+  "50081": {
+   "tid": 5008,
+   "level": 1,
+   "need": 244000,
+   "cost_time": 1800,
+   "value": 1000,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     296700
+    ],
+    [
+     502,
+     296700
+    ],
+    [
+     503,
+     181000
+    ],
+    [
+     504,
+     48600
+    ]
+   ],
+   "prepose": [
+    [
+     5007,
+     1
+    ]
+   ]
+  },
+  "50082": {
+   "tid": 5008,
+   "level": 2,
+   "need": 293000,
+   "cost_time": 3600,
+   "value": 2000,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     356000
+    ],
+    [
+     502,
+     356000
+    ],
+    [
+     503,
+     285600
+    ],
+    [
+     504,
+     58500
+    ]
+   ],
+   "prepose": [
+    [
+     5007,
+     2
+    ]
+   ]
+  },
+  "50083": {
+   "tid": 5008,
+   "level": 3,
+   "need": 342000,
+   "cost_time": 5400,
+   "value": 3000,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     473200
+    ],
+    [
+     502,
+     473200
+    ],
+    [
+     503,
+     342500
+    ],
+    [
+     504,
+     68500
+    ]
+   ],
+   "prepose": [
+    [
+     5007,
+     3
+    ]
+   ]
+  },
+  "50084": {
+   "tid": 5008,
+   "level": 4,
+   "need": 391000,
+   "cost_time": 7200,
+   "value": 4000,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     550100
+    ],
+    [
+     502,
+     550100
+    ],
+    [
+     503,
+     271400
+    ],
+    [
+     504,
+     78100
+    ]
+   ],
+   "prepose": [
+    [
+     5007,
+     4
+    ]
+   ]
+  },
+  "50085": {
+   "tid": 5008,
+   "level": 5,
+   "need": 444000,
+   "cost_time": 9000,
+   "value": 5000,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     611200
+    ],
+    [
+     502,
+     611200
+    ],
+    [
+     503,
+     422300
+    ],
+    [
+     504,
+     220000
+    ]
+   ],
+   "prepose": [
+    [
+     5007,
+     5
+    ]
+   ]
+  },
+  "50091": {
+   "tid": 5009,
+   "level": 1,
+   "need": 244000,
+   "cost_time": 1800,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     305600
+    ],
+    [
+     502,
+     305600
+    ],
+    [
+     503,
+     181000
+    ],
+    [
+     504,
+     48600
+    ]
+   ],
+   "prepose": [
+    [
+     5008,
+     1
+    ]
+   ]
+  },
+  "50092": {
+   "tid": 5009,
+   "level": 2,
+   "need": 293000,
+   "cost_time": 3600,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     374500
+    ],
+    [
+     502,
+     374500
+    ],
+    [
+     503,
+     234200
+    ],
+    [
+     504,
+     58500
+    ]
+   ],
+   "prepose": [
+    [
+     5008,
+     2
+    ]
+   ]
+  },
+  "50093": {
+   "tid": 5009,
+   "level": 3,
+   "need": 342000,
+   "cost_time": 5400,
+   "value": 600,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     473200
+    ],
+    [
+     502,
+     473200
+    ],
+    [
+     503,
+     342500
+    ],
+    [
+     504,
+     68500
+    ]
+   ],
+   "prepose": [
+    [
+     5008,
+     3
+    ]
+   ]
+  },
+  "50094": {
+   "tid": 5009,
+   "level": 4,
+   "need": 391000,
+   "cost_time": 7200,
+   "value": 800,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     550100
+    ],
+    [
+     502,
+     550100
+    ],
+    [
+     503,
+     271400
+    ],
+    [
+     504,
+     78100
+    ]
+   ],
+   "prepose": [
+    [
+     5008,
+     4
+    ]
+   ]
+  },
+  "50095": {
+   "tid": 5009,
+   "level": 5,
+   "need": 444000,
+   "cost_time": 9000,
+   "value": 1000,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     624100
+    ],
+    [
+     502,
+     624100
+    ],
+    [
+     503,
+     440100
+    ],
+    [
+     504,
+     220000
+    ]
+   ],
+   "prepose": [
+    [
+     5008,
+     5
+    ]
+   ]
+  },
+  "50101": {
+   "tid": 5010,
+   "level": 1,
+   "need": 244000,
+   "cost_time": 1800,
+   "value": 5000,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     315500
+    ],
+    [
+     502,
+     315500
+    ],
+    [
+     503,
+     181000
+    ],
+    [
+     504,
+     48600
+    ]
+   ],
+   "prepose": [
+    [
+     5007,
+     1
+    ]
+   ]
+  },
+  "50102": {
+   "tid": 5010,
+   "level": 2,
+   "need": 293000,
+   "cost_time": 3600,
+   "value": 10000,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     366700
+    ],
+    [
+     502,
+     366700
+    ],
+    [
+     503,
+     212600
+    ],
+    [
+     504,
+     31900
+    ]
+   ],
+   "prepose": [
+    [
+     5007,
+     2
+    ]
+   ]
+  },
+  "50103": {
+   "tid": 5010,
+   "level": 3,
+   "need": 342000,
+   "cost_time": 5400,
+   "value": 20000,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     473200
+    ],
+    [
+     502,
+     473200
+    ],
+    [
+     503,
+     342500
+    ],
+    [
+     504,
+     68500
+    ]
+   ],
+   "prepose": [
+    [
+     5007,
+     3
+    ]
+   ]
+  },
+  "50104": {
+   "tid": 5010,
+   "level": 4,
+   "need": 391000,
+   "cost_time": 7200,
+   "value": 30000,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     550100
+    ],
+    [
+     502,
+     550100
+    ],
+    [
+     503,
+     271400
+    ],
+    [
+     504,
+     78100
+    ]
+   ],
+   "prepose": [
+    [
+     5007,
+     4
+    ]
+   ]
+  },
+  "50105": {
+   "tid": 5010,
+   "level": 5,
+   "need": 444000,
+   "cost_time": 9000,
+   "value": 40000,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     611200
+    ],
+    [
+     502,
+     611200
+    ],
+    [
+     503,
+     422300
+    ],
+    [
+     504,
+     220000
+    ]
+   ],
+   "prepose": [
+    [
+     5007,
+     5
+    ]
+   ]
+  },
+  "50111": {
+   "tid": 5011,
+   "level": 1,
+   "need": 244000,
+   "cost_time": 1800,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     315500
+    ],
+    [
+     502,
+     315500
+    ],
+    [
+     503,
+     181000
+    ],
+    [
+     504,
+     48600
+    ]
+   ],
+   "prepose": [
+    [
+     5010,
+     1
+    ]
+   ]
+  },
+  "50112": {
+   "tid": 5011,
+   "level": 2,
+   "need": 293000,
+   "cost_time": 3600,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     378600
+    ],
+    [
+     502,
+     378600
+    ],
+    [
+     503,
+     249400
+    ],
+    [
+     504,
+     58500
+    ]
+   ],
+   "prepose": [
+    [
+     5010,
+     2
+    ]
+   ]
+  },
+  "50113": {
+   "tid": 5011,
+   "level": 3,
+   "need": 342000,
+   "cost_time": 5400,
+   "value": 600,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     473200
+    ],
+    [
+     502,
+     473200
+    ],
+    [
+     503,
+     342500
+    ],
+    [
+     504,
+     68500
+    ]
+   ],
+   "prepose": [
+    [
+     5010,
+     3
+    ]
+   ]
+  },
+  "50114": {
+   "tid": 5011,
+   "level": 4,
+   "need": 391000,
+   "cost_time": 7200,
+   "value": 800,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     550100
+    ],
+    [
+     502,
+     550100
+    ],
+    [
+     503,
+     271400
+    ],
+    [
+     504,
+     78100
+    ]
+   ],
+   "prepose": [
+    [
+     5010,
+     4
+    ]
+   ]
+  },
+  "50115": {
+   "tid": 5011,
+   "level": 5,
+   "need": 444000,
+   "cost_time": 9000,
+   "value": 1000,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     611200
+    ],
+    [
+     502,
+     611200
+    ],
+    [
+     503,
+     422300
+    ],
+    [
+     504,
+     220000
+    ]
+   ],
+   "prepose": [
+    [
+     5010,
+     5
+    ]
+   ]
+  },
+  "50121": {
+   "tid": 5012,
+   "level": 1,
+   "need": 428000,
+   "cost_time": 1800,
+   "value": 30,
+   "donate_cost": [
+    [
+     104,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     670000
+    ],
+    [
+     502,
+     670000
+    ],
+    [
+     503,
+     329100
+    ],
+    [
+     504,
+     164500
+    ]
+   ],
+   "prepose": [
+    [
+     5009,
+     1
+    ],
+    [
+     5011,
+     1
+    ]
+   ]
+  },
+  "50122": {
+   "tid": 5012,
+   "level": 2,
+   "need": 531000,
+   "cost_time": 3600,
+   "value": 60,
+   "donate_cost": [
+    [
+     104,
+     500
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     804000
+    ],
+    [
+     502,
+     804000
+    ],
+    [
+     503,
+     486300
+    ],
+    [
+     504,
+     366200
+    ]
+   ],
+   "prepose": [
+    [
+     5009,
+     2
+    ],
+    [
+     5011,
+     2
+    ]
+   ]
+  },
+  "50123": {
+   "tid": 5012,
+   "level": 3,
+   "need": 635000,
+   "cost_time": 5400,
+   "value": 65,
+   "donate_cost": [
+    [
+     104,
+     750
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     787100
+    ],
+    [
+     504,
+     570100
+    ]
+   ],
+   "prepose": [
+    [
+     5009,
+     3
+    ],
+    [
+     5011,
+     3
+    ]
+   ]
+  },
+  "50124": {
+   "tid": 5012,
+   "level": 4,
+   "need": 738000,
+   "cost_time": 7200,
+   "value": 70,
+   "donate_cost": [
+    [
+     104,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     898600
+    ],
+    [
+     504,
+     650900
+    ]
+   ],
+   "prepose": [
+    [
+     5009,
+     4
+    ],
+    [
+     5011,
+     4
+    ]
+   ]
+  },
+  "50125": {
+   "tid": 5012,
+   "level": 5,
+   "need": 816000,
+   "cost_time": 9000,
+   "value": 75,
+   "donate_cost": [
+    [
+     104,
+     1250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1300000
+    ],
+    [
+     502,
+     1300000
+    ],
+    [
+     503,
+     823600
+    ],
+    [
+     504,
+     504400
+    ]
+   ],
+   "prepose": [
+    [
+     5009,
+     5
+    ],
+    [
+     5011,
+     5
+    ]
+   ]
+  },
+  "50131": {
+   "tid": 5013,
+   "level": 1,
+   "need": 453000,
+   "cost_time": 1800,
+   "value": 1000,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     850000
+    ],
+    [
+     502,
+     850000
+    ],
+    [
+     503,
+     917000
+    ],
+    [
+     504,
+     570100
+    ]
+   ],
+   "prepose": [
+    [
+     5012,
+     1
+    ]
+   ]
+  },
+  "50132": {
+   "tid": 5013,
+   "level": 2,
+   "need": 543000,
+   "cost_time": 3600,
+   "value": 2000,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     1000000
+    ],
+    [
+     504,
+     621600
+    ]
+   ],
+   "prepose": [
+    [
+     5012,
+     2
+    ]
+   ]
+  },
+  "50133": {
+   "tid": 5013,
+   "level": 3,
+   "need": 633000,
+   "cost_time": 5400,
+   "value": 3000,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1300000
+    ],
+    [
+     502,
+     1300000
+    ],
+    [
+     503,
+     1000000
+    ],
+    [
+     504,
+     614600
+    ]
+   ],
+   "prepose": [
+    [
+     5012,
+     3
+    ]
+   ]
+  },
+  "50134": {
+   "tid": 5013,
+   "level": 4,
+   "need": 723000,
+   "cost_time": 7200,
+   "value": 4000,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1600000
+    ],
+    [
+     502,
+     1600000
+    ],
+    [
+     503,
+     949500
+    ],
+    [
+     504,
+     576800
+    ]
+   ],
+   "prepose": [
+    [
+     5012,
+     4
+    ]
+   ]
+  },
+  "50135": {
+   "tid": 5013,
+   "level": 5,
+   "need": 813000,
+   "cost_time": 9000,
+   "value": 5000,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1700000
+    ],
+    [
+     502,
+     1700000
+    ],
+    [
+     503,
+     949300
+    ],
+    [
+     504,
+     576700
+    ]
+   ],
+   "prepose": [
+    [
+     5012,
+     5
+    ]
+   ]
+  },
+  "50141": {
+   "tid": 5014,
+   "level": 1,
+   "need": 340000,
+   "cost_time": 1800,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     792000
+    ],
+    [
+     502,
+     792000
+    ],
+    [
+     503,
+     640700
+    ],
+    [
+     504,
+     389200
+    ]
+   ],
+   "prepose": [
+    [
+     5013,
+     1
+    ]
+   ]
+  },
+  "50142": {
+   "tid": 5014,
+   "level": 2,
+   "need": 408000,
+   "cost_time": 3600,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     950500
+    ],
+    [
+     502,
+     950500
+    ],
+    [
+     503,
+     652100
+    ],
+    [
+     504,
+     396100
+    ]
+   ],
+   "prepose": [
+    [
+     5013,
+     2
+    ]
+   ]
+  },
+  "50143": {
+   "tid": 5014,
+   "level": 3,
+   "need": 476000,
+   "cost_time": 5400,
+   "value": 600,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1125000
+    ],
+    [
+     502,
+     1125000
+    ],
+    [
+     503,
+     949500
+    ],
+    [
+     504,
+     576800
+    ]
+   ],
+   "prepose": [
+    [
+     5013,
+     3
+    ]
+   ]
+  },
+  "50144": {
+   "tid": 5014,
+   "level": 4,
+   "need": 544000,
+   "cost_time": 7200,
+   "value": 800,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1400000
+    ],
+    [
+     502,
+     1400000
+    ],
+    [
+     503,
+     1100000
+    ],
+    [
+     504,
+     748100
+    ]
+   ],
+   "prepose": [
+    [
+     5013,
+     4
+    ]
+   ]
+  },
+  "50145": {
+   "tid": 5014,
+   "level": 5,
+   "need": 612000,
+   "cost_time": 9000,
+   "value": 1000,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     998400
+    ],
+    [
+     504,
+     657500
+    ]
+   ],
+   "prepose": [
+    [
+     5013,
+     5
+    ]
+   ]
+  },
+  "50151": {
+   "tid": 5015,
+   "level": 1,
+   "need": 340000,
+   "cost_time": 1800,
+   "value": 40000,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     767400
+    ],
+    [
+     502,
+     767400
+    ],
+    [
+     503,
+     583600
+    ],
+    [
+     504,
+     384300
+    ]
+   ],
+   "prepose": [
+    [
+     5012,
+     1
+    ]
+   ]
+  },
+  "50152": {
+   "tid": 5015,
+   "level": 2,
+   "need": 408000,
+   "cost_time": 3600,
+   "value": 80000,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     920900
+    ],
+    [
+     502,
+     920900
+    ],
+    [
+     503,
+     715400
+    ],
+    [
+     504,
+     434600
+    ]
+   ],
+   "prepose": [
+    [
+     5012,
+     2
+    ]
+   ]
+  },
+  "50153": {
+   "tid": 5015,
+   "level": 3,
+   "need": 476000,
+   "cost_time": 5400,
+   "value": 120000,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1100000
+    ],
+    [
+     502,
+     1100000
+    ],
+    [
+     503,
+     1200000
+    ],
+    [
+     504,
+     801000
+    ]
+   ],
+   "prepose": [
+    [
+     5012,
+     3
+    ]
+   ]
+  },
+  "50154": {
+   "tid": 5015,
+   "level": 4,
+   "need": 544000,
+   "cost_time": 7200,
+   "value": 160000,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1350000
+    ],
+    [
+     502,
+     1350000
+    ],
+    [
+     503,
+     715400
+    ],
+    [
+     504,
+     434600
+    ]
+   ],
+   "prepose": [
+    [
+     5012,
+     4
+    ]
+   ]
+  },
+  "50155": {
+   "tid": 5015,
+   "level": 5,
+   "need": 612000,
+   "cost_time": 9000,
+   "value": 200000,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     714600
+    ],
+    [
+     504,
+     434100
+    ]
+   ],
+   "prepose": [
+    [
+     5012,
+     5
+    ]
+   ]
+  },
+  "50161": {
+   "tid": 5016,
+   "level": 1,
+   "need": 451000,
+   "cost_time": 1800,
+   "value": 200,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     774100
+    ],
+    [
+     504,
+     509700
+    ]
+   ],
+   "prepose": [
+    [
+     5015,
+     1
+    ]
+   ]
+  },
+  "50162": {
+   "tid": 5016,
+   "level": 2,
+   "need": 541000,
+   "cost_time": 3600,
+   "value": 400,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     948600
+    ],
+    [
+     504,
+     576200
+    ]
+   ],
+   "prepose": [
+    [
+     5015,
+     2
+    ]
+   ]
+  },
+  "50163": {
+   "tid": 5016,
+   "level": 3,
+   "need": 631000,
+   "cost_time": 5400,
+   "value": 600,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     948500
+    ],
+    [
+     504,
+     576200
+    ]
+   ],
+   "prepose": [
+    [
+     5015,
+     3
+    ]
+   ]
+  },
+  "50164": {
+   "tid": 5016,
+   "level": 4,
+   "need": 721000,
+   "cost_time": 7200,
+   "value": 800,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1900000
+    ],
+    [
+     502,
+     1900000
+    ],
+    [
+     503,
+     1600000
+    ],
+    [
+     504,
+     981700
+    ]
+   ],
+   "prepose": [
+    [
+     5015,
+     4
+    ]
+   ]
+  },
+  "50165": {
+   "tid": 5016,
+   "level": 5,
+   "need": 811000,
+   "cost_time": 9000,
+   "value": 1000,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     998400
+    ],
+    [
+     504,
+     657500
+    ]
+   ],
+   "prepose": [
+    [
+     5015,
+     5
+    ]
+   ]
+  },
+  "60011": {
+   "tid": 6001,
+   "level": 1,
+   "need": 72000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     22800
+    ],
+    [
+     502,
+     22800
+    ]
+   ],
+   "prepose": [
+    [
+     6005,
+     1
+    ]
+   ]
+  },
+  "60012": {
+   "tid": 6001,
+   "level": 2,
+   "need": 86000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     27400
+    ],
+    [
+     502,
+     27400
+    ]
+   ],
+   "prepose": [
+    [
+     6005,
+     2
+    ]
+   ]
+  },
+  "60013": {
+   "tid": 6001,
+   "level": 3,
+   "need": 100000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     34200
+    ],
+    [
+     502,
+     34200
+    ]
+   ],
+   "prepose": [
+    [
+     6005,
+     3
+    ]
+   ]
+  },
+  "60014": {
+   "tid": 6001,
+   "level": 4,
+   "need": 114000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     41000
+    ],
+    [
+     502,
+     41000
+    ]
+   ],
+   "prepose": []
+  },
+  "60015": {
+   "tid": 6001,
+   "level": 5,
+   "need": 128000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     45600
+    ],
+    [
+     502,
+     45600
+    ]
+   ],
+   "prepose": []
+  },
+  "60021": {
+   "tid": 6002,
+   "level": 1,
+   "need": 72000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     22800
+    ],
+    [
+     502,
+     22800
+    ]
+   ],
+   "prepose": [
+    [
+     6005,
+     1
+    ]
+   ]
+  },
+  "60022": {
+   "tid": 6002,
+   "level": 2,
+   "need": 86000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     27400
+    ],
+    [
+     502,
+     27400
+    ]
+   ],
+   "prepose": [
+    [
+     6005,
+     2
+    ]
+   ]
+  },
+  "60023": {
+   "tid": 6002,
+   "level": 3,
+   "need": 100000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     34200
+    ],
+    [
+     502,
+     34200
+    ]
+   ],
+   "prepose": [
+    [
+     6005,
+     3
+    ]
+   ]
+  },
+  "60024": {
+   "tid": 6002,
+   "level": 4,
+   "need": 114000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     41000
+    ],
+    [
+     502,
+     41000
+    ]
+   ],
+   "prepose": []
+  },
+  "60025": {
+   "tid": 6002,
+   "level": 5,
+   "need": 128000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     45600
+    ],
+    [
+     502,
+     45600
+    ]
+   ],
+   "prepose": []
+  },
+  "60031": {
+   "tid": 6003,
+   "level": 1,
+   "need": 72000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     104,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     22800
+    ],
+    [
+     502,
+     22800
+    ]
+   ],
+   "prepose": [
+    [
+     6005,
+     1
+    ]
+   ]
+  },
+  "60032": {
+   "tid": 6003,
+   "level": 2,
+   "need": 86000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     104,
+     500
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     27400
+    ],
+    [
+     502,
+     27400
+    ]
+   ],
+   "prepose": [
+    [
+     6005,
+     2
+    ]
+   ]
+  },
+  "60033": {
+   "tid": 6003,
+   "level": 3,
+   "need": 100000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     104,
+     750
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     34200
+    ],
+    [
+     502,
+     34200
+    ]
+   ],
+   "prepose": [
+    [
+     6005,
+     3
+    ]
+   ]
+  },
+  "60034": {
+   "tid": 6003,
+   "level": 4,
+   "need": 114000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     104,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     41000
+    ],
+    [
+     502,
+     41000
+    ]
+   ],
+   "prepose": []
+  },
+  "60035": {
+   "tid": 6003,
+   "level": 5,
+   "need": 128000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     104,
+     1250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     45600
+    ],
+    [
+     502,
+     45600
+    ]
+   ],
+   "prepose": []
+  },
+  "60041": {
+   "tid": 6004,
+   "level": 1,
+   "need": 72000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     105,
+     50
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     22800
+    ],
+    [
+     502,
+     22800
+    ]
+   ],
+   "prepose": [
+    [
+     6001,
+     1
+    ],
+    [
+     6002,
+     1
+    ],
+    [
+     6003,
+     1
+    ]
+   ]
+  },
+  "60042": {
+   "tid": 6004,
+   "level": 2,
+   "need": 86000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     105,
+     100
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     27400
+    ],
+    [
+     502,
+     27400
+    ]
+   ],
+   "prepose": [
+    [
+     6001,
+     2
+    ],
+    [
+     6002,
+     2
+    ],
+    [
+     6003,
+     2
+    ]
+   ]
+  },
+  "60043": {
+   "tid": 6004,
+   "level": 3,
+   "need": 100000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     105,
+     150
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     34200
+    ],
+    [
+     502,
+     34200
+    ]
+   ],
+   "prepose": [
+    [
+     6001,
+     3
+    ],
+    [
+     6002,
+     3
+    ],
+    [
+     6003,
+     3
+    ]
+   ]
+  },
+  "60044": {
+   "tid": 6004,
+   "level": 4,
+   "need": 114000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     105,
+     200
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     41000
+    ],
+    [
+     502,
+     41000
+    ]
+   ],
+   "prepose": [
+    [
+     6001,
+     4
+    ],
+    [
+     6002,
+     4
+    ],
+    [
+     6003,
+     4
+    ]
+   ]
+  },
+  "60045": {
+   "tid": 6004,
+   "level": 5,
+   "need": 128000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     105,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     45600
+    ],
+    [
+     502,
+     45600
+    ]
+   ],
+   "prepose": [
+    [
+     6001,
+     5
+    ],
+    [
+     6002,
+     5
+    ],
+    [
+     6003,
+     5
+    ]
+   ]
+  },
+  "60051": {
+   "tid": 6005,
+   "level": 1,
+   "need": 120000,
+   "cost_time": 1800,
+   "value": 1,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     10000
+    ],
+    [
+     502,
+     10000
+    ]
+   ],
+   "prepose": []
+  },
+  "60052": {
+   "tid": 6005,
+   "level": 2,
+   "need": 144000,
+   "cost_time": 3600,
+   "value": 2,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     20000
+    ],
+    [
+     502,
+     20000
+    ]
+   ],
+   "prepose": []
+  },
+  "60053": {
+   "tid": 6005,
+   "level": 3,
+   "need": 168000,
+   "cost_time": 5400,
+   "value": 3,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     30000
+    ],
+    [
+     502,
+     30000
+    ]
+   ],
+   "prepose": []
+  },
+  "60071": {
+   "tid": 6007,
+   "level": 1,
+   "need": 119000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     91600
+    ],
+    [
+     502,
+     91600
+    ],
+    [
+     503,
+     29600
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     1
+    ]
+   ]
+  },
+  "60072": {
+   "tid": 6007,
+   "level": 2,
+   "need": 142000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     109900
+    ],
+    [
+     502,
+     109900
+    ],
+    [
+     503,
+     64300
+    ],
+    [
+     504,
+     14200
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     2
+    ]
+   ]
+  },
+  "60073": {
+   "tid": 6007,
+   "level": 3,
+   "need": 166000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     137500
+    ],
+    [
+     502,
+     137500
+    ],
+    [
+     503,
+     83300
+    ],
+    [
+     504,
+     16600
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     3
+    ]
+   ]
+  },
+  "60074": {
+   "tid": 6007,
+   "level": 4,
+   "need": 189000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     165000
+    ],
+    [
+     502,
+     165000
+    ],
+    [
+     503,
+     95200
+    ],
+    [
+     504,
+     47600
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     3
+    ]
+   ]
+  },
+  "60075": {
+   "tid": 6007,
+   "level": 5,
+   "need": 212000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     183300
+    ],
+    [
+     502,
+     183300
+    ],
+    [
+     503,
+     107000
+    ],
+    [
+     504,
+     53500
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     3
+    ]
+   ]
+  },
+  "60081": {
+   "tid": 6008,
+   "level": 1,
+   "need": 119000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     91600
+    ],
+    [
+     502,
+     91600
+    ],
+    [
+     503,
+     29600
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     1
+    ]
+   ]
+  },
+  "60082": {
+   "tid": 6008,
+   "level": 2,
+   "need": 142000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     109900
+    ],
+    [
+     502,
+     109900
+    ],
+    [
+     503,
+     64300
+    ],
+    [
+     504,
+     14200
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     2
+    ]
+   ]
+  },
+  "60083": {
+   "tid": 6008,
+   "level": 3,
+   "need": 166000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     137500
+    ],
+    [
+     502,
+     137500
+    ],
+    [
+     503,
+     83300
+    ],
+    [
+     504,
+     16600
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     3
+    ]
+   ]
+  },
+  "60084": {
+   "tid": 6008,
+   "level": 4,
+   "need": 189000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     165000
+    ],
+    [
+     502,
+     165000
+    ],
+    [
+     503,
+     95200
+    ],
+    [
+     504,
+     47600
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     3
+    ]
+   ]
+  },
+  "60085": {
+   "tid": 6008,
+   "level": 5,
+   "need": 212000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     183300
+    ],
+    [
+     502,
+     183300
+    ],
+    [
+     503,
+     107000
+    ],
+    [
+     504,
+     53500
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     3
+    ]
+   ]
+  },
+  "60091": {
+   "tid": 6009,
+   "level": 1,
+   "need": 119000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     104,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     91600
+    ],
+    [
+     502,
+     91600
+    ],
+    [
+     503,
+     29600
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     1
+    ]
+   ]
+  },
+  "60092": {
+   "tid": 6009,
+   "level": 2,
+   "need": 142000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     104,
+     500
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     109900
+    ],
+    [
+     502,
+     109900
+    ],
+    [
+     503,
+     64300
+    ],
+    [
+     504,
+     14200
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     2
+    ]
+   ]
+  },
+  "60093": {
+   "tid": 6009,
+   "level": 3,
+   "need": 166000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     104,
+     750
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     137500
+    ],
+    [
+     502,
+     137500
+    ],
+    [
+     503,
+     83300
+    ],
+    [
+     504,
+     16600
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     3
+    ]
+   ]
+  },
+  "60094": {
+   "tid": 6009,
+   "level": 4,
+   "need": 189000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     104,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     165000
+    ],
+    [
+     502,
+     165000
+    ],
+    [
+     503,
+     95200
+    ],
+    [
+     504,
+     47600
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     3
+    ]
+   ]
+  },
+  "60095": {
+   "tid": 6009,
+   "level": 5,
+   "need": 212000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     104,
+     1250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     183300
+    ],
+    [
+     502,
+     183300
+    ],
+    [
+     503,
+     107000
+    ],
+    [
+     504,
+     53500
+    ]
+   ],
+   "prepose": [
+    [
+     6011,
+     3
+    ]
+   ]
+  },
+  "60101": {
+   "tid": 6010,
+   "level": 1,
+   "need": 119000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     105,
+     50
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     91600
+    ],
+    [
+     502,
+     91600
+    ],
+    [
+     503,
+     29600
+    ]
+   ],
+   "prepose": [
+    [
+     6007,
+     1
+    ],
+    [
+     6008,
+     1
+    ],
+    [
+     6009,
+     1
+    ]
+   ]
+  },
+  "60102": {
+   "tid": 6010,
+   "level": 2,
+   "need": 142000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     105,
+     100
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     109900
+    ],
+    [
+     502,
+     109900
+    ],
+    [
+     503,
+     64300
+    ],
+    [
+     504,
+     14200
+    ]
+   ],
+   "prepose": [
+    [
+     6007,
+     2
+    ],
+    [
+     6008,
+     2
+    ],
+    [
+     6009,
+     2
+    ]
+   ]
+  },
+  "60103": {
+   "tid": 6010,
+   "level": 3,
+   "need": 166000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     105,
+     150
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     137500
+    ],
+    [
+     502,
+     137500
+    ],
+    [
+     503,
+     83300
+    ],
+    [
+     504,
+     16600
+    ]
+   ],
+   "prepose": [
+    [
+     6007,
+     3
+    ],
+    [
+     6008,
+     3
+    ],
+    [
+     6009,
+     3
+    ]
+   ]
+  },
+  "60104": {
+   "tid": 6010,
+   "level": 4,
+   "need": 189000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     105,
+     200
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     165000
+    ],
+    [
+     502,
+     165000
+    ],
+    [
+     503,
+     95200
+    ],
+    [
+     504,
+     47600
+    ]
+   ],
+   "prepose": [
+    [
+     6007,
+     4
+    ],
+    [
+     6008,
+     4
+    ],
+    [
+     6009,
+     4
+    ]
+   ]
+  },
+  "60105": {
+   "tid": 6010,
+   "level": 5,
+   "need": 212000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     105,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     183300
+    ],
+    [
+     502,
+     183300
+    ],
+    [
+     503,
+     107000
+    ],
+    [
+     504,
+     53500
+    ]
+   ],
+   "prepose": [
+    [
+     6007,
+     5
+    ],
+    [
+     6008,
+     5
+    ],
+    [
+     6009,
+     5
+    ]
+   ]
+  },
+  "60111": {
+   "tid": 6011,
+   "level": 1,
+   "need": 200000,
+   "cost_time": 1800,
+   "value": 1,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     50000
+    ],
+    [
+     502,
+     50000
+    ]
+   ],
+   "prepose": [
+    [
+     6004,
+     1
+    ]
+   ]
+  },
+  "60112": {
+   "tid": 6011,
+   "level": 2,
+   "need": 250000,
+   "cost_time": 5400,
+   "value": 2,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     70000
+    ],
+    [
+     502,
+     70000
+    ]
+   ],
+   "prepose": [
+    [
+     6004,
+     2
+    ]
+   ]
+  },
+  "60113": {
+   "tid": 6011,
+   "level": 3,
+   "need": 300000,
+   "cost_time": 9000,
+   "value": 3,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     100000
+    ],
+    [
+     502,
+     100000
+    ]
+   ],
+   "prepose": [
+    [
+     6004,
+     3
+    ]
+   ]
+  },
+  "60131": {
+   "tid": 6013,
+   "level": 1,
+   "need": 408000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     697600
+    ],
+    [
+     502,
+     697600
+    ],
+    [
+     503,
+     419100
+    ],
+    [
+     504,
+     154000
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     1
+    ]
+   ]
+  },
+  "60132": {
+   "tid": 6013,
+   "level": 2,
+   "need": 489000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     837100
+    ],
+    [
+     502,
+     837100
+    ],
+    [
+     503,
+     606700
+    ],
+    [
+     504,
+     396500
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     2
+    ]
+   ]
+  },
+  "60133": {
+   "tid": 6013,
+   "level": 3,
+   "need": 570000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     671300
+    ],
+    [
+     504,
+     427700
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     3
+    ]
+   ]
+  },
+  "60134": {
+   "tid": 6013,
+   "level": 4,
+   "need": 651000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     876500
+    ],
+    [
+     504,
+     581300
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     3
+    ]
+   ]
+  },
+  "60135": {
+   "tid": 6013,
+   "level": 5,
+   "need": 732000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1300000
+    ],
+    [
+     502,
+     1300000
+    ],
+    [
+     503,
+     936200
+    ],
+    [
+     504,
+     592700
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     3
+    ]
+   ]
+  },
+  "60141": {
+   "tid": 6014,
+   "level": 1,
+   "need": 408000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     697600
+    ],
+    [
+     502,
+     697600
+    ],
+    [
+     503,
+     419100
+    ],
+    [
+     504,
+     154000
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     1
+    ]
+   ]
+  },
+  "60142": {
+   "tid": 6014,
+   "level": 2,
+   "need": 489000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     837100
+    ],
+    [
+     502,
+     837100
+    ],
+    [
+     503,
+     606700
+    ],
+    [
+     504,
+     396500
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     2
+    ]
+   ]
+  },
+  "60143": {
+   "tid": 6014,
+   "level": 3,
+   "need": 570000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     671300
+    ],
+    [
+     504,
+     427700
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     3
+    ]
+   ]
+  },
+  "60144": {
+   "tid": 6014,
+   "level": 4,
+   "need": 651000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     876500
+    ],
+    [
+     504,
+     581300
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     3
+    ]
+   ]
+  },
+  "60145": {
+   "tid": 6014,
+   "level": 5,
+   "need": 732000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1300000
+    ],
+    [
+     502,
+     1300000
+    ],
+    [
+     503,
+     936200
+    ],
+    [
+     504,
+     592700
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     3
+    ]
+   ]
+  },
+  "60151": {
+   "tid": 6015,
+   "level": 1,
+   "need": 408000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     104,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     697600
+    ],
+    [
+     502,
+     697600
+    ],
+    [
+     503,
+     419100
+    ],
+    [
+     504,
+     154000
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     1
+    ]
+   ]
+  },
+  "60152": {
+   "tid": 6015,
+   "level": 2,
+   "need": 489000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     104,
+     500
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     837100
+    ],
+    [
+     502,
+     837100
+    ],
+    [
+     503,
+     606700
+    ],
+    [
+     504,
+     396500
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     2
+    ]
+   ]
+  },
+  "60153": {
+   "tid": 6015,
+   "level": 3,
+   "need": 570000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     104,
+     750
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     671300
+    ],
+    [
+     504,
+     427700
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     3
+    ]
+   ]
+  },
+  "60154": {
+   "tid": 6015,
+   "level": 4,
+   "need": 651000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     104,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     876500
+    ],
+    [
+     504,
+     581300
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     3
+    ]
+   ]
+  },
+  "60155": {
+   "tid": 6015,
+   "level": 5,
+   "need": 732000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     104,
+     1250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1300000
+    ],
+    [
+     502,
+     1300000
+    ],
+    [
+     503,
+     936200
+    ],
+    [
+     504,
+     592700
+    ]
+   ],
+   "prepose": [
+    [
+     6017,
+     3
+    ]
+   ]
+  },
+  "60161": {
+   "tid": 6016,
+   "level": 1,
+   "need": 408000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     105,
+     50
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     697600
+    ],
+    [
+     502,
+     697600
+    ],
+    [
+     503,
+     419100
+    ],
+    [
+     504,
+     154000
+    ]
+   ],
+   "prepose": [
+    [
+     6013,
+     1
+    ],
+    [
+     6014,
+     1
+    ],
+    [
+     6015,
+     1
+    ]
+   ]
+  },
+  "60162": {
+   "tid": 6016,
+   "level": 2,
+   "need": 489000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     105,
+     100
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     837100
+    ],
+    [
+     502,
+     837100
+    ],
+    [
+     503,
+     606700
+    ],
+    [
+     504,
+     396500
+    ]
+   ],
+   "prepose": [
+    [
+     6013,
+     2
+    ],
+    [
+     6014,
+     2
+    ],
+    [
+     6015,
+     2
+    ]
+   ]
+  },
+  "60163": {
+   "tid": 6016,
+   "level": 3,
+   "need": 570000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     105,
+     150
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     671300
+    ],
+    [
+     504,
+     427700
+    ]
+   ],
+   "prepose": [
+    [
+     6013,
+     3
+    ],
+    [
+     6014,
+     3
+    ],
+    [
+     6015,
+     3
+    ]
+   ]
+  },
+  "60164": {
+   "tid": 6016,
+   "level": 4,
+   "need": 651000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     105,
+     200
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     876500
+    ],
+    [
+     504,
+     581300
+    ]
+   ],
+   "prepose": [
+    [
+     6013,
+     4
+    ],
+    [
+     6014,
+     4
+    ],
+    [
+     6015,
+     4
+    ]
+   ]
+  },
+  "60165": {
+   "tid": 6016,
+   "level": 5,
+   "need": 732000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     105,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1300000
+    ],
+    [
+     502,
+     1300000
+    ],
+    [
+     503,
+     936200
+    ],
+    [
+     504,
+     592700
+    ]
+   ],
+   "prepose": [
+    [
+     6013,
+     5
+    ],
+    [
+     6014,
+     5
+    ],
+    [
+     6015,
+     5
+    ]
+   ]
+  },
+  "60171": {
+   "tid": 6017,
+   "level": 1,
+   "need": 314000,
+   "cost_time": 3600,
+   "value": 1,
+   "donate_cost": [
+    [
+     104,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     681100
+    ],
+    [
+     502,
+     681100
+    ],
+    [
+     503,
+     512200
+    ],
+    [
+     504,
+     165100
+    ]
+   ],
+   "prepose": [
+    [
+     6010,
+     1
+    ]
+   ]
+  },
+  "60172": {
+   "tid": 6017,
+   "level": 2,
+   "need": 376000,
+   "cost_time": 7200,
+   "value": 2,
+   "donate_cost": [
+    [
+     104,
+     500
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     817300
+    ],
+    [
+     502,
+     817300
+    ],
+    [
+     503,
+     690500
+    ],
+    [
+     504,
+     198000
+    ]
+   ],
+   "prepose": [
+    [
+     6010,
+     2
+    ]
+   ]
+  },
+  "60173": {
+   "tid": 6017,
+   "level": 3,
+   "need": 439000,
+   "cost_time": 10800,
+   "value": 3,
+   "donate_cost": [
+    [
+     104,
+     750
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1000000
+    ],
+    [
+     502,
+     1000000
+    ],
+    [
+     503,
+     806200
+    ],
+    [
+     504,
+     530900
+    ]
+   ],
+   "prepose": [
+    [
+     6010,
+     3
+    ]
+   ]
+  },
+  "60174": {
+   "tid": 6017,
+   "level": 4,
+   "need": 502000,
+   "cost_time": 14400,
+   "value": 4,
+   "donate_cost": [
+    [
+     104,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1200000
+    ],
+    [
+     502,
+     1200000
+    ],
+    [
+     503,
+     635200
+    ],
+    [
+     504,
+     385900
+    ]
+   ],
+   "prepose": [
+    [
+     6010,
+     4
+    ]
+   ]
+  },
+  "60191": {
+   "tid": 6019,
+   "level": 1,
+   "need": 313000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     102,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     752200
+    ],
+    [
+     502,
+     752200
+    ],
+    [
+     503,
+     558100
+    ],
+    [
+     504,
+     161100
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     1
+    ]
+   ]
+  },
+  "60192": {
+   "tid": 6019,
+   "level": 2,
+   "need": 372000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     102,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     902700
+    ],
+    [
+     502,
+     902700
+    ],
+    [
+     503,
+     639200
+    ],
+    [
+     504,
+     311100
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     2
+    ]
+   ]
+  },
+  "60193": {
+   "tid": 6019,
+   "level": 3,
+   "need": 431000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     102,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1100000
+    ],
+    [
+     502,
+     1100000
+    ],
+    [
+     503,
+     757100
+    ],
+    [
+     504,
+     320900
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     3
+    ]
+   ]
+  },
+  "60194": {
+   "tid": 6019,
+   "level": 4,
+   "need": 499000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     102,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1300000
+    ],
+    [
+     502,
+     1300000
+    ],
+    [
+     503,
+     982100
+    ],
+    [
+     504,
+     616600
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     4
+    ]
+   ]
+  },
+  "60195": {
+   "tid": 6019,
+   "level": 5,
+   "need": 561000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     102,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     831900
+    ],
+    [
+     504,
+     505300
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     5
+    ]
+   ]
+  },
+  "60201": {
+   "tid": 6020,
+   "level": 1,
+   "need": 311000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     103,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     752200
+    ],
+    [
+     502,
+     752200
+    ],
+    [
+     503,
+     558100
+    ],
+    [
+     504,
+     161100
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     1
+    ]
+   ]
+  },
+  "60202": {
+   "tid": 6020,
+   "level": 2,
+   "need": 373000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     103,
+     2000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     902700
+    ],
+    [
+     502,
+     902700
+    ],
+    [
+     503,
+     639200
+    ],
+    [
+     504,
+     311100
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     2
+    ]
+   ]
+  },
+  "60203": {
+   "tid": 6020,
+   "level": 3,
+   "need": 435000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     103,
+     3000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1100000
+    ],
+    [
+     502,
+     1100000
+    ],
+    [
+     503,
+     757100
+    ],
+    [
+     504,
+     320900
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     3
+    ]
+   ]
+  },
+  "60204": {
+   "tid": 6020,
+   "level": 4,
+   "need": 497000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     103,
+     4000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1300000
+    ],
+    [
+     502,
+     1300000
+    ],
+    [
+     503,
+     982100
+    ],
+    [
+     504,
+     616600
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     4
+    ]
+   ]
+  },
+  "60205": {
+   "tid": 6020,
+   "level": 5,
+   "need": 559000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     103,
+     5000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     831900
+    ],
+    [
+     504,
+     505300
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     5
+    ]
+   ]
+  },
+  "60211": {
+   "tid": 6021,
+   "level": 1,
+   "need": 310000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     104,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     752200
+    ],
+    [
+     502,
+     752200
+    ],
+    [
+     503,
+     558100
+    ],
+    [
+     504,
+     161100
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     1
+    ]
+   ]
+  },
+  "60212": {
+   "tid": 6021,
+   "level": 2,
+   "need": 372000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     104,
+     500
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     902700
+    ],
+    [
+     502,
+     902700
+    ],
+    [
+     503,
+     639200
+    ],
+    [
+     504,
+     311100
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     2
+    ]
+   ]
+  },
+  "60213": {
+   "tid": 6021,
+   "level": 3,
+   "need": 434000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     104,
+     750
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1100000
+    ],
+    [
+     502,
+     1100000
+    ],
+    [
+     503,
+     757100
+    ],
+    [
+     504,
+     320900
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     3
+    ]
+   ]
+  },
+  "60214": {
+   "tid": 6021,
+   "level": 4,
+   "need": 496000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     104,
+     1000
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1300000
+    ],
+    [
+     502,
+     1300000
+    ],
+    [
+     503,
+     982100
+    ],
+    [
+     504,
+     616600
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     4
+    ]
+   ]
+  },
+  "60215": {
+   "tid": 6021,
+   "level": 5,
+   "need": 558000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     104,
+     1250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     831900
+    ],
+    [
+     504,
+     505300
+    ]
+   ],
+   "prepose": [
+    [
+     6016,
+     5
+    ]
+   ]
+  },
+  "60221": {
+   "tid": 6022,
+   "level": 1,
+   "need": 406000,
+   "cost_time": 1800,
+   "value": 100,
+   "donate_cost": [
+    [
+     105,
+     50
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     752200
+    ],
+    [
+     502,
+     752200
+    ],
+    [
+     503,
+     558100
+    ],
+    [
+     504,
+     161100
+    ]
+   ],
+   "prepose": [
+    [
+     6019,
+     1
+    ],
+    [
+     6020,
+     1
+    ],
+    [
+     6021,
+     1
+    ]
+   ]
+  },
+  "60222": {
+   "tid": 6022,
+   "level": 2,
+   "need": 487000,
+   "cost_time": 3600,
+   "value": 200,
+   "donate_cost": [
+    [
+     105,
+     100
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     902700
+    ],
+    [
+     502,
+     902700
+    ],
+    [
+     503,
+     639200
+    ],
+    [
+     504,
+     311100
+    ]
+   ],
+   "prepose": [
+    [
+     6019,
+     2
+    ],
+    [
+     6020,
+     2
+    ],
+    [
+     6021,
+     2
+    ]
+   ]
+  },
+  "60223": {
+   "tid": 6022,
+   "level": 3,
+   "need": 568000,
+   "cost_time": 5400,
+   "value": 300,
+   "donate_cost": [
+    [
+     105,
+     150
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1100000
+    ],
+    [
+     502,
+     1100000
+    ],
+    [
+     503,
+     757100
+    ],
+    [
+     504,
+     320900
+    ]
+   ],
+   "prepose": [
+    [
+     6019,
+     3
+    ],
+    [
+     6020,
+     3
+    ],
+    [
+     6021,
+     3
+    ]
+   ]
+  },
+  "60224": {
+   "tid": 6022,
+   "level": 4,
+   "need": 649000,
+   "cost_time": 7200,
+   "value": 400,
+   "donate_cost": [
+    [
+     105,
+     200
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1300000
+    ],
+    [
+     502,
+     1300000
+    ],
+    [
+     503,
+     982100
+    ],
+    [
+     504,
+     616600
+    ]
+   ],
+   "prepose": [
+    [
+     6019,
+     4
+    ],
+    [
+     6020,
+     4
+    ],
+    [
+     6021,
+     3
+    ]
+   ]
+  },
+  "60225": {
+   "tid": 6022,
+   "level": 5,
+   "need": 730000,
+   "cost_time": 9000,
+   "value": 500,
+   "donate_cost": [
+    [
+     105,
+     250
+    ]
+   ],
+   "alliance_cost": [
+    [
+     501,
+     1500000
+    ],
+    [
+     502,
+     1500000
+    ],
+    [
+     503,
+     831900
+    ],
+    [
+     504,
+     505300
+    ]
+   ],
+   "prepose": [
+    [
+     6019,
+     5
+    ],
+    [
+     6020,
+     5
+    ],
+    [
+     6021,
+     3
+    ]
+   ]
+  },
+  "60231": {
+   "tid": 6023,
+   "level": 1,
+   "need": -1,
+   "cost_time": 0,
+   "value": 0,
+   "donate_cost": [
+    [
+     102,
+     10000
+    ]
+   ],
+   "alliance_cost": [],
+   "prepose": [
+    [
+     6022,
+     1
+    ]
+   ]
+  }
+ }
+}

@@ -1,31 +1,34 @@
-"""Whiteout Survival 1.35.46 mock server (reverse-engineered TCP/sproto protocol).
+﻿"""Whiteout Survival 1.35.46 mock server (reverse-engineered TCP/sproto protocol).
 
-A standalone fake game server that speaks the real client's sproto wire
-protocol closely enough for the unmodified mobile client (and simple test
-clients) to log in and play: city building, heroes, arena, world map, marches,
-mail, pets, alliance, events and more.
+Implements the game's main-socket wire protocol closely enough for a real
+client (or tools/test_client.py) to log in and exercise PvP / world / arena
+requests against a fake server.
 
-Wire format:
-  TCP stream  : [2-byte big-endian length][payload]
-  payload     : sproto_pack( header || body )
+Wire format (evidence: game_module_login_ServerProxy.lua Pack/Unpack,
+engine_proto_sproto.lua, game_proto_sproto_extend.txt, game_module_login_ProtoHandler.txt):
+
+  TCP stream  : [2-byte big-endian length][payload]           (ServerProxy.Pack/Unpack)
+  payload     : sproto_pack( header || body )                (zero-packed 8-byte words)
   header      : sproto "package" struct
+                  c2s.package on client->server, s2c.package on server->client
                   { type: protocol tag (requests/pushes only),
                     session: int (requests/responses only),
                     ud: { crypt_method: 1|2 } (optional) }
   body        : request / response struct of the protocol, encrypted when
                 header.ud.crypt_method is present.
 
-Crypto:
+Crypto (game.proto.sproto_crypt):
   method 1 = XOR  : body[i] ^= key[i % len(key)] (key = loginauth secret_key)
-  method 2 = RC4  : stateful PRGA, one KSA state per direction.
+  method 2 = RC4  : stateful PRGA, one KSA state per direction, shared across
+                    all messages of a connection.
   Client encrypts outgoing requests listed in MsgMethod (48 names) with XOR
   and puts ud.crypt_method=1 in the header; other requests are plaintext.
-  The server may encrypt responses/pushes with XOR or RC4 by adding
-  ud.crypt_method to the response header (--crypt, default "mirror").
+  The server side (this mock) may encrypt responses/pushes with XOR or RC4 by
+  adding ud.crypt_method to the response header.
 
 Usage:
-  python mock_server.py --port 30101 --host 0.0.0.0
-  python mock_server.py --port 19401 --crypt rc4
+  tools\\python\\python.exe -X utf8 tools\\mock_server.py --port 19401
+  tools\\python\\python.exe -X utf8 tools\\mock_server.py --port 19401 --crypt rc4
 """
 
 from __future__ import annotations
@@ -39,14 +42,43 @@ import threading
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-DATA = ROOT / "data"
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pysproto  # noqa: E402
 import features  # noqa: E402
 import features_war  # noqa: E402,F401  (registers war/event handlers)
 import features_live  # noqa: E402,F401  (live-client corrective handlers)
 import features_gameplay  # noqa: E402,F401  (teleports/pets/online/opinion/item use)
+import alliance_chests  # noqa: E402,F401  (block legacy free chest/trap rewards)
+import legacy_cleanup  # noqa: E402,F401  (block legacy free hero/polar/achievement/build rewards)
+import alliance_buildings  # noqa: E402,F401  (real alliance buildings state + science bonuses)
+import radar  # noqa: E402,F401  (Lighthouse/War Intel radar: real config-driven state)
+import alliance_duel  # noqa: E402,F401  (Alliance Duel: real config-driven weekly event)
+import alliance_showdown  # noqa: E402,F401  (Alliance Showdown: real config-driven weekly championship)
+import homeland  # noqa: E402,F401  (Daybreak Island / homeland: real config-driven state)
+import supremacy  # noqa: E402,F401  (Supremacy War: real config-driven state)
+import labyrinth  # noqa: E402,F401  (The Labyrinth / relic_adventure: full config-driven state)
+import arsenal_league  # noqa: E402,F401  (Arsenal League: real config-driven state, first slice)
+import arsenal_war  # noqa: E402,F401  (Arsenal War: real config-driven state, first slice)
+import economy  # noqa: E402,F401  (city production / offline accrual / timer catch-up)
+import research  # noqa: E402,F401  (technology tree: real cost/time, catch-up)
+import heroes  # noqa: E402  (hero progression rules: shards, furnace level cap)
+import hero_skills  # noqa: E402,F401  (hero skill upgrades: real manual item costs)
+import daily  # noqa: E402,F401  (daily quests: config driven progress/rewards)
+import explore  # noqa: E402,F401  (Explorer's Cabin stages + idle rewards)
+import hero_gear  # noqa: E402,F401  (hero gear strengthening: real XP tables)
+import hero_gear_advanced  # noqa: E402,F401  (Mastery Forging/talent recast + Exclusive Gear)
+import pets  # noqa: E402,F401  (pet system: upgrade/break/refine/domestication/skills)
+import pet_adventure  # noqa: E402,F401  (pet adventure: dispatch/rewards/alliance shares)
+import hero_train  # noqa: E402,F401  (hero training camp / drill camp)
+import arena as arena_mod  # noqa: E402,F401  (regular arena: robots, ELO, rewards, rank)
+import hospital  # noqa: E402,F401  (hospital wounded/heal queue, diamonds)
+import vip  # noqa: E402,F401  (VIP daily exp/gifts/streak)
+import experts  # noqa: E402,F401  (Dawn Academy: affinity, break, skills, drawings)
+import travel  # noqa: E402,F401  (Tundra Trek / Frontier Trek travel system)
+import alliance_science  # noqa: E402,F401  (alliance science research/donate/bonus + alliance help)
+import travel_achievements  # noqa: E402,F401  (Tundra/Frontier expert achievements)
+import capital_war  # noqa: E402,F401  (Capital War presidency/offices/skills/gifts: real state)
 import live_state  # noqa: E402
 from game_state import GameState  # noqa: E402
 
@@ -57,7 +89,7 @@ from game_state import GameState  # noqa: E402
 CRYPT_XOR = 1
 CRYPT_RC4 = 2
 
-# MsgMethod table from the client's game.proto.sproto_crypt module.
+# MsgMethod table from research/decomp/lua/game_proto_sproto_crypt.lua.
 # The real client sets ud.crypt_method=1 (XOR) for these requests on the main
 # socket (ProtoHandler.Pack: `(crypt_method or MsgMethod[msgName]) and not isSub`).
 MSG_METHOD_XOR = frozenset({
@@ -99,10 +131,10 @@ def load_schemas() -> tuple[pysproto.Proto, pysproto.Proto]:
     global c2s_proto, s2c_proto
     if c2s_proto is None or s2c_proto is None:
         c2s_proto = pysproto.Parser(
-            (DATA / "game_proto_game_proto_c2s.txt").read_text("utf8")
+            (ROOT / "research" / "game_proto_game_proto_c2s.txt").read_text("utf8")
         ).parse()
         s2c_proto = pysproto.Parser(
-            (DATA / "game_proto_game_proto_s2c.txt").read_text("utf8")
+            (ROOT / "research" / "game_proto_game_proto_s2c.txt").read_text("utf8")
         ).parse()
     return c2s_proto, s2c_proto
 
@@ -195,8 +227,28 @@ def make_base_info(now: int, state=None) -> dict:
     }
 
 
-def make_hero(hero_id: int, now: int, lev: int = 30, star: int = 3) -> dict:
-    """One owned hero (hero_config ids 50000..50073)."""
+def make_user_alliance() -> dict:
+    """Empty user_alliance profile (player is not in an alliance)."""
+    return {
+        "aid": 0,
+        "first": True,
+        "rank": 0,
+        "invites": [],
+        "applys": [],
+        "donate": {"diamond_count": 0, "diamond_expired_time": 0, "resource_count": 0},
+        "day_receive_time": 0,
+        "week_receive_time": 0,
+        "anonymity": False,
+        "join_time": 0,
+        "trap_time": 0,
+        "fort_list": [],
+        "auto_move_end": False,
+        "diversion_permit": False,
+    }
+
+
+def make_hero(hero_id: int, now: int, lev: int = 30, star: int = 18) -> dict:
+    """One owned hero (hero_config ids 50000..50073). star = star_lv (18 = 3 stars)."""
     skill_base = 500000 + (hero_id - 50000) * 10
     return {
         "id": hero_id,
@@ -224,9 +276,59 @@ def make_guide_init() -> dict:
     at its max step skips the new-player tutorial (DoSnowThaw etc.) and the
     city renders normally instead of the snow tutorial scene.
     """
-    path = DATA / "mock_guides.json"
+    path = ROOT / "tools" / "mock_guides.json"
     cfg = json.loads(path.read_text("utf-8"))
     return {"data": [{"id": int(gid), "step": int(step)} for gid, step in sorted(cfg.items(), key=lambda kv: int(kv[0]))]}
+
+
+def make_shelter_info() -> dict:
+    """notify_shelter_info: level-30 main village with the real building bids.
+
+    The client builds one CityManager entity per entry in building_info
+    (bids from buildinfo config + build<bid> config for the model name).
+    With only the Furnace the city renders the furnace on an empty plot, so a
+    realistic set of classic buildings is included.
+    """
+    furnace = {"bid": 301, "base": {"lv": 30, "status": 0, "furniture": []}, "qid": 0,
+               "switch": 1, "overdrive": 0}
+    info = {301: furnace}
+    levels = {
+        302: 30, 303: 30, 304: 30, 305: 30,  # sawmill, coal mine, ironworks, hunter cabin
+        306: 10, 307: 10,                    # kitchen, infirmary
+        308: 10, 309: 10, 310: 10, 311: 10, 312: 10, 313: 10, 314: 10, 315: 10,  # dorms
+        316: 1, 318: 1, 319: 1, 320: 1,      # explorer cabin, heroes hall, law office, mailbox
+        # 328 (Lighthouse) is intentionally omitted: with it in building_info the
+        # client's city->world map transition hangs on the cloud screen after
+        # req_world_kingdom_info (needs its own quest/bubble data we don't mock).
+        326: 1, 327: 30, 329: 30, 330: 1, 331: 30, 332: 10,
+        335: 1, 341: 1, 342: 1,
+    }
+    if os.environ.get("WOS_CITY_MODE", "full") == "furnace":
+        levels = {}
+    excl = os.environ.get("WOS_CITY_EXCLUDE", "")
+    if excl:
+        for b in excl.split(","):
+            levels.pop(int(b), None)
+    for bid, lv in levels.items():
+        info[bid] = {"bid": bid, "base": {"lv": lv, "status": 0, "furniture": []}, "qid": 0}
+    # Kitchen (306) must carry `foods` (CityCtrl.NotifyShelterInfo does
+    # _foods = kitchen.foods; a missing array crashes CitySubsystem).
+    if 306 in info:
+        info[306]["foods"] = []
+        info[306]["production_food_id"] = 0
+    return {
+        "building_info": [info[bid] for bid in sorted(info)],
+        "city_map": 1,
+    }
+
+
+def maybe_soldier_pushes() -> list[tuple[str, dict]]:
+    if os.environ.get("WOS_SOLDIER_INIT", "1") == "0":
+        return []
+    return [
+        ("notify_soldier_init", {"formation": [], "soldier": [], "prefab": []}),
+        ("notify_barrack_init", {"data": [], "first_infantry_train": False}),
+    ]
 
 
 def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
@@ -235,6 +337,32 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         from game_state import GameState
         state = GameState()
     live_state.ensure_seed(state)
+    pets.ensure_state(state)
+    pet_adventure.ensure_state(state, now)
+    hero_train.ensure_state(state, now)
+    arena_mod.ensure_state(state, now)
+    hospital.ensure_state(state, now)
+    vip.ensure_state(state, now)
+    experts.ensure_state(state, now)
+    travel.ensure_state(state, now)
+    alliance_science.ensure_state(state, now)
+    alliance_science.mark_login_init(state.data)
+    radar.ensure_state(state, now)
+    alliance_duel.ensure_state(state, now)
+    alliance_showdown.ensure_state(state, now)
+    homeland.ensure_state(state, now)
+    supremacy.ensure_state(state, now)
+    labyrinth.ensure_state(state, now)
+    arsenal_league.ensure_state(state, now)
+    arsenal_war.ensure_state(state, now)
+    try:
+        import heroes as _heroes_mod
+        import hero_skills as _hero_skills_mod
+        _heroes_mod.migrate_stars(state)
+        _hero_skills_mod.ensure_state(state)
+    except Exception as e:  # noqa: BLE001
+        print("[hero migration] failed: %r" % (e,), flush=True)
+    expert_quests_payload = travel_achievements.login_payload(state, now)
     data = state.data
     day = 86400
     zero = now - (now % day)
@@ -269,6 +397,18 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
             "logout_ts": now - 3600,
         }),
         ("notify_alliance_init", alliance_payload),
+        ("notify_recover_resource_init", {"data": alliance_science.recover_list(data)}),
+        ("notify_alliance_science_init", alliance_science.science_init_push(data, now)),
+        ("notify_alliance_help_init", {"alliance_help": alliance_science.help_state_push(data)}),
+        ("notify_alliance_building_simple_info", alliance_buildings.init_push(data, now)),
+        ("notify_intelligence_info", radar.init_push(data, now)),
+        ("notify_alliance_duel_info", alliance_duel.info_payload(state, now)),
+        ("notify_alliance_duel_base_info", alliance_duel.base_info_payload(state)),
+        ("notify_alliance_showdown_activity", {"activity": alliance_showdown.kingdom_activity_payload(state.data["alliance_showdown"])}),
+        ("notify_alliance_showdown_global_activity", {"activity": alliance_showdown.activity_payload(state.data["alliance_showdown"], now)}),
+        ("notify_relic_adventure_info", {"info": labyrinth.info_payload(state, now)}),
+        ("notify_homeland_info", {"homeland_info": homeland.full_info_payload(state, now)}),
+        ("notify_alliance_showdown_grade", {"grade": int(state.data["alliance_showdown"].get("stars") or 0), "max_grade": int(state.data["alliance_showdown"].get("max_stars") or 100)}),
         ("notify_shelter_info", live_state.shelter_info(data)),
         ("notify_stove_info", {
             "switch": int(data.get("stove", {}).get("switch", 1)),
@@ -296,19 +436,38 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
             },
         }),
         ("notify_hero_init", {"data": heroes}),
-        ("notify_pet_info", live_state.pet_push(data)),
-        ("notify_pet_ex_info", live_state.pet_ex_push(data)),
+        ("notify_all_research", research.push_payload(data)),
+        ("notify_dailyquests", daily.push_payload(data)),
+        ("notify_pet_info", pets.pet_info_push(data)),
+        ("notify_pet_ex_info", pets.pet_ex_push(data)),
+        ("notify_pet_adventure_info", pet_adventure.push_payload(data)),
         ("notify_lords_equipment_info", live_state.lords_equipment_push(data)),
+        ("notify_equipment_info", hero_gear.equipment_info_push(data)),
         ("notify_opinion_info", live_state.opinion_push(data)),
-        ("notify_hero_training_init", {"teacher_id_list": [], "slot_list": [], "reset_info": []}),
+        ("notify_hero_training_init", hero_train.init_push(data, now)),
         ("notify_hero_search_data", features_live.hero_search_push(data, now)),
         ("notify_spar_info", {
             "purify_count": 0, "purify_time": 0,
             "super_purify_count": 0, "super_purify_time": 0,
         }),
-        ("notify_vip_info", live_state.vip_push(data)),
+        ("notify_hospital_init", hospital.push_payload(data)),
+        ("notify_vip_info", vip.vip_push(data)),
+        ("notify_expert_info", experts.init_push(data)),
+        ("notify_expert_quests", expert_quests_payload),
+        ("notify_travel_info", travel.push_payload(data, now)),
+        *travel.login_pushes(data),
         ("notify_backpack_init", {"data": live_state.backpack_list(data)}),
         ("notify_resource_init", {"data": live_state.resource_list(data)}),
+        # NOTE: notify_produced_resource_init is disabled by default
+        # (WOS_PRODUCED_INIT=1 re-enables it).  Field test on the real client
+        # showed that BackpackCtrl.OnProducedResourceInit stores
+        # produced_resource.count into its resDatas table (the same table the
+        # HUD reads) - with our payload the HUD coal tile dropped to 0.  City
+        # production is therefore credited into `resources` and synced with the
+        # standard notify_resource_init / notify_resource_update pushes.
+        *([] if os.environ.get("WOS_PRODUCED_INIT", "0") != "1" else [
+            ("notify_produced_resource_init", {"data": live_state.produced_resource_list(data)}),
+        ]),
         ("notify_survivor_info", live_state.survivors_push(data)),
         ("notify_schedule_update", {
             "qtime_id": 1, "start_time": now, "server_time": now,
@@ -361,6 +520,9 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         }),
         ("notify_world_alliance_fort_info", {"info": [], "is_full": True}),
     ]
+    _lab_recs = labyrinth.winning_records_payload(state)
+    if _lab_recs:
+        pushes.append(("notify_relic_adventure_winning_records", {"id": labyrinth.ACTIVITY_ID, "records": _lab_recs}))
     return pushes
 
 
@@ -374,7 +536,7 @@ def _hero_battle_skills(hid: int) -> list[int]:
     if _HERO_BATTLE_SKILLS is None:
         try:
             import json as _json
-            p = DATA / "hero_skills.json"
+            p = ROOT / "tools" / "hero_skills.json"
             _HERO_BATTLE_SKILLS = _json.loads(p.read_text("utf-8")) if p.exists() else {}
         except Exception:  # noqa: BLE001
             _HERO_BATTLE_SKILLS = {}
@@ -444,6 +606,26 @@ def make_arena_base(now: int) -> dict:
         "refresh_opponent_times": 5,
         "refresh_opponent_ts": now,
         "daily_reward": False,
+    }
+
+
+def make_arena_report(report_id: int, win: bool, atk_id: int, def_id: int, now: int) -> dict:
+    return {
+        "id": report_id,
+        "atk_id": atk_id,
+        "atk_score_origin": 1500,
+        "atk_score_new": 1520 if win else 1480,
+        "def_type": 0,
+        "def_id": def_id,
+        "def_score_origin": 1500,
+        "def_score_new": 1480 if win else 1520,
+        "win": win,
+        "revenged": False,
+        "atk_attack_power": 30123456,
+        "atk_defence_power": 28765432,
+        "def_defence_power": 28765432,
+        "time": now,
+        "is_slg": False,
     }
 
 
@@ -622,6 +804,36 @@ def make_world_map_objs(kid: int = None, now: int | None = None, state=None) -> 
     return objs
 
 
+def make_arena_opponents(now: int) -> list:
+    out = []
+    for i, (uid, name, power) in enumerate((
+        (200217708, "MockEnemy1", 28123456),
+        (200217709, "MockEnemy2", 27555123),
+        (200217710, "MockEnemy3", 26999876),
+    )):
+        out.append({
+            "type": 1,
+            "id": uid,
+            "scores": 1500 - i * 10,
+            "player_info": {
+                "nickName": name,
+                "lv": 30,
+                "uid": uid,
+                "offline_time": 3600,
+                "power": power,
+                "image": 1,
+                "vip": 5,
+                "language": "tr",
+                "kid": live_state.WORLD_KID,
+                "fid": 1001,
+                "stove_lv": 30,
+            },
+            "defence_power": power - 500000,
+            "no_opponent_info": False,
+        })
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Connection / server
 # ---------------------------------------------------------------------------
@@ -637,7 +849,10 @@ class ConnState:
         self.last_req_method: int | None = None
         self.last_resp_method: int | None = None
         self.last_session: int | None = None
+        self.last_proto: str = ""
         self.uid = 0
+        # (tag, session) -> (encoded response frame, ts) for retransmit guard
+        self.resp_cache: dict = {}
 
 
 class MockServer:
@@ -795,18 +1010,8 @@ class MockServer:
             return CRYPT_RC4
         return req_method  # mirror the request's crypt method
 
-    def _send_body(self, conn: ConnState, header: dict, plain_body: bytes,
-                   method: int | None) -> int:
-        """Encode header, encrypt body per method, zero-pack and send the frame.
-
-        For RC4 the encryption call also runs the PRGA through the 0..7 pad
-        bytes that sproto_pack appends to the header+body stream: the real
-        client decrypts the whole unpacked buffer in ONE crypt.Decrypt call
-        (ud.crypt_length is not on the wire, so it is nil), so its stream
-        state advances body_len + pad bytes. Advancing within the same call
-        keeps the mock aligned with that quirky game RC4. XOR and plaintext
-        frames need no alignment (the decoder ignores the trailing bytes).
-        """
+    def _build_body_frame(self, conn: ConnState, header: dict, plain_body: bytes,
+                          method: int | None) -> tuple[bytes, int]:
         hdr_bytes = self.s2c.encode("package", header)
         total = len(hdr_bytes) + len(plain_body)
         if method is None:
@@ -819,8 +1024,23 @@ class MockServer:
         else:
             raise pysproto.SprotoError("unknown crypt method %r" % (method,))
         payload = pysproto.sproto_pack(hdr_bytes + enc_body)
-        conn.sock.sendall(build_frame(payload))
-        return len(enc_body)
+        return build_frame(payload), len(enc_body)
+
+    def _send_body(self, conn: ConnState, header: dict, plain_body: bytes,
+                   method: int | None) -> int:
+        """Encode header, encrypt body per method, zero-pack and send the frame.
+
+        For RC4 the encryption call also runs the PRGA through the 0..7 pad
+        bytes that sproto_pack appends to the header+body stream: the real
+        client decrypts the whole unpacked buffer in ONE crypt.Decrypt call
+        (ud.crypt_length is not on the wire, so it is nil), so its stream
+        state advances body_len + pad bytes. Advancing within the same call
+        keeps the mock aligned with that quirky game RC4. XOR and plaintext
+        frames need no alignment (the decoder ignores the trailing bytes).
+        """
+        frame, n = self._build_body_frame(conn, header, plain_body, method)
+        conn.sock.sendall(frame)
+        return n
 
     def process_payload(self, conn: ConnState, payload: bytes) -> dict:
         """Handle one unframed (zero-packed) packet. Returns a log record."""
@@ -888,44 +1108,137 @@ class MockServer:
         body = content[:len(raw) - used]   # only for logging sizes
         conn.last_session = session
         conn.last_req_method = req_method
+        conn.last_proto = proto.name
         self.log("[conn %d] REQUEST tag=%d %s session=%r crypt=%r body=%d bytes"
                  % (conn.conn_id, tag, proto.name, session, req_method, body_len))
 
+        t0 = time.perf_counter()
+        now = int(time.time())
+        cache_key = (tag, session) if (tag is not None and session is not None) else None
+        if cache_key is not None:
+            hit = conn.resp_cache.get(cache_key)
+            if hit is not None and now - int(hit[1]) <= 300:
+                # Exact duplicate (same tag + session retransmitted): replay the
+                # cached response frame without running the handler again, so a
+                # retried reward/purchase request can never be applied twice.
+                self.state.audit(
+                    "duplicate_request", category="security",
+                    detail={"proto": proto.name, "session": session,
+                            "age_s": now - int(hit[1])},
+                    ref="dup#c%d#s%s" % (conn.conn_id, session))
+                try:
+                    conn.sock.sendall(hit[0])
+                except OSError:
+                    pass
+                self.log("[conn %d] DUPLICATE %s session=%r -> cached response re-sent"
+                         % (conn.conn_id, proto.name, session))
+                return {"kind": "DUPLICATE", "name": proto.name, "tag": tag,
+                        "session": session}
+            if len(conn.resp_cache) > 96:
+                for k, _ in sorted(conn.resp_cache.items(), key=lambda kv: kv[1][1])[:48]:
+                    conn.resp_cache.pop(k, None)
+
+        self.state.set_request_context(proto.name, session, conn.conn_id)
         try:
-            features_live.tick(self, conn, int(time.time()))
-        except Exception as e:  # noqa: BLE001
-            self.log("[tick] failed: %r" % (e,))
+            try:
+                features_live.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[tick] failed: %r" % (e,))
+            try:
+                hospital.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[hospital tick] failed: %r" % (e,))
+            try:
+                experts.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[expert tick] failed: %r" % (e,))
+            try:
+                alliance_science.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[alliance_science tick] failed: %r" % (e,))
+            try:
+                radar.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[radar tick] failed: %r" % (e,))
+            try:
+                alliance_duel.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[alliance_duel tick] failed: %r" % (e,))
+            try:
+                alliance_showdown.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[alliance_showdown tick] failed: %r" % (e,))
+            try:
+                supremacy.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[supremacy tick] failed: %r" % (e,))
+            try:
+                travel.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[travel tick] failed: %r" % (e,))
+            try:
+                travel_achievements.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[travel achievements tick] failed: %r" % (e,))
+            try:
+                arsenal_war.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[arsenal_war tick] failed: %r" % (e,))
+            try:
+                arsenal_league.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[arsenal_league tick] failed: %r" % (e,))
+            try:
+                capital_war.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[capital_war tick] failed: %r" % (e,))
 
-        handler = getattr(self, "on_" + proto.name, None)
-        if handler is not None:
-            resp_data = handler(conn, req_data)
-        else:
-            fh = features.HANDLERS.get(proto.name)
-            if fh is not None:
-                resp_data = fh(self, conn, req_data)
+            handler = getattr(self, "on_" + proto.name, None)
+            if handler is not None:
+                resp_data = handler(conn, req_data)
             else:
-                resp_data = self._default_response(proto)
+                fh = features.HANDLERS.get(proto.name)
+                if fh is not None:
+                    resp_data = fh(self, conn, req_data)
+                else:
+                    resp_data = self._default_response(proto)
 
-        if resp_data is None or proto.response is None:
-            return {"kind": "REQUEST", "name": proto.name, "tag": tag,
-                    "request": req_data, "response": None}
+            if resp_data is None or proto.response is None:
+                self.state.record_request(
+                    proto.name, session, None,
+                    (time.perf_counter() - t0) * 1000.0, conn.conn_id, now)
+                return {"kind": "REQUEST", "name": proto.name, "tag": tag,
+                        "request": req_data, "response": None}
 
-        # Merge on top of the schema defaults so list/map and struct fields the
-        # handler did not mention are still present (never nil in Lua).
-        if isinstance(resp_data, dict):
-            merged = self._default_response(proto)
-            merged.update(resp_data)
-            resp_data = merged
+            # Merge on top of the schema defaults so list/map and struct fields the
+            # handler did not mention are still present (never nil in Lua).
+            if isinstance(resp_data, dict):
+                merged = self._default_response(proto)
+                merged.update(resp_data)
+                resp_data = merged
 
-        resp_body = self.c2s.encode(proto.response, resp_data)
-        resp_method = self._method_for(proto.name, req_method)
-        out_hdr: dict = {"session": session}
-        if resp_method is not None:
-            out_hdr["ud"] = {"crypt_method": resp_method}
-        self._send_body(conn, out_hdr, resp_body, resp_method)
-        conn.last_resp_method = resp_method
-        self.log("[conn %d] RESPONSE %s session=%r crypt=%r body=%d bytes"
-                 % (conn.conn_id, proto.name, session, resp_method, len(resp_body)))
+            # Context is no longer needed once the handler finished: clear it
+            # BEFORE sending the response so a client/test thread reacting to
+            # the response cannot race with a stale request context.
+            self.state.clear_request_context()
+            resp_body = self.c2s.encode(proto.response, resp_data)
+            resp_method = self._method_for(proto.name, req_method)
+            out_hdr: dict = {"session": session}
+            if resp_method is not None:
+                out_hdr["ud"] = {"crypt_method": resp_method}
+            frame, _enc_len = self._build_body_frame(conn, out_hdr, resp_body, resp_method)
+            conn.sock.sendall(frame)
+            conn.last_resp_method = resp_method
+            if cache_key is not None:
+                conn.resp_cache[cache_key] = (frame, now)
+            self.log("[conn %d] RESPONSE %s session=%r crypt=%r body=%d bytes"
+                     % (conn.conn_id, proto.name, session, resp_method, len(resp_body)))
+            code = resp_data.get("code") if isinstance(resp_data, dict) else None
+            self.state.record_request(proto.name, session, code,
+                                      (time.perf_counter() - t0) * 1000.0,
+                                      conn.conn_id, now)
+        finally:
+            self.state.clear_request_context()
 
         if proto.name == "req_loaddata" and self.push_after_loaddata and not self.init_pushes:
             self.send_push(conn, "notify_base_info", make_base_info(int(time.time()), self.state))
@@ -1154,23 +1467,30 @@ class MockServer:
 
     def on_req_hero_upgrade(self, conn: ConnState, req: dict) -> dict:
         hid = int((req or {}).get("id") or 50000)
-        with self.state.lock:
-            h = self._find_hero(conn, hid)
-            lev = int((req or {}).get("lev") or 0)
-            h["lev"] = lev if lev > 0 else h["lev"] + 1
-            self.state.save()
-        return {"code": 0, "result": h}
+        lev = int((req or {}).get("lev") or 0)
+        res = heroes.upgrade_level(self.state, hid, lev)
+        out = {"code": int(res.get("code") or 0)}
+        h = res.get("hero")
+        if int(res.get("code") or 0) == 0 and isinstance(h, dict):
+            out["result"] = h
+            if res.get("reason") != "no_change":
+                self.send_push(conn, "notify_hero_update", {"data": h, "fragment_num": 0})
+                xp = int(res.get("xp_cost") or 0)
+                if xp > 0:
+                    self.send_push(conn, "notify_resource_update", {
+                        "type": "del", "data": [{"id": 107, "count": xp}]})
+        return out
 
     def on_req_hero_promote_star(self, conn: ConnState, req: dict) -> dict:
         hid = int((req or {}).get("id") or 50000)
-        with self.state.lock:
-            h = self._find_hero(conn, hid)
-            cur = int(h.get("star", 3))
-            h["star"] = min(cur + 1, 5) if cur < 5 else 5
-            self.state.data.setdefault("heroes", {})[str(hid)] = h
-            self.state.save()
-        self.send_push(conn, "notify_hero_update", {"data": h, "fragment_num": 0})
-        return {"code": 0, "result": h}
+        res = heroes.promote_star(self.state, hid)
+        out = {"code": int(res.get("code") or 0)}
+        h = res.get("hero")
+        if isinstance(h, dict) and int(res.get("code") or 0) == 0:
+            out["result"] = h
+            if res.get("reason") != "max_star":
+                self.send_push(conn, "notify_hero_update", {"data": h, "fragment_num": 0})
+        return out
 
     def on_req_hero_search_times(self, conn: ConnState, req: dict) -> dict:
         return features_live.hero_search_times(self, conn, req)
@@ -1239,8 +1559,8 @@ def main(argv=None):
                          "(old behaviour) instead of the init batch before it")
     ap.add_argument("--init-delay", type=float, default=0.35,
                     help="seconds to wait after the init push batch before answering req_loaddata")
-    ap.add_argument("--state", default=os.environ.get("WOS_STATE", str(ROOT / "mock_state.json")),
-                    help="persistent game state JSON path (default mock_state.json next to this script; empty = memory only)")
+    ap.add_argument("--state", default=os.environ.get("WOS_STATE", str(ROOT / "tools" / "mock_state.json")),
+                    help="persistent game state JSON path (default tools/mock_state.json; empty = memory only)")
     ap.add_argument("--fresh-state", action="store_true",
                     help="delete the state file before starting")
     args = ap.parse_args(argv)

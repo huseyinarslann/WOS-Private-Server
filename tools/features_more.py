@@ -31,7 +31,7 @@ from pathlib import Path
 
 import features
 import live_state
-from features import MOCK_AID, MOCK_UID
+from features import MOCK_AID, MOCK_SERVER_ID, MOCK_UID, ok
 
 UPDATED: set[str] = set()
 _SKIP = object()
@@ -115,6 +115,8 @@ def _safe_rsp(srv, name: str, fields: dict | None = None) -> dict:
     out = {"code": 0}
     if not fields:
         return out
+    if "__code__" in fields:
+        out["code"] = int(fields.get("__code__") or 0)
     try:
         c2s = srv.c2s
         proto = c2s.get_protocol(name)
@@ -193,9 +195,13 @@ def _claim(st, f: dict, name: str, req: dict, now: int, score_add: int = 10,
     clog.append({"proto": name, "key": k, "ts": now})
     if len(clog) > 100:
         del clog[:-100]
-    st.add_item(500000, 1)
-    st.add_res(101, 25)
-    st.add_res(102, 500)
+    # No unearned currency is granted here: these generic family endpoints only
+    # track claim state until their real progression/reward tables are wired.
+    try:
+        st.audit("family_claim_no_reward", category="event",
+                 detail={"family": f.get("name"), "proto": name, "key": k})
+    except Exception:  # noqa: BLE001
+        pass
     return True
 
 
@@ -978,10 +984,14 @@ def _hook_festival(name: str, st, f: dict, req: dict, now: int) -> dict:
         f["records"].append({"proto": name, "roll": roll, "ts": now})
         return {"slot_list": [roll]}
     if name.endswith("shop_buy"):
-        f["shop_buys"] = int(f.get("shop_buys", 0)) + 1
-        it = _num(req, "goods_id", "item_id", "id", default=500000)
-        st.add_item(it, 1)
-        return {}
+        # paid festival shop: no payment/token config wired -> deny, never grant free items
+        f["shop_buys_denied"] = int(f.get("shop_buys_denied", 0)) + 1
+        try:
+            st.audit("family_shop_denied", category="event",
+                     detail={"family": f.get("name"), "proto": name, "ts": now})
+        except Exception:  # noqa: BLE001
+            pass
+        return {"__code__": 3503}
     if name.endswith(("process_reward", "task_reward", "free_gift")):
         _claim(st, f, name, req, now, score_add=100)
         return {}
@@ -1030,9 +1040,14 @@ def _hook_recharge(name: str, st, f: dict, req: dict, now: int) -> dict:
         f["score"] = int(f.get("score", 0)) + roll
         return {"grid_seq": [roll]}
     if name.endswith("shop_buy_item"):
-        f["shop_buys"] = int(f.get("shop_buys", 0)) + 1
-        st.add_item(_num(req, "item_id", "id", default=500000), 1)
-        return {}
+        # paid recharge shop: no payment wired -> deny, never grant free items
+        f["shop_buys_denied"] = int(f.get("shop_buys_denied", 0)) + 1
+        try:
+            st.audit("family_shop_denied", category="event",
+                     detail={"family": f.get("name"), "proto": name, "ts": now})
+        except Exception:  # noqa: BLE001
+            pass
+        return {"__code__": 3503}
     if name.endswith("by_token"):
         f.setdefault("tokens", []).append(_num(req, "id", default=0))
         f["recharged"] = int(f.get("recharged", 0)) + 1
@@ -1297,7 +1312,7 @@ def _make_handler(name: str, fam: str):
 
 
 def _catalog_req_names() -> list[str]:
-    p = Path(__file__).resolve().parent / "data" / "endpoints_catalog.json"
+    p = Path(__file__).resolve().parent.parent / "research" / "endpoints_catalog.json"
     if not p.exists():
         return []
     try:

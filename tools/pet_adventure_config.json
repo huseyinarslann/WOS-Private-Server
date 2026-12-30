@@ -1,0 +1,712 @@
+{
+ "meta": {
+  "source": "client pet_adventure (9 areas) + systemconfig.pet_adventure + drop_conf[800095] + resource_conf (v1.35.46)",
+  "rules": [
+   "area.index selects areas[index] (1..9); 4 initial areas (ids 1..4) use indexes 1..4",
+   "condition [24, lo, hi] = BattleFieldDayRange; server battlefield_day = 1 => indexes 1..4 eligible (inference: client GetBattleFieldOpenDay is server-side; 5..9 require 100000..999999)",
+   "dispatch costs explore_cost (201 Commander Stamina x10), counts daily_adventure_nums (limit explore_day_times=4), needs unlocked pet with power >= need_pet_power and not already dispatched",
+   "adventure duration = config.time; reward available when now >= finish_time; personal_reward granted once; area re-rolls by refresh_weight among eligible indexes",
+   "alliance reward triggered with alliance_reward_probability percent; own entry uses alliance_reward_exist_time; share window = alliance_reward_share_time; max receivers = alliance_reward_receive_num (20); daily claims = alliance_reward_daily_times (5)",
+   "alliance share claim rolls drop_conf 800095 (weights sum 10000)",
+   "pet power = pet_level.power + awakening.power (break_lv) + sum(attr.value)*120 (client PetInfo.GetPower)",
+   "quality_must_refresh_time (8h) auto-refresh of idle areas is NOT applied; refresh only happens after claiming a reward"
+  ],
+  "battlefield_day": 1,
+  "eligible_indexes": [
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "system": {
+  "explore_day_times": 4,
+  "alliance_reward_daily_times": 5,
+  "alliance_reward_receive_num": 20,
+  "alliance_reward_exist_time": 1296000,
+  "alliance_reward_share_time": 86400,
+  "alliance_reward_receive_time": 86400,
+  "alliance_rewar_client_show_time": 172800,
+  "quality_must_refresh_time": 8,
+  "share_alliance_drop_id": 800095,
+  "special_reward": 600047,
+  "alliance_reward_show_box": "box_bg_009"
+ },
+ "areas": {
+  "1": {
+   "index": 1,
+   "treasure_type": 1,
+   "treasure_quality": 1,
+   "time": 10800,
+   "refresh_weight": 5000,
+   "need_pet_power": 0,
+   "condition": [
+    24,
+    1,
+    99999
+   ],
+   "explore_cost": [
+    [
+     201,
+     10
+    ]
+   ],
+   "personal_reward": [
+    [
+     600043,
+     4
+    ],
+    [
+     600046,
+     1
+    ],
+    [
+     115,
+     700
+    ],
+    [
+     200302,
+     4
+    ],
+    [
+     100101,
+     10
+    ]
+   ],
+   "alliance_show_probability": 5,
+   "alliance_reward_probability": 2,
+   "first_refresh": 1,
+   "share_alliance_reward": 800095,
+   "treasure_name": "pet_adventure_ui_5",
+   "explore_box": "pet_adventure_single_bg_box_001"
+  },
+  "2": {
+   "index": 2,
+   "treasure_type": 2,
+   "treasure_quality": 2,
+   "time": 14400,
+   "refresh_weight": 3750,
+   "need_pet_power": 0,
+   "condition": [
+    24,
+    1,
+    99999
+   ],
+   "explore_cost": [
+    [
+     201,
+     10
+    ]
+   ],
+   "personal_reward": [
+    [
+     600044,
+     1
+    ],
+    [
+     600043,
+     7
+    ],
+    [
+     600046,
+     1
+    ],
+    [
+     115,
+     1200
+    ],
+    [
+     200302,
+     8
+    ],
+    [
+     100101,
+     20
+    ]
+   ],
+   "alliance_show_probability": 10,
+   "alliance_reward_probability": 5,
+   "first_refresh": 1,
+   "share_alliance_reward": 800095,
+   "treasure_name": "pet_adventure_ui_6",
+   "explore_box": "pet_adventure_single_bg_box_002"
+  },
+  "3": {
+   "index": 3,
+   "treasure_type": 3,
+   "treasure_quality": 3,
+   "time": 18000,
+   "refresh_weight": 1000,
+   "need_pet_power": 10000,
+   "condition": [
+    24,
+    1,
+    99999
+   ],
+   "explore_cost": [
+    [
+     201,
+     10
+    ]
+   ],
+   "personal_reward": [
+    [
+     600044,
+     2
+    ],
+    [
+     600043,
+     10
+    ],
+    [
+     600046,
+     2
+    ],
+    [
+     115,
+     1600
+    ],
+    [
+     200303,
+     1
+    ],
+    [
+     100102,
+     5
+    ]
+   ],
+   "alliance_show_probability": 40,
+   "alliance_reward_probability": 40,
+   "first_refresh": 1,
+   "share_alliance_reward": 800095,
+   "treasure_name": "pet_adventure_ui_7",
+   "explore_box": "pet_adventure_single_bg_box_003"
+  },
+  "4": {
+   "index": 4,
+   "treasure_type": 4,
+   "treasure_quality": 3,
+   "time": 18000,
+   "refresh_weight": 250,
+   "need_pet_power": 300000,
+   "condition": [
+    24,
+    1,
+    99999
+   ],
+   "explore_cost": [
+    [
+     201,
+     10
+    ]
+   ],
+   "personal_reward": [
+    [
+     600047,
+     1
+    ],
+    [
+     600044,
+     3
+    ],
+    [
+     600043,
+     15
+    ],
+    [
+     600046,
+     4
+    ],
+    [
+     115,
+     2000
+    ],
+    [
+     200303,
+     2
+    ],
+    [
+     100102,
+     10
+    ]
+   ],
+   "alliance_show_probability": 40,
+   "alliance_reward_probability": 40,
+   "first_refresh": 0,
+   "share_alliance_reward": 800095,
+   "treasure_name": "pet_adventure_ui_38",
+   "explore_box": "pet_adventure_single_bg_box_003"
+  },
+  "5": {
+   "index": 5,
+   "treasure_type": 1,
+   "treasure_quality": 1,
+   "time": 10800,
+   "refresh_weight": 5000,
+   "need_pet_power": 0,
+   "condition": [
+    24,
+    100000,
+    999999
+   ],
+   "explore_cost": [
+    [
+     201,
+     10
+    ]
+   ],
+   "personal_reward": [
+    [
+     600043,
+     4
+    ],
+    [
+     600046,
+     1
+    ],
+    [
+     115,
+     700
+    ],
+    [
+     200302,
+     4
+    ],
+    [
+     100101,
+     10
+    ]
+   ],
+   "alliance_show_probability": 5,
+   "alliance_reward_probability": 2,
+   "first_refresh": 1,
+   "share_alliance_reward": 800095,
+   "treasure_name": "pet_adventure_ui_5",
+   "explore_box": "pet_adventure_single_bg_box_001"
+  },
+  "6": {
+   "index": 6,
+   "treasure_type": 2,
+   "treasure_quality": 2,
+   "time": 14400,
+   "refresh_weight": 3750,
+   "need_pet_power": 0,
+   "condition": [
+    24,
+    100000,
+    999999
+   ],
+   "explore_cost": [
+    [
+     201,
+     10
+    ]
+   ],
+   "personal_reward": [
+    [
+     600044,
+     1
+    ],
+    [
+     600043,
+     7
+    ],
+    [
+     600046,
+     1
+    ],
+    [
+     115,
+     1200
+    ],
+    [
+     200302,
+     8
+    ],
+    [
+     100101,
+     20
+    ]
+   ],
+   "alliance_show_probability": 10,
+   "alliance_reward_probability": 5,
+   "first_refresh": 1,
+   "share_alliance_reward": 800095,
+   "treasure_name": "pet_adventure_ui_6",
+   "explore_box": "pet_adventure_single_bg_box_002"
+  },
+  "7": {
+   "index": 7,
+   "treasure_type": 3,
+   "treasure_quality": 3,
+   "time": 18000,
+   "refresh_weight": 1000,
+   "need_pet_power": 10000,
+   "condition": [
+    24,
+    100000,
+    999999
+   ],
+   "explore_cost": [
+    [
+     201,
+     10
+    ]
+   ],
+   "personal_reward": [
+    [
+     600044,
+     2
+    ],
+    [
+     600043,
+     10
+    ],
+    [
+     600046,
+     2
+    ],
+    [
+     115,
+     1600
+    ],
+    [
+     200303,
+     1
+    ],
+    [
+     100102,
+     5
+    ]
+   ],
+   "alliance_show_probability": 40,
+   "alliance_reward_probability": 40,
+   "first_refresh": 1,
+   "share_alliance_reward": 800095,
+   "treasure_name": "pet_adventure_ui_7",
+   "explore_box": "pet_adventure_single_bg_box_003"
+  },
+  "8": {
+   "index": 8,
+   "treasure_type": 4,
+   "treasure_quality": 3,
+   "time": 18000,
+   "refresh_weight": 200,
+   "need_pet_power": 300000,
+   "condition": [
+    24,
+    100000,
+    999999
+   ],
+   "explore_cost": [
+    [
+     201,
+     10
+    ]
+   ],
+   "personal_reward": [
+    [
+     600047,
+     1
+    ],
+    [
+     600044,
+     3
+    ],
+    [
+     600043,
+     15
+    ],
+    [
+     600046,
+     4
+    ],
+    [
+     115,
+     2000
+    ],
+    [
+     200303,
+     2
+    ],
+    [
+     100102,
+     10
+    ]
+   ],
+   "alliance_show_probability": 40,
+   "alliance_reward_probability": 40,
+   "first_refresh": 0,
+   "share_alliance_reward": 800095,
+   "treasure_name": "pet_adventure_ui_38",
+   "explore_box": "pet_adventure_single_bg_box_003"
+  },
+  "9": {
+   "index": 9,
+   "treasure_type": 5,
+   "treasure_quality": 4,
+   "time": 21600,
+   "refresh_weight": 50,
+   "need_pet_power": 500000,
+   "condition": [
+    24,
+    100000,
+    999999
+   ],
+   "explore_cost": [
+    [
+     201,
+     10
+    ]
+   ],
+   "personal_reward": [
+    [
+     600047,
+     2
+    ],
+    [
+     600045,
+     2
+    ],
+    [
+     600044,
+     4
+    ],
+    [
+     600046,
+     8
+    ],
+    [
+     115,
+     4000
+    ],
+    [
+     200303,
+     4
+    ],
+    [
+     100102,
+     20
+    ]
+   ],
+   "alliance_show_probability": 100,
+   "alliance_reward_probability": 100,
+   "first_refresh": 0,
+   "share_alliance_reward": 800095,
+   "treasure_name": "pet_adventure_ui_39",
+   "explore_box": "pet_adventure_single_bg_box_005"
+  }
+ },
+ "alliance_share_drop": {
+  "id": 800095,
+  "rates": [
+   [
+    600047,
+    1,
+    200
+   ],
+   [
+    600046,
+    2,
+    500
+   ],
+   [
+    600046,
+    1,
+    2500
+   ],
+   [
+    115,
+    300,
+    1000
+   ],
+   [
+    115,
+    100,
+    3000
+   ],
+   [
+    101,
+    500,
+    200
+   ],
+   [
+    101,
+    200,
+    600
+   ],
+   [
+    101,
+    100,
+    2000
+   ]
+  ]
+ },
+ "resource_ids": [
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  113,
+  114,
+  115,
+  116,
+  117,
+  118,
+  119,
+  120,
+  121,
+  122,
+  123,
+  190,
+  191,
+  192,
+  193,
+  194,
+  195,
+  196,
+  197,
+  201,
+  205,
+  211,
+  212,
+  213,
+  214,
+  215,
+  216,
+  217,
+  251,
+  255,
+  256,
+  257,
+  258,
+  259,
+  260,
+  261,
+  262,
+  263,
+  264,
+  265,
+  266,
+  267,
+  268,
+  269,
+  270,
+  271,
+  272,
+  273,
+  274,
+  277,
+  278,
+  279,
+  500,
+  501,
+  502,
+  503,
+  504,
+  505,
+  506,
+  507,
+  508,
+  509,
+  510,
+  601,
+  602,
+  603,
+  604,
+  605,
+  606,
+  607,
+  608,
+  609,
+  701,
+  702,
+  705,
+  710,
+  711,
+  712,
+  713,
+  714,
+  715,
+  716,
+  717,
+  720,
+  721,
+  722,
+  724,
+  725,
+  726,
+  727,
+  728,
+  729,
+  730,
+  731,
+  732,
+  733,
+  734,
+  735,
+  736,
+  737,
+  739,
+  741,
+  742,
+  743,
+  744,
+  745,
+  746,
+  747,
+  748,
+  749,
+  750,
+  751,
+  752,
+  762,
+  763,
+  764,
+  766,
+  767,
+  768,
+  769,
+  770,
+  771,
+  772,
+  773,
+  774,
+  775,
+  776,
+  777,
+  779,
+  801,
+  802,
+  804,
+  805,
+  806,
+  811,
+  812,
+  813,
+  814,
+  815,
+  816,
+  817,
+  901,
+  902,
+  903,
+  904,
+  905,
+  906,
+  910,
+  951,
+  960,
+  998,
+  999,
+  6280001
+ ]
+}

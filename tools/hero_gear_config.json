@@ -1,0 +1,1304 @@
+{
+ "meta": {
+  "source": "client game_config_default_hero_equipment_strength + hero_equipment_config + systemconfig.hero_equipment_conf (v1.35.46)",
+  "rules": [
+   "levels[lv].need_exp = XP needed to reach strength level lv from lv-1",
+   "gear slv starts at 0; max slv = equipment[eid].limit",
+   "consuming an owned gear (uid_equip) grants equipment[eid].material_exp XP",
+   "consuming backpack XP items (item list) grants strength_items[item.id] XP per unit",
+   "strength_costequipment_max_quality 4 / strength_quantity_limit 700 (client UI limits, not enforced server-side)"
+  ]
+ },
+ "levels": {
+  "0": {
+   "need_exp": 0,
+   "power": 10000
+  },
+  "1": {
+   "need_exp": 10,
+   "power": 11600
+  },
+  "2": {
+   "need_exp": 25,
+   "power": 13300
+  },
+  "3": {
+   "need_exp": 45,
+   "power": 15100
+  },
+  "4": {
+   "need_exp": 70,
+   "power": 16900
+  },
+  "5": {
+   "need_exp": 100,
+   "power": 18800
+  },
+  "6": {
+   "need_exp": 135,
+   "power": 20700
+  },
+  "7": {
+   "need_exp": 175,
+   "power": 22700
+  },
+  "8": {
+   "need_exp": 220,
+   "power": 24800
+  },
+  "9": {
+   "need_exp": 270,
+   "power": 27000
+  },
+  "10": {
+   "need_exp": 325,
+   "power": 29300
+  },
+  "11": {
+   "need_exp": 385,
+   "power": 31600
+  },
+  "12": {
+   "need_exp": 450,
+   "power": 34000
+  },
+  "13": {
+   "need_exp": 520,
+   "power": 36500
+  },
+  "14": {
+   "need_exp": 595,
+   "power": 39100
+  },
+  "15": {
+   "need_exp": 675,
+   "power": 41700
+  },
+  "16": {
+   "need_exp": 760,
+   "power": 44500
+  },
+  "17": {
+   "need_exp": 850,
+   "power": 47300
+  },
+  "18": {
+   "need_exp": 945,
+   "power": 50300
+  },
+  "19": {
+   "need_exp": 1045,
+   "power": 53300
+  },
+  "20": {
+   "need_exp": 1150,
+   "power": 56500
+  },
+  "21": {
+   "need_exp": 1260,
+   "power": 59700
+  },
+  "22": {
+   "need_exp": 1375,
+   "power": 63100
+  },
+  "23": {
+   "need_exp": 1495,
+   "power": 66500
+  },
+  "24": {
+   "need_exp": 1620,
+   "power": 70100
+  },
+  "25": {
+   "need_exp": 1750,
+   "power": 73800
+  },
+  "26": {
+   "need_exp": 1885,
+   "power": 77600
+  },
+  "27": {
+   "need_exp": 2025,
+   "power": 81600
+  },
+  "28": {
+   "need_exp": 2170,
+   "power": 85700
+  },
+  "29": {
+   "need_exp": 2320,
+   "power": 89900
+  },
+  "30": {
+   "need_exp": 2480,
+   "power": 94200
+  },
+  "31": {
+   "need_exp": 2650,
+   "power": 98700
+  },
+  "32": {
+   "need_exp": 2830,
+   "power": 103300
+  },
+  "33": {
+   "need_exp": 3020,
+   "power": 108000
+  },
+  "34": {
+   "need_exp": 3220,
+   "power": 112900
+  },
+  "35": {
+   "need_exp": 3430,
+   "power": 118000
+  },
+  "36": {
+   "need_exp": 3650,
+   "power": 123200
+  },
+  "37": {
+   "need_exp": 3880,
+   "power": 128600
+  },
+  "38": {
+   "need_exp": 4120,
+   "power": 134100
+  },
+  "39": {
+   "need_exp": 4370,
+   "power": 139800
+  },
+  "40": {
+   "need_exp": 4640,
+   "power": 145700
+  },
+  "41": {
+   "need_exp": 4930,
+   "power": 151800
+  },
+  "42": {
+   "need_exp": 5240,
+   "power": 158100
+  },
+  "43": {
+   "need_exp": 5570,
+   "power": 164500
+  },
+  "44": {
+   "need_exp": 5920,
+   "power": 171100
+  },
+  "45": {
+   "need_exp": 6290,
+   "power": 178000
+  },
+  "46": {
+   "need_exp": 6680,
+   "power": 185000
+  },
+  "47": {
+   "need_exp": 7090,
+   "power": 192300
+  },
+  "48": {
+   "need_exp": 7520,
+   "power": 199700
+  },
+  "49": {
+   "need_exp": 7970,
+   "power": 207400
+  },
+  "50": {
+   "need_exp": 8440,
+   "power": 215300
+  },
+  "51": {
+   "need_exp": 8930,
+   "power": 223500
+  },
+  "52": {
+   "need_exp": 9440,
+   "power": 231900
+  },
+  "53": {
+   "need_exp": 9970,
+   "power": 240500
+  },
+  "54": {
+   "need_exp": 10520,
+   "power": 249400
+  },
+  "55": {
+   "need_exp": 11090,
+   "power": 258500
+  },
+  "56": {
+   "need_exp": 11680,
+   "power": 268000
+  },
+  "57": {
+   "need_exp": 12290,
+   "power": 277600
+  },
+  "58": {
+   "need_exp": 12920,
+   "power": 287600
+  },
+  "59": {
+   "need_exp": 13570,
+   "power": 297900
+  },
+  "60": {
+   "need_exp": 14250,
+   "power": 308400
+  },
+  "61": {
+   "need_exp": 14960,
+   "power": 319300
+  },
+  "62": {
+   "need_exp": 15700,
+   "power": 330400
+  },
+  "63": {
+   "need_exp": 16470,
+   "power": 341900
+  },
+  "64": {
+   "need_exp": 17270,
+   "power": 353700
+  },
+  "65": {
+   "need_exp": 18100,
+   "power": 365900
+  },
+  "66": {
+   "need_exp": 18960,
+   "power": 378400
+  },
+  "67": {
+   "need_exp": 19850,
+   "power": 391200
+  },
+  "68": {
+   "need_exp": 20770,
+   "power": 404400
+  },
+  "69": {
+   "need_exp": 21720,
+   "power": 418000
+  },
+  "70": {
+   "need_exp": 22710,
+   "power": 432000
+  },
+  "71": {
+   "need_exp": 23740,
+   "power": 446300
+  },
+  "72": {
+   "need_exp": 24810,
+   "power": 461100
+  },
+  "73": {
+   "need_exp": 25920,
+   "power": 476200
+  },
+  "74": {
+   "need_exp": 27070,
+   "power": 491800
+  },
+  "75": {
+   "need_exp": 28260,
+   "power": 507800
+  },
+  "76": {
+   "need_exp": 29490,
+   "power": 524300
+  },
+  "77": {
+   "need_exp": 30760,
+   "power": 541200
+  },
+  "78": {
+   "need_exp": 32070,
+   "power": 558600
+  },
+  "79": {
+   "need_exp": 33420,
+   "power": 576400
+  },
+  "80": {
+   "need_exp": 34820,
+   "power": 594800
+  },
+  "81": {
+   "need_exp": 36270,
+   "power": 613700
+  },
+  "82": {
+   "need_exp": 37770,
+   "power": 633000
+  },
+  "83": {
+   "need_exp": 39320,
+   "power": 652900
+  },
+  "84": {
+   "need_exp": 40920,
+   "power": 673400
+  },
+  "85": {
+   "need_exp": 42570,
+   "power": 694400
+  },
+  "86": {
+   "need_exp": 44270,
+   "power": 716000
+  },
+  "87": {
+   "need_exp": 46020,
+   "power": 738100
+  },
+  "88": {
+   "need_exp": 47820,
+   "power": 760900
+  },
+  "89": {
+   "need_exp": 49670,
+   "power": 784300
+  },
+  "90": {
+   "need_exp": 51570,
+   "power": 808300
+  },
+  "91": {
+   "need_exp": 53520,
+   "power": 832900
+  },
+  "92": {
+   "need_exp": 55520,
+   "power": 858200
+  },
+  "93": {
+   "need_exp": 57570,
+   "power": 884200
+  },
+  "94": {
+   "need_exp": 59670,
+   "power": 910900
+  },
+  "95": {
+   "need_exp": 61820,
+   "power": 938300
+  },
+  "96": {
+   "need_exp": 64020,
+   "power": 966500
+  },
+  "97": {
+   "need_exp": 66270,
+   "power": 995300
+  },
+  "98": {
+   "need_exp": 68570,
+   "power": 1025000
+  },
+  "99": {
+   "need_exp": 70920,
+   "power": 1055400
+  },
+  "100": {
+   "need_exp": 73320,
+   "power": 1086700
+  },
+  "101": {
+   "need_exp": 73320,
+   "power": 1118000
+  },
+  "102": {
+   "need_exp": 75820,
+   "power": 1149300
+  },
+  "103": {
+   "need_exp": 78370,
+   "power": 1180600
+  },
+  "104": {
+   "need_exp": 80970,
+   "power": 1211900
+  },
+  "105": {
+   "need_exp": 83620,
+   "power": 1243200
+  },
+  "106": {
+   "need_exp": 86320,
+   "power": 1274500
+  },
+  "107": {
+   "need_exp": 89070,
+   "power": 1305800
+  },
+  "108": {
+   "need_exp": 91870,
+   "power": 1337100
+  },
+  "109": {
+   "need_exp": 94720,
+   "power": 1368400
+  },
+  "110": {
+   "need_exp": 97620,
+   "power": 1399700
+  },
+  "111": {
+   "need_exp": 100570,
+   "power": 1431000
+  },
+  "112": {
+   "need_exp": 103570,
+   "power": 1462300
+  },
+  "113": {
+   "need_exp": 106620,
+   "power": 1493600
+  },
+  "114": {
+   "need_exp": 109720,
+   "power": 1524900
+  },
+  "115": {
+   "need_exp": 112870,
+   "power": 1556200
+  },
+  "116": {
+   "need_exp": 116070,
+   "power": 1587500
+  },
+  "117": {
+   "need_exp": 119320,
+   "power": 1618800
+  },
+  "118": {
+   "need_exp": 122620,
+   "power": 1650100
+  },
+  "119": {
+   "need_exp": 125970,
+   "power": 1681400
+  },
+  "120": {
+   "need_exp": 125970,
+   "power": 1712700
+  },
+  "121": {
+   "need_exp": 129420,
+   "power": 1744000
+  },
+  "122": {
+   "need_exp": 132920,
+   "power": 1775300
+  },
+  "123": {
+   "need_exp": 136470,
+   "power": 1806600
+  },
+  "124": {
+   "need_exp": 140070,
+   "power": 1837900
+  },
+  "125": {
+   "need_exp": 143720,
+   "power": 1869200
+  },
+  "126": {
+   "need_exp": 147420,
+   "power": 1900500
+  },
+  "127": {
+   "need_exp": 151170,
+   "power": 1931800
+  },
+  "128": {
+   "need_exp": 154970,
+   "power": 1963100
+  },
+  "129": {
+   "need_exp": 158820,
+   "power": 1994400
+  },
+  "130": {
+   "need_exp": 162720,
+   "power": 2025700
+  },
+  "131": {
+   "need_exp": 166670,
+   "power": 2057000
+  },
+  "132": {
+   "need_exp": 170670,
+   "power": 2088300
+  },
+  "133": {
+   "need_exp": 174720,
+   "power": 2119600
+  },
+  "134": {
+   "need_exp": 178820,
+   "power": 2150900
+  },
+  "135": {
+   "need_exp": 182970,
+   "power": 2182200
+  },
+  "136": {
+   "need_exp": 187170,
+   "power": 2213500
+  },
+  "137": {
+   "need_exp": 191420,
+   "power": 2244800
+  },
+  "138": {
+   "need_exp": 195720,
+   "power": 2276100
+  },
+  "139": {
+   "need_exp": 200070,
+   "power": 2307400
+  },
+  "140": {
+   "need_exp": 200070,
+   "power": 2338700
+  },
+  "141": {
+   "need_exp": 204520,
+   "power": 2370000
+  },
+  "142": {
+   "need_exp": 209020,
+   "power": 2401300
+  },
+  "143": {
+   "need_exp": 213570,
+   "power": 2432600
+  },
+  "144": {
+   "need_exp": 218170,
+   "power": 2463900
+  },
+  "145": {
+   "need_exp": 222820,
+   "power": 2495200
+  },
+  "146": {
+   "need_exp": 227520,
+   "power": 2526500
+  },
+  "147": {
+   "need_exp": 232270,
+   "power": 2557800
+  },
+  "148": {
+   "need_exp": 237070,
+   "power": 2589100
+  },
+  "149": {
+   "need_exp": 241920,
+   "power": 2620400
+  },
+  "150": {
+   "need_exp": 246820,
+   "power": 2651700
+  },
+  "151": {
+   "need_exp": 251770,
+   "power": 2683000
+  },
+  "152": {
+   "need_exp": 256770,
+   "power": 2714300
+  },
+  "153": {
+   "need_exp": 261820,
+   "power": 2745600
+  },
+  "154": {
+   "need_exp": 266920,
+   "power": 2776900
+  },
+  "155": {
+   "need_exp": 272070,
+   "power": 2808200
+  },
+  "156": {
+   "need_exp": 277270,
+   "power": 2839500
+  },
+  "157": {
+   "need_exp": 282520,
+   "power": 2870800
+  },
+  "158": {
+   "need_exp": 287820,
+   "power": 2902100
+  },
+  "159": {
+   "need_exp": 293170,
+   "power": 2933400
+  },
+  "160": {
+   "need_exp": 293170,
+   "power": 2964700
+  },
+  "161": {
+   "need_exp": 298670,
+   "power": 2996000
+  },
+  "162": {
+   "need_exp": 304270,
+   "power": 3027300
+  },
+  "163": {
+   "need_exp": 309970,
+   "power": 3058600
+  },
+  "164": {
+   "need_exp": 315770,
+   "power": 3089900
+  },
+  "165": {
+   "need_exp": 321670,
+   "power": 3121200
+  },
+  "166": {
+   "need_exp": 327670,
+   "power": 3152500
+  },
+  "167": {
+   "need_exp": 333770,
+   "power": 3183800
+  },
+  "168": {
+   "need_exp": 339970,
+   "power": 3215100
+  },
+  "169": {
+   "need_exp": 346270,
+   "power": 3246400
+  },
+  "170": {
+   "need_exp": 352670,
+   "power": 3277700
+  },
+  "171": {
+   "need_exp": 359170,
+   "power": 3309000
+  },
+  "172": {
+   "need_exp": 365770,
+   "power": 3340300
+  },
+  "173": {
+   "need_exp": 372470,
+   "power": 3371600
+  },
+  "174": {
+   "need_exp": 379270,
+   "power": 3402900
+  },
+  "175": {
+   "need_exp": 386170,
+   "power": 3434200
+  },
+  "176": {
+   "need_exp": 393170,
+   "power": 3465500
+  },
+  "177": {
+   "need_exp": 400270,
+   "power": 3496800
+  },
+  "178": {
+   "need_exp": 407470,
+   "power": 3528100
+  },
+  "179": {
+   "need_exp": 414770,
+   "power": 3559400
+  },
+  "180": {
+   "need_exp": 414770,
+   "power": 3590700
+  },
+  "181": {
+   "need_exp": 422270,
+   "power": 3622000
+  },
+  "182": {
+   "need_exp": 429870,
+   "power": 3653300
+  },
+  "183": {
+   "need_exp": 437570,
+   "power": 3684600
+  },
+  "184": {
+   "need_exp": 445370,
+   "power": 3715900
+  },
+  "185": {
+   "need_exp": 453270,
+   "power": 3747200
+  },
+  "186": {
+   "need_exp": 461270,
+   "power": 3778500
+  },
+  "187": {
+   "need_exp": 469370,
+   "power": 3809800
+  },
+  "188": {
+   "need_exp": 477570,
+   "power": 3841100
+  },
+  "189": {
+   "need_exp": 485870,
+   "power": 3872400
+  },
+  "190": {
+   "need_exp": 494270,
+   "power": 3903700
+  },
+  "191": {
+   "need_exp": 502770,
+   "power": 3935000
+  },
+  "192": {
+   "need_exp": 511370,
+   "power": 3966300
+  },
+  "193": {
+   "need_exp": 520070,
+   "power": 3997600
+  },
+  "194": {
+   "need_exp": 528870,
+   "power": 4028900
+  },
+  "195": {
+   "need_exp": 537770,
+   "power": 4060200
+  },
+  "196": {
+   "need_exp": 546770,
+   "power": 4091500
+  },
+  "197": {
+   "need_exp": 555870,
+   "power": 4122800
+  },
+  "198": {
+   "need_exp": 565070,
+   "power": 4154100
+  },
+  "199": {
+   "need_exp": 0,
+   "power": 4185400
+  },
+  "200": {
+   "need_exp": 0,
+   "power": 4216700
+  }
+ },
+ "equipment": {
+  "1011101": {
+   "quality": 1,
+   "part": 1,
+   "arm_type": 1,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1011201": {
+   "quality": 2,
+   "part": 1,
+   "arm_type": 1,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1011301": {
+   "quality": 3,
+   "part": 1,
+   "arm_type": 1,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1011401": {
+   "quality": 4,
+   "part": 1,
+   "arm_type": 1,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1011501": {
+   "quality": 5,
+   "part": 1,
+   "arm_type": 1,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  },
+  "1012101": {
+   "quality": 1,
+   "part": 1,
+   "arm_type": 2,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1012201": {
+   "quality": 2,
+   "part": 1,
+   "arm_type": 2,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1012301": {
+   "quality": 3,
+   "part": 1,
+   "arm_type": 2,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1012401": {
+   "quality": 4,
+   "part": 1,
+   "arm_type": 2,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1012501": {
+   "quality": 5,
+   "part": 1,
+   "arm_type": 2,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  },
+  "1013101": {
+   "quality": 1,
+   "part": 1,
+   "arm_type": 3,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1013201": {
+   "quality": 2,
+   "part": 1,
+   "arm_type": 3,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1013301": {
+   "quality": 3,
+   "part": 1,
+   "arm_type": 3,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1013401": {
+   "quality": 4,
+   "part": 1,
+   "arm_type": 3,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1013501": {
+   "quality": 5,
+   "part": 1,
+   "arm_type": 3,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  },
+  "1021101": {
+   "quality": 1,
+   "part": 2,
+   "arm_type": 1,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1021201": {
+   "quality": 2,
+   "part": 2,
+   "arm_type": 1,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1021301": {
+   "quality": 3,
+   "part": 2,
+   "arm_type": 1,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1021401": {
+   "quality": 4,
+   "part": 2,
+   "arm_type": 1,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1021501": {
+   "quality": 5,
+   "part": 2,
+   "arm_type": 1,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  },
+  "1022101": {
+   "quality": 1,
+   "part": 2,
+   "arm_type": 2,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1022201": {
+   "quality": 2,
+   "part": 2,
+   "arm_type": 2,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1022301": {
+   "quality": 3,
+   "part": 2,
+   "arm_type": 2,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1022401": {
+   "quality": 4,
+   "part": 2,
+   "arm_type": 2,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1022501": {
+   "quality": 5,
+   "part": 2,
+   "arm_type": 2,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  },
+  "1023101": {
+   "quality": 1,
+   "part": 2,
+   "arm_type": 3,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1023201": {
+   "quality": 2,
+   "part": 2,
+   "arm_type": 3,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1023301": {
+   "quality": 3,
+   "part": 2,
+   "arm_type": 3,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1023401": {
+   "quality": 4,
+   "part": 2,
+   "arm_type": 3,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1023501": {
+   "quality": 5,
+   "part": 2,
+   "arm_type": 3,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  },
+  "1031101": {
+   "quality": 1,
+   "part": 3,
+   "arm_type": 1,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1031201": {
+   "quality": 2,
+   "part": 3,
+   "arm_type": 1,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1031301": {
+   "quality": 3,
+   "part": 3,
+   "arm_type": 1,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1031401": {
+   "quality": 4,
+   "part": 3,
+   "arm_type": 1,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1031501": {
+   "quality": 5,
+   "part": 3,
+   "arm_type": 1,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  },
+  "1032101": {
+   "quality": 1,
+   "part": 3,
+   "arm_type": 2,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1032201": {
+   "quality": 2,
+   "part": 3,
+   "arm_type": 2,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1032301": {
+   "quality": 3,
+   "part": 3,
+   "arm_type": 2,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1032401": {
+   "quality": 4,
+   "part": 3,
+   "arm_type": 2,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1032501": {
+   "quality": 5,
+   "part": 3,
+   "arm_type": 2,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  },
+  "1033101": {
+   "quality": 1,
+   "part": 3,
+   "arm_type": 3,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1033201": {
+   "quality": 2,
+   "part": 3,
+   "arm_type": 3,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1033301": {
+   "quality": 3,
+   "part": 3,
+   "arm_type": 3,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1033401": {
+   "quality": 4,
+   "part": 3,
+   "arm_type": 3,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1033501": {
+   "quality": 5,
+   "part": 3,
+   "arm_type": 3,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  },
+  "1041101": {
+   "quality": 1,
+   "part": 4,
+   "arm_type": 1,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1041201": {
+   "quality": 2,
+   "part": 4,
+   "arm_type": 1,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1041301": {
+   "quality": 3,
+   "part": 4,
+   "arm_type": 1,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1041401": {
+   "quality": 4,
+   "part": 4,
+   "arm_type": 1,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1041501": {
+   "quality": 5,
+   "part": 4,
+   "arm_type": 1,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  },
+  "1042101": {
+   "quality": 1,
+   "part": 4,
+   "arm_type": 2,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1042201": {
+   "quality": 2,
+   "part": 4,
+   "arm_type": 2,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1042301": {
+   "quality": 3,
+   "part": 4,
+   "arm_type": 2,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1042401": {
+   "quality": 4,
+   "part": 4,
+   "arm_type": 2,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1042501": {
+   "quality": 5,
+   "part": 4,
+   "arm_type": 2,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  },
+  "1043101": {
+   "quality": 1,
+   "part": 4,
+   "arm_type": 3,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000
+  },
+  "1043201": {
+   "quality": 2,
+   "part": 4,
+   "arm_type": 3,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375
+  },
+  "1043301": {
+   "quality": 3,
+   "part": 4,
+   "arm_type": 3,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625
+  },
+  "1043401": {
+   "quality": 4,
+   "part": 4,
+   "arm_type": 3,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000
+  },
+  "1043501": {
+   "quality": 5,
+   "part": 4,
+   "arm_type": 3,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500
+  }
+ },
+ "strength_items": {
+  "500230": 10,
+  "500231": 100
+ }
+}

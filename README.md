@@ -1,13 +1,12 @@
-# Whiteout Survival Mock Server (1.35.46)
+# Whiteout Survival Özel Sunucu (1.35.46)
 
-Whiteout Survival **1.35.46** istemcisinin konuştuğu TCP/sproto protokolünü taklit eden,
-tek dosyayla çalışan bağımsız bir **mock (özel) oyun sunucusu**. Gerçek mobil istemci
-bu sunucuya bağlanıp giriş yapabilir; şehir, kahramanlar, arena, dünya haritası,
-ittifak, posta, evcil hayvanlar ve etkinlikler gibi tüm ana sistemler sahte verilerle
-çalışır.
+Whiteout Survival **1.35.46** istemcisinin konuştuğu TCP/sproto protokolünü
+uygulayan, gerçek mobil istemcinin bağlanabildiği **özel (private) oyun sunucusu**.
+Mock yanıtlar yerine client config tabloları + kalıcı state + SQLite kayıt/denetim
+katmanı ile çalışır.
 
 > **Not:** Bu proje resmi değildir; Century Games ile hiçbir bağlantısı yoktur.
-> Eğitim, araştırma ve kişisel test amaçlıdır. Ayrıntılar için en alttaki
+> Eğitim, araştırma ve kişisel test amaçlıdır. Ayrıntılar için
 > [Yasal Uyarı](#yasal-uyarı) bölümüne bakın.
 
 ---
@@ -15,22 +14,33 @@ ittifak, posta, evcil hayvanlar ve etkinlikler gibi tüm ana sistemler sahte ver
 ## Özellikler
 
 - **Gerçek protokol:** TCP üzerinden 2 baytlık uzunluk öneki + sproto paketleme,
-  XOR (tip 1) ve RC4 (tip 2) şifreleme, `loginauth` ile oturum anahtarı.
-- **Kalıcı durum:** Tüm oyuncu/dünya verisi tek bir JSON dosyasında (`mock_state.json`)
-  saklanır; sunucu kapatılıp açıldığında ilerleme kaybolmaz.
-- **Şehir:** fırın, binalar, üretim, mutfak, araştırma, kuyruklar, hızlandırma,
-  tadilat/nesne kullanımı.
-- **Kahramanlar:** çağırma, seviye, yıldız, yetenek, arama; 74 kahramanın tamamı
-  desteklenir.
-- **Ordu:** T1–T12 asker eğitimi, yükseltme, terhis, hastane, hazır birlikler.
-- **Dünya haritası:** kaynak toplama, yabani hayvan avı, şehir/kale saldırıları,
-  gözetleme, yürüyüş (march) yaşam döngüsü, ışınlanma, Sunfire Kalesi savaşı.
-- **Arena:** rakip yenileme, savaş verisi (`battle_data`), raporlar, sıralama ve
-  günlük ödül.
-- **İttifak:** kurma/katılma, yardım, bilim bağışı, tesisler, sandıklar, tuzak.
-- **Diğer:** VIP, evcil hayvanlar, uzmanlar, ekipman (kahraman + şef), posta,
-  sohbet, arkadaşlar, liderlik tabloları, görevler, giriş ödülleri, etkinlik
-  uç noktaları, mağaza, öneri kutusu, online ödül, kalkan vb.
+  XOR (tip 1) ve RC4 (tip 2) şifreleme, `loginauth` oturum anahtarı, 54 parçalı
+  giriş push paketi.
+- **Kalıcı state:** Birincil kayıt SQLite (`tools/mock_state.db`, WAL) + atomik
+  JSON aynası (`tools/mock_state.json`). Kaynak değişimleri `resource_ledger`,
+  önemli işlemler `audit_log`, tüm istekler `request_log` tablolarına yazılır.
+  Aynı `(tag, session)` isteği tekrar gönderilirse önbellekten yanıtlanır
+  (çift ödül engeli).
+- **Şehir / ekonomi:** Fırın, binalar, üretim ve offline birikim, mutfak,
+  araştırma ağacı, inşaat/araştırma kuyrukları, hızlandırma, eşya kullanımı.
+- **Kahramanlar:** Çağırma, seviye, yıldız, yetenekler, ekipman (kahraman +
+  şef), demirci/usta işçilik, kahraman eğitim kampı.
+- **Ordu / hastane:** T1–T12 asker eğitimi, terhis, revir (yara, iyileştirme
+  süresi/elmas, Supremacy Champions' Eve healing buff entegrasyonu), hazır birlik.
+- **Dünya haritası:** Kaynak toplama, yabani hayvan/şehir/kale saldırıları,
+  gözetleme, yürüyüş (march) yaşam döngüsü, Sunfire Kalesi ve Capital War.
+- **Capital War (Başkanlık):** Krallık adı/bayrak/tebliğ, başkan ödülü, ihsan
+  (hediye) limitleri, 5 tip başkan yeteneği (buff, savaş yasağı, şehir taşıma,
+  şehir arama, haraç) + randevu kuyruğu, ofis atama/azil/sıra/başvuru/buff,
+  seçim ve watch push'ları — client config (`capital_war_*`, `capital_flag`,
+  `systemconfig.capital_war`) tabanlı.
+- **İttifak:** Kurma/katılma, yardım, bilim, tesisler, sandıklar, tuzak, ittifak
+  teknolojisi, Alliance Duel, Alliance Showdown.
+- **Etkinlikler / savaşlar:** Supremacy War (guess, feast, king gift, shop,
+  Champions' Eve, savaş alanı uçları), Arsenal War & Arsenal League (bina,
+  occupy, embassy, clinic, wall, workshop, spectator), The Labyrinth (relic
+  adventure), Daybreak Island (homeland), Tundra/Frontier Trek (travel),
+  Radar/Lighthouse, VIP, evcil hayvanlar, uzmanlar, arena.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---
@@ -39,18 +49,17 @@ ittifak, posta, evcil hayvanlar ve etkinlikler gibi tüm ana sistemler sahte ver
 
 | Gereksinim | Açıklama |
 |---|---|
-| **Python 3.10+** | 3.12 ile test edilmiştir. Ek `pip` paketi **gerekmez** (tamamı standart kütüphane). |
-| **Sunucu dosyaları** | Bu klasördeki `.py` dosyaları + `data/` klasörü aynı düzenle korunmalıdır. |
-| **Ağ** | İstemci (telefon/emülatör) bu sunucuya TCP ile ulaşabilmelidir (aynı Wi-Fi ağı veya port yönlendirme). |
-| **İstemci yönlendirmesi** | Orijinal oyun istemcisinin bu sunucuya yönlendirilmesi gerekir (aşağıya bakın). İstemci tarafı bu depoya dahil değildir. |
+| **Python 3.10+** | 3.12 ile test edilmiştir. Ek `pip` paketi gerekmez. |
+| **Sunucu dosyaları** | `tools/` ve `research/` klasörleri aynı düzenle korunmalıdır. |
+| **Ağ** | Telefon/emülatör bu sunucuya TCP ile ulaşabilmelidir. |
+| **İstemci yönlendirmesi** | Orijinal istemcinin trafiği bu sunucuya yönlendirilmelidir (aşağıya bakın). |
 
-Windows Güvenlik Duvarı ilk çalıştırmada Python için bağlantı izni sorarsa **İzin Ver**'e basın.
+Windows Güvenlik Duvarı ilk çalıştırmada Python için bağlantı izni sorarsa
+**İzin Ver**'e basın.
 
 ---
 
 ## Kurulum ve Çalıştırma
-
-Kurulum adımı yoktur; klasörü indirip çalıştırmak yeterlidir.
 
 ### Windows
 
@@ -61,7 +70,7 @@ start.bat
 veya doğrudan:
 
 ```powershell
-python mock_server.py --host 0.0.0.0 --port 30101
+python tools\mock_server.py --host 0.0.0.0 --port 30101
 ```
 
 ### Linux / macOS
@@ -74,7 +83,7 @@ chmod +x start.sh
 veya doğrudan:
 
 ```bash
-python3 mock_server.py --host 0.0.0.0 --port 30101
+python3 tools/mock_server.py --host 0.0.0.0 --port 30101
 ```
 
 Başarılı başlatta konsolda şu satır görünür:
@@ -83,132 +92,120 @@ Başarılı başlatta konsolda şu satır görünür:
 [server] listening on 0.0.0.0:30101 crypt=mirror
 ```
 
-- `--host 0.0.0.0` → telefonunuzun/başka cihazın bağlanabilmesi için tüm ağ arayüzlerini dinler.
-  Yalnızca aynı bilgisayardan test edecekseniz varsayılan `127.0.0.1` yeterlidir.
-- `--port 30101` → kullandığınız yönlendirme kuralıyla aynı port olmalıdır
-  (varsayılan port belirtilmezse `19401`'dir).
+- `--host 0.0.0.0` → telefonunuzun/başka cihazın bağlanabilmesi için tüm ağ
+  arayüzlerini dinler. Yalnızca aynı bilgisayardan test edecekseniz varsayılan
+  `127.0.0.1` yeterlidir.
+- `--port 30101` → istemci yönlendirmenizle aynı port olmalıdır (varsayılan 19401).
 
 ### Komut Satırı Seçenekleri
 
 | Seçenek | Varsayılan | Açıklama |
 |---|---|---|
-| `--host` | `127.0.0.1` | Dinlenecek ağ arayüzü. Telefondan bağlanmak için `0.0.0.0`. |
+| `--host` | `127.0.0.1` | Dinlenecek ağ arayüzü. |
 | `--port` | `19401` | TCP portu. |
-| `--crypt` | `mirror` | Sunucu yanıt/ push şifrelemesi: `mirror` (isteğin şifrelemesini aynen uygula), `plain` (şifresiz), `xor`, `rc4`. |
-| `--state` | `mock_state.json` | Kalıcı durum dosyası yolu. Boş bırakılırsa yalnızca bellekte çalışır. |
-| `--fresh-state` | kapalı | Başlamadan önce mevcut durum dosyasını siler (sıfırdan başlangıç). |
-| `--secret-key` | `WOS_MOCK_SECRET!` | `loginauth` yanıtında istemciye verilen oturum anahtarı (metin veya hex). |
-| `--init-delay` | `0.35` | Giriş push'ları gönderildikten sonra `req_loaddata` yanıtından önce beklenecek saniye. |
-| `--no-init-pushes` | kapalı | Giriş push'larını göndermez (eski davranış; yalnızca test için). |
+| `--crypt` | `mirror` | Yanıt/push şifrelemesi: `mirror`, `plain`, `xor`, `rc4`. |
+| `--state` | `tools/mock_state.json` | Kalıcı state JSON yolu (SQLite kardeş `.db` dosyasıdır). Boş = yalnızca bellek. |
+| `--fresh-state` | kapalı | Başlamadan önce state JSON dosyasını siler. |
+| `--secret-key` | `WOS_MOCK_SECRET!` | `loginauth` oturum anahtarı (metin veya hex). |
+| `--init-delay` | `0.35` | Giriş push paketi ile `req_loaddata` yanıtı arasındaki bekleme. |
+| `--no-init-pushes` | kapalı | Giriş push paketini göndermez (eski davranış; test). |
 | `--no-push-base-info` | kapalı | `req_loaddata` sonrası `notify_base_info` push'unu kapatır. |
 
 ### Ortam Değişkenleri
 
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
-| `WOS_STATE` | `mock_state.json` | `--state` verilmezse kullanılacak durum dosyası. |
-| `WOS_SOLDIER_INIT` | `1` | `0` yapılırsa girişte asker/kışla başlangıç push'ları gönderilmez. |
-| `WOS_BUILD_TIME_SCALE` | `0.01` | İnşa/araştırma sürelerini gerçek config süresine uygulanan oran (tek oyunculu hız). |
-| `WOS_BUILD_TIME_CAP` | `300` | İnşa/araştırma için üst süre sınırı (saniye). |
-
-Örnek (PowerShell):
-
-```powershell
-$env:WOS_BUILD_TIME_SCALE = "0.001"
-python mock_server.py --host 0.0.0.0 --port 30101
-```
+| `WOS_STATE` | `tools/mock_state.json` | `--state` verilmezse kullanılacak state yolu. |
+| `WOS_DB` | `1` | `0` yapılırsa SQLite kapatılır, yalnızca JSON kullanılır. |
+| `WOS_DB_PATH` | state ile aynı ad, `.db` | SQLite dosya yolu. |
+| `WOS_BACKUP_DIR` | `<state_dir>/backups_auto` | Otomatik yedek klasörü. |
+| `WOS_BACKUP_INTERVAL` | `600` | Otomatik yedek aralığı (saniye). |
+| `WOS_BACKUP_KEEP` | `30` | Tutulacak yedek sayısı. |
+| `WOS_BUILD_TIME_SCALE` | `0.01` | İnşa/araştırma süre ölçeği. |
+| `WOS_BUILD_TIME_CAP` | `300` | İnşa/araştırma üst süre sınırı (saniye). |
+| `WOS_SOLDIER_INIT` | `1` | `0` ise girişte asker/kışla push'ları gönderilmez. |
 
 ---
 
 ## Dosya Yapısı
 
 ```
-whiteout-survival-mock-server/
-├─ mock_server.py            # Ana sunucu: TCP dinleyici, protokol, giriş push'ları, CLI
-├─ pysproto.py               # Sproto paketleyici/çözücü + XOR/RC4 yardımcıları
-├─ game_state.py             # Kalıcı oyun durumu (mock_state.json)
-├─ live_state.py             # Durum yardımcıları: bina/kahraman/asker/pet/ittifak push'ları
-├─ features.py               # Şehir, araştırma, kahraman, ordu, ittifak, posta vb. işleyiciler
-├─ features_more.py          # Kalan olay/ödül aileleri için durumlu genel işleyiciler
-├─ features_live.py          # Kuyruklar, dünya haritası, yürüyüşler, arena, mağaza, Sunfire
-├─ features_gameplay.py      # Işınlanma, online ödül, pet, şef ekipmanı, öneri kutusu, eşya kullanımı
-├─ features_war.py           # Savaş/etkinlik durumlu işleyiciler (SvS, kuşatma, turnuva vb.)
-├─ data/
-│  ├─ game_proto_game_proto_c2s.txt  # İstemci → sunucu protokol şeması
-│  ├─ game_proto_game_proto_s2c.txt  # Sunucu → istemci protokol şeması
-│  ├─ endpoints_catalog.json         # Uç nokta kataloğu (genel işleyici kaydı için)
-│  ├─ mock_guides.json               # Eğitim/guide adımları (tamamlanmış olarak işaretlenir)
-│  ├─ build_levels.json              # Bina seviye/ güç/ süre tablosu
-│  ├─ hero_recruit_data.json         # Kahraman çağırma havuzu
-│  ├─ hero_skills.json               # Kahraman savaş yeteneği eşlemesi
-│  └─ shop_catalog.json              # Mağaza ürün kataloğu
-├─ start.bat                 # Windows başlatıcı
-├─ start.sh                  # Linux/macOS başlatıcı
-├─ requirements.txt          # (Boş) harici bağımlılık yok
-├─ .gitignore
+WOS-Private-Server/
+├─ tools/
+│  ├─ mock_server.py                # TCP sunucu, protokol, giriş push'ları, CLI, tick zinciri
+│  ├─ pysproto.py                   # Sproto encode/decode + sproto_pack + XOR/RC4
+│  ├─ game_state.py / game_db.py    # Kalıcı state (SQLite + JSON ayna), ledger/audit/request_log
+│  ├─ live_state.py                 # Init push paketi ve state -> payload dönüşümleri
+│  ├─ features.py                   # Şehir, araştırma, kahraman, ordu, ittifak, posta vb.
+│  ├─ features_more.py              # Etkinlik/ödül aileleri (939 proto, stateful motor)
+│  ├─ features_live.py              # Kuyruklar, dünya haritası, march, Sunfire, arena, mağaza
+│  ├─ features_gameplay.py          # Işınlanma, online ödül, pet, eşya kullanımı, öneri kutusu
+│  ├─ features_war.py               # SvS, Supremacy/Capital War temel, etkinlik durumları
+│  ├─ capital_war.py                # Capital War başkanlık: yetenek/ihsan/ofis/seçim (config'li)
+│  ├─ supremacy.py                  # Supremacy War: guess/feast/gift/shop/savaş alanı
+│  ├─ arsenal_war.py / arsenal_league.py / arsenal_battle.py / arsenal_battlefield_config.py
+│  ├─ alliance_*.py, daily.py, economy.py, experts.py, explore.py, hero*.py,
+│  │  heroes.py, homeland.py, hospital.py, labyrinth.py, pets.py, pet_adventure.py,
+│  │  radar.py, research.py, travel.py, travel_achievements.py, vip.py, arena.py,
+│  │  legacy_cleanup.py, alliance_chests.py
+│  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
+│  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
+│  └─ (çalışma zamanında oluşur) mock_state.json, mock_state.db, backups_auto/
+├─ research/
+│  ├─ game_proto_game_proto_c2s.txt # İstemci -> sunucu sproto şeması
+│  ├─ game_proto_game_proto_s2c.txt # Sunucu -> istemci sproto şeması
+│  └─ endpoints_catalog.json        # Uç nokta kataloğu (genel işleyiciler)
+├─ start.bat / start.sh
+├─ requirements.txt
+├─ LICENSE (Apache-2.0)
 └─ README.md
 ```
 
-Çalışma sırasında yanına `mock_state.json` (oyuncu verisi) ve `__pycache__/` oluşur;
-`.gitignore` bunları dışlar.
-
----
-
-## Oyun İstemcisini Yönlendirme
-
-Bu sunucu, resmi sunucu adresine giden bağlantının **kendi bilgisayarınıza**
-yönlendirilmesiyle çalışır. Orijinal istemci hedef adresi kendi içinde belirlediği için
-cihaz tarafında basit bir TCP yönlendirmesi (NAT) yeterlidir:
-
-1. Telefon ve bilgisayar aynı Wi-Fi ağında olsun.
-2. Bilgisayarın yerel IP'sini öğrenin (ör. `192.168.1.107`).
-3. Sunucuyu tüm arayüzlerde, yönlendirdiğiniz portla başlatın:
-   `python mock_server.py --host 0.0.0.0 --port 30101`
-4. İstemcinin ilgili portunu bilgisayarınıza yönlendirin. Root'lu Android cihazda
-   kullanılan örnek (cihazın kendi NAT tablosunda çalıştırılır):
-
-   ```sh
-   iptables -t nat -A OUTPUT -p tcp --dport 30101 -j DNAT --to-destination 192.168.1.107:30101
-   ```
-
-   (Windows/emülatör kullanıyorsanız aynı işi port proxy veya sanal ağ ayarlarıyla yapabilirsiniz.)
-
-5. Oyunu açın; bağlantı bilgisayarınızdaki sunucuya düşecektir. Sunucu konsolunda
-   `accepted ...`, `loginauth ...`, `RESPONSE req_loaddata ...` satırlarını görmelisiniz.
-
-> Oyun güncellemesi (sürüm değişikliği) protokol şemasını değiştirebilir; bu sunucu
-> **1.35.46** istemcisi için hazırlanmıştır.
+Çalışma zamanı dosyaları (`tools/mock_state.json`, `tools/mock_state.db*`,
+`tools/backups_auto/`, `tools/fresh_state*.json`, `__pycache__/`) `.gitignore`
+ile dışlanır.
 
 ---
 
 ## Durum (State) Yönetimi
 
-- Tüm ilerleme `mock_state.json` dosyasındadır (ilk istekte/ kayıtta otomatik oluşur).
-- Sıfırdan başlamak için sunucuyu durdurup dosyayı silin veya `--fresh-state` kullanın.
-- Farklı bir durum dosyasıyla çalışmak için: `--state C:\yol\durum.json`
-- Dosya JSON'dur; sunucu kapalıyken elle düzenlenebilir (para, bina seviyesi, nesne vb.).
-- Varsayılan başlangıç: fırın 22 ve dengeli bir orta seviye köy, 50M kaynak, 999K elmas,
-  açılmış/ dolu kahraman ve ittifak verileri.
+- İlerleme `tools/mock_state.json` + `tools/mock_state.db` dosyalarındadır; ilk
+  kayıtta otomatik oluşur.
+- **Tam sıfırlama:** sunucuyu durdurup `tools/mock_state.json`,
+  `tools/mock_state.db`, `tools/mock_state.db-wal`, `tools/mock_state.db-shm`
+  dosyalarını silin (veya `--state C:\yol\yeni.json` ile yeni bir dosya verin).
+  Yalnızca JSON'u silmek yetmez; SQLite snapshot'ı geri yükler.
+- Farklı durum dosyası: `--state C:\yol\durum.json`
+- Sunucu kapalıyken JSON elle düzenlenebilir; JSON daha yeniyse açılışta
+  SQLite'a içe aktarılır.
+- Denetim: `tools/mock_state.db` içinde `request_log`, `audit_log`,
+  `resource_ledger` tabloları; kaynak harcamaları/ödülleri gerekçe ve ref ile izlenir.
 
 ---
 
-## Protokol Özeti (teknik)
+## Oyun İstemcisini Yönlendirme
 
-```
-TCP akışı : [2 bayt büyük-endian uzunluk][paket]
-paket     : sproto_pack( başlık || gövde )
-başlık    : sproto "package" yapısı
-            { type: protokol etiketi (istek/push),
-              session: oturum no (istek/yanıt),
-              ud: { crypt_method: 1|2 } (isteğe bağlı) }
-gövde     : ilgili protokolün request/response yapısı; ud.crypt_method varsa şifreli
-```
+Bu sunucu, resmi sunucu adresine giden bağlantının kendi bilgisayarınıza
+yönlendirilmesiyle çalışır. Orijinal istemci hedef adresi kendi içinde belirlediği
+için cihaz tarafında basit bir TCP yönlendirmesi (NAT) yeterlidir:
 
-- `loginauth` yanıtındaki `secret_key` hem XOR hem RC4 için anahtardır.
-- İstemci, `MsgMethod` tablosundaki 48 isteği XOR (tip 1) ile şifreler; diğerleri düz metindir.
-- Sunucu `--crypt mirror` ile isteğin şifrelemesini yanıt/push'lara uygular; `plain`,
-  `xor` veya `rc4` ile sabit bir yöntem seçilebilir.
-- Protokol tanımları `data/game_proto_game_proto_c2s.txt` ve `s2c.txt` dosyalarındadır.
+1. Telefon ve bilgisayar aynı Wi-Fi ağında olsun.
+2. Bilgisayarın yerel IP'sini öğrenin (ör. `192.168.1.107`).
+3. Sunucuyu tüm arayüzlerde, yönlendirdiğiniz portla başlatın:
+   `python tools\mock_server.py --host 0.0.0.0 --port 30101`
+4. İstemcinin ilgili portunu bilgisayarınıza yönlendirin. Root'lu Android
+   cihazda kullanılan örnek (cihazın kendi NAT tablosunda çalıştırılır):
+
+   ```sh
+   iptables -t nat -A OUTPUT -p tcp --dport 30101 -j DNAT --to-destination 192.168.1.107:30101
+   ```
+
+   (Windows/emülatörde port proxy veya sanal ağ ayarlarıyla aynı yönlendirme yapılabilir.)
+5. Oyunu açın; bağlantı bilgisayarınızdaki sunucuya düşer. Konsolda
+   `accepted ...`, `loginauth ...`, `RESPONSE req_loaddata ...` satırlarını görürsünüz.
+
+> Oyun güncellemesi protokol şemasını değiştirebilir; bu sunucu **1.35.46**
+> istemcisi için hazırlanmıştır.
 
 ---
 
@@ -216,20 +213,22 @@ gövde     : ilgili protokolün request/response yapısı; ud.crypt_method varsa
 
 | Belirti | Çözüm |
 |---|---|
-| `Address already in use` / port dolu | Aynı portu kullanan süreci kapatın veya `--port` ile başka port seçin. |
+| `Address already in use` | Aynı portu kullanan süreci kapatın veya `--port` ile başka port seçin. |
 | Telefondan bağlanmıyor | `--host 0.0.0.0` kullandığınızdan, güvenlik duvarının izin verdiğinden ve cihazların aynı ağda olduğundan emin olun. |
-| Giriş yapılıyor ama ekran boş kalıyor | `data/` klasörünün `.py` dosyalarıyla aynı dizinde olduğundan emin olun; konsol çıktısında eksik dosya hatası olup olmadığına bakın. |
-| İlerleme kaydedilmiyor | `--state` yolunun yazılabilir olduğundan emin olun; klasör `mock_state.json` yazma iznine sahip olmalı. |
-| Bozuk denemeden sonra temiz başlangıç | Sunucuyu durdurup `mock_state.json` dosyasını silin ya da `--fresh-state` ile başlatın. |
+| Eksik modül / `FileNotFoundError` | `tools/` ve `research/` klasörlerini eksiksiz kopyaladığınızdan emin olun; sunucuyu depo kökünden çalıştırın. |
+| İlerleme kaydedilmiyor | State klasörünün yazma izni olduğundan emin olun. |
+| Bozuk denemeden sonra temiz başlangıç | Sunucuyu durdurup `tools/mock_state.json` + `tools/mock_state.db*` dosyalarını silin (bkz. Durum Yönetimi). |
+| Arayüz boş / girişten sonra takılma | Konsol ve `err.log` çıktısındaki Python hatasına bakın; state dosyası yeni sürümle uyumsuzsa temiz başlangıç yapın. |
 
 ---
 
 ## Yasal Uyarı
 
-- Bu proje **resmi değildir**; Century Games veya herhangi bir iştirakiyle bağlantılı
-  değildir, onlar tarafından onaylanmamıştır.
-- Tüm oyun isimleri, protokol şemaları ve ilgili veriler hak sahiplerine aittir.
-- Depodaki kod ve veriler yalnızca **eğitim, güvenlik araştırması ve kişisel test**
-  amacıyla sunulmuştur. Ticari kullanım veya çevrim içi hizmetlerde kötüye kullanım
-  amaçlanmamıştır.
+- Bu proje **resmi değildir**; Century Games veya herhangi bir iştirakiyle
+  bağlantılı değildir, onlar tarafından onaylanmamıştır.
+- Tüm oyun isimleri, protokol şemaları, oyun içi config/veriler ve ilgili
+  materyaller hak sahiplerine aittir.
+- Depodaki kod ve veriler yalnızca **eğitim, güvenlik araştırması ve kişisel
+  test** amacıyla sunulmuştur. Ticari kullanım veya çevrim içi hizmetlerde
+  kötüye kullanım amaçlanmamıştır.
 - Kullanımdan doğabilecek sorumluluk kullanıcıya aittir.

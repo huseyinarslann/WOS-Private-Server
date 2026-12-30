@@ -815,11 +815,14 @@ def rc4_crypt_pad(data: bytes, state: bytearray, pad_extra: int) -> bytes:
 
 
 if __name__ == "__main__":
+    import sys
     from pathlib import Path
 
-    data_dir = Path(__file__).resolve().parent / "data"
     for tag in ("c2s", "s2c"):
-        p = data_dir / f"game_proto_game_proto_{tag}.txt"
+        p = Path(f"research/game_proto_game_proto_{tag}.txt")
+        if not p.exists():
+            # allow running from tools/
+            p = Path(f"../research/game_proto_game_proto_{tag}.txt")
         text = p.read_text("utf8")
         pr = Parser(text).parse()
         print(tag, "types", len(pr.types), "protocols", len(pr.protocols))

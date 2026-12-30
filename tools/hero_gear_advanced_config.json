@@ -1,0 +1,3667 @@
+{
+ "meta": {
+  "source": "client hero_equipment_talent / hero_equipment_config / hero_exclusive_equipment / exclusive_equipment_strength / hero_config / systemconfig (v1.35.46) + MIT hero-gear-mastery-forging.json",
+  "item_ids": {
+   "500240": "Mastery Forging material (talent cost; dataset essence-stones)",
+   "501001": "equipment returned by talent recast (talented_recast_return_equipmentid)",
+   "exclusive_cost_id": "per-hero exclusive equipment item (500250.. in hero_exclusive_equipment)",
+   "101": "diamond (paid talent recast)"
+  },
+  "rules": [
+   "Mastery Forging = hero_equipment_talent rows (rlv/rstage), progression = GetNextEquipTalentLevelConf",
+   "cost: 500240 x cost_count from backpack + cost_equipment_num eligible spare gear (quality >= talented_equipment_min_quality, not worn, rlv<=10, slv<=100)",
+   "gates: furnace >= 20, target gear quality >= 5, target slv >= need_strength_level (20)",
+   "recast: 50% of spent 500240 returned + cost_equipment_num total of 501001; free cd 86400s on rlv_ts, paid 100 diamonds (101)",
+   "Exclusive Gear: hero quality >= 5, hero star >= 6, furnace >= 15, hero in hero_exclusive_equipment",
+   "Exclusive level 1..10 costs exclusive_cost_id x strength_cost_num for the next level (5,10,...50); rlv recast/strength gates unchanged",
+   "hero.elv: 0 = not activated; req_unlock_exclusive_equipment and req_strengthen_exclusive_equipment from elv=0 both activate level 1 (costs level-1 cost); req_strengthen increments 1..10"
+  ],
+  "validation": {
+   "talent_rows": 84,
+   "talent_essence_total": 2100,
+   "talent_fodder_total": 55,
+   "exclusive_heroes": 61,
+   "exclusive_strength_levels": 10,
+   "gear_quality5_items": 12
+  }
+ },
+ "system": {
+  "talent_open_furnace": 20,
+  "exclusive_open_furnace": 15,
+  "exclusive_need_hero_quality": 5,
+  "exclusive_need_hero_star": 6,
+  "talent_cost_equipment_min_quality": 5,
+  "talented_equipment_min_quality": 5,
+  "talented_recast_limit_level": 10,
+  "talented_recast_limit_strengthen_level": 100,
+  "talented_recast_return_percent": 50,
+  "talented_recast_return_equipmentid": 501001,
+  "talented_recast_free_cd": 86400,
+  "talented_recast_cost": [
+   101,
+   100
+  ],
+  "strength_recast_return_item": 500230,
+  "strength_recast_return_percent": 100,
+  "strength_recast_free_cd": 86400,
+  "strength_recast_cost": [
+   101,
+   100
+  ],
+  "function_open_furnace": 15,
+  "function_show_furnace": 13
+ },
+ "talent_sequence": [
+  "1-0",
+  "2-0",
+  "3-0",
+  "4-0",
+  "4-1",
+  "4-2",
+  "4-3",
+  "4-4",
+  "5-0",
+  "5-1",
+  "5-2",
+  "5-3",
+  "5-4",
+  "6-0",
+  "6-1",
+  "6-2",
+  "6-3",
+  "6-4",
+  "7-0",
+  "7-1",
+  "7-2",
+  "7-3",
+  "7-4",
+  "8-0",
+  "8-1",
+  "8-2",
+  "8-3",
+  "8-4",
+  "9-0",
+  "9-1",
+  "9-2",
+  "9-3",
+  "9-4",
+  "10-0",
+  "10-1",
+  "10-2",
+  "10-3",
+  "10-4",
+  "11-0",
+  "11-1",
+  "11-2",
+  "11-3",
+  "11-4",
+  "12-0",
+  "12-1",
+  "12-2",
+  "12-3",
+  "12-4",
+  "13-0",
+  "13-1",
+  "13-2",
+  "13-3",
+  "13-4",
+  "14-0",
+  "14-1",
+  "14-2",
+  "14-3",
+  "14-4",
+  "15-0",
+  "15-1",
+  "15-2",
+  "15-3",
+  "15-4",
+  "16-0",
+  "16-1",
+  "16-2",
+  "16-3",
+  "16-4",
+  "17-0",
+  "17-1",
+  "17-2",
+  "17-3",
+  "17-4",
+  "18-0",
+  "18-1",
+  "18-2",
+  "18-3",
+  "18-4",
+  "19-0",
+  "19-1",
+  "19-2",
+  "19-3",
+  "19-4",
+  "20-0"
+ ],
+ "talent": {
+  "1-0": {
+   "level": 1,
+   "stage": 0,
+   "power_percentage": 10,
+   "attr_percentage": 10,
+   "cost_item": 500240,
+   "cost_count": 10,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "2-0": {
+   "level": 2,
+   "stage": 0,
+   "power_percentage": 20,
+   "attr_percentage": 20,
+   "cost_item": 500240,
+   "cost_count": 20,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "3-0": {
+   "level": 3,
+   "stage": 0,
+   "power_percentage": 30,
+   "attr_percentage": 30,
+   "cost_item": 500240,
+   "cost_count": 30,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "4-0": {
+   "level": 4,
+   "stage": 0,
+   "power_percentage": 40,
+   "attr_percentage": 40,
+   "cost_item": 500240,
+   "cost_count": 40,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "5-0": {
+   "level": 5,
+   "stage": 0,
+   "power_percentage": 50,
+   "attr_percentage": 50,
+   "cost_item": 500240,
+   "cost_count": 10,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "6-0": {
+   "level": 6,
+   "stage": 0,
+   "power_percentage": 60,
+   "attr_percentage": 60,
+   "cost_item": 500240,
+   "cost_count": 12,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "7-0": {
+   "level": 7,
+   "stage": 0,
+   "power_percentage": 70,
+   "attr_percentage": 70,
+   "cost_item": 500240,
+   "cost_count": 14,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "8-0": {
+   "level": 8,
+   "stage": 0,
+   "power_percentage": 80,
+   "attr_percentage": 80,
+   "cost_item": 500240,
+   "cost_count": 16,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "9-0": {
+   "level": 9,
+   "stage": 0,
+   "power_percentage": 90,
+   "attr_percentage": 90,
+   "cost_item": 500240,
+   "cost_count": 18,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "10-0": {
+   "level": 10,
+   "stage": 0,
+   "power_percentage": 100,
+   "attr_percentage": 100,
+   "cost_item": 500240,
+   "cost_count": 20,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "11-0": {
+   "level": 11,
+   "stage": 0,
+   "power_percentage": 110,
+   "attr_percentage": 110,
+   "cost_item": 500240,
+   "cost_count": 22,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "12-0": {
+   "level": 12,
+   "stage": 0,
+   "power_percentage": 120,
+   "attr_percentage": 120,
+   "cost_item": 500240,
+   "cost_count": 24,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "13-0": {
+   "level": 13,
+   "stage": 0,
+   "power_percentage": 130,
+   "attr_percentage": 130,
+   "cost_item": 500240,
+   "cost_count": 26,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "14-0": {
+   "level": 14,
+   "stage": 0,
+   "power_percentage": 140,
+   "attr_percentage": 140,
+   "cost_item": 500240,
+   "cost_count": 28,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "15-0": {
+   "level": 15,
+   "stage": 0,
+   "power_percentage": 150,
+   "attr_percentage": 150,
+   "cost_item": 500240,
+   "cost_count": 30,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "16-0": {
+   "level": 16,
+   "stage": 0,
+   "power_percentage": 160,
+   "attr_percentage": 160,
+   "cost_item": 500240,
+   "cost_count": 32,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "17-0": {
+   "level": 17,
+   "stage": 0,
+   "power_percentage": 170,
+   "attr_percentage": 170,
+   "cost_item": 500240,
+   "cost_count": 34,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "18-0": {
+   "level": 18,
+   "stage": 0,
+   "power_percentage": 180,
+   "attr_percentage": 180,
+   "cost_item": 500240,
+   "cost_count": 36,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "19-0": {
+   "level": 19,
+   "stage": 0,
+   "power_percentage": 190,
+   "attr_percentage": 190,
+   "cost_item": 500240,
+   "cost_count": 38,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "20-0": {
+   "level": 20,
+   "stage": 0,
+   "power_percentage": 200,
+   "attr_percentage": 200,
+   "cost_item": 500240,
+   "cost_count": 40,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "4-1": {
+   "level": 4,
+   "stage": 1,
+   "power_percentage": 42,
+   "attr_percentage": 42,
+   "cost_item": 500240,
+   "cost_count": 10,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "4-2": {
+   "level": 4,
+   "stage": 2,
+   "power_percentage": 44,
+   "attr_percentage": 44,
+   "cost_item": 500240,
+   "cost_count": 10,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "4-3": {
+   "level": 4,
+   "stage": 3,
+   "power_percentage": 46,
+   "attr_percentage": 46,
+   "cost_item": 500240,
+   "cost_count": 10,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "4-4": {
+   "level": 4,
+   "stage": 4,
+   "power_percentage": 48,
+   "attr_percentage": 48,
+   "cost_item": 500240,
+   "cost_count": 10,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "5-1": {
+   "level": 5,
+   "stage": 1,
+   "power_percentage": 52,
+   "attr_percentage": 52,
+   "cost_item": 500240,
+   "cost_count": 12,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "5-2": {
+   "level": 5,
+   "stage": 2,
+   "power_percentage": 54,
+   "attr_percentage": 54,
+   "cost_item": 500240,
+   "cost_count": 12,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "5-3": {
+   "level": 5,
+   "stage": 3,
+   "power_percentage": 56,
+   "attr_percentage": 56,
+   "cost_item": 500240,
+   "cost_count": 12,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "5-4": {
+   "level": 5,
+   "stage": 4,
+   "power_percentage": 58,
+   "attr_percentage": 58,
+   "cost_item": 500240,
+   "cost_count": 12,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "6-1": {
+   "level": 6,
+   "stage": 1,
+   "power_percentage": 62,
+   "attr_percentage": 62,
+   "cost_item": 500240,
+   "cost_count": 14,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "6-2": {
+   "level": 6,
+   "stage": 2,
+   "power_percentage": 64,
+   "attr_percentage": 64,
+   "cost_item": 500240,
+   "cost_count": 14,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "6-3": {
+   "level": 6,
+   "stage": 3,
+   "power_percentage": 66,
+   "attr_percentage": 66,
+   "cost_item": 500240,
+   "cost_count": 14,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "6-4": {
+   "level": 6,
+   "stage": 4,
+   "power_percentage": 68,
+   "attr_percentage": 68,
+   "cost_item": 500240,
+   "cost_count": 14,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "7-1": {
+   "level": 7,
+   "stage": 1,
+   "power_percentage": 72,
+   "attr_percentage": 72,
+   "cost_item": 500240,
+   "cost_count": 16,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "7-2": {
+   "level": 7,
+   "stage": 2,
+   "power_percentage": 74,
+   "attr_percentage": 74,
+   "cost_item": 500240,
+   "cost_count": 16,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "7-3": {
+   "level": 7,
+   "stage": 3,
+   "power_percentage": 76,
+   "attr_percentage": 76,
+   "cost_item": 500240,
+   "cost_count": 16,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "7-4": {
+   "level": 7,
+   "stage": 4,
+   "power_percentage": 78,
+   "attr_percentage": 78,
+   "cost_item": 500240,
+   "cost_count": 16,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "8-1": {
+   "level": 8,
+   "stage": 1,
+   "power_percentage": 82,
+   "attr_percentage": 82,
+   "cost_item": 500240,
+   "cost_count": 18,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "8-2": {
+   "level": 8,
+   "stage": 2,
+   "power_percentage": 84,
+   "attr_percentage": 84,
+   "cost_item": 500240,
+   "cost_count": 18,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "8-3": {
+   "level": 8,
+   "stage": 3,
+   "power_percentage": 86,
+   "attr_percentage": 86,
+   "cost_item": 500240,
+   "cost_count": 18,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "8-4": {
+   "level": 8,
+   "stage": 4,
+   "power_percentage": 88,
+   "attr_percentage": 88,
+   "cost_item": 500240,
+   "cost_count": 18,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "9-1": {
+   "level": 9,
+   "stage": 1,
+   "power_percentage": 92,
+   "attr_percentage": 92,
+   "cost_item": 500240,
+   "cost_count": 20,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "9-2": {
+   "level": 9,
+   "stage": 2,
+   "power_percentage": 94,
+   "attr_percentage": 94,
+   "cost_item": 500240,
+   "cost_count": 20,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "9-3": {
+   "level": 9,
+   "stage": 3,
+   "power_percentage": 96,
+   "attr_percentage": 96,
+   "cost_item": 500240,
+   "cost_count": 20,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "9-4": {
+   "level": 9,
+   "stage": 4,
+   "power_percentage": 98,
+   "attr_percentage": 98,
+   "cost_item": 500240,
+   "cost_count": 20,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "10-1": {
+   "level": 10,
+   "stage": 1,
+   "power_percentage": 102,
+   "attr_percentage": 102,
+   "cost_item": 500240,
+   "cost_count": 22,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "10-2": {
+   "level": 10,
+   "stage": 2,
+   "power_percentage": 104,
+   "attr_percentage": 104,
+   "cost_item": 500240,
+   "cost_count": 22,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "10-3": {
+   "level": 10,
+   "stage": 3,
+   "power_percentage": 106,
+   "attr_percentage": 106,
+   "cost_item": 500240,
+   "cost_count": 22,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "10-4": {
+   "level": 10,
+   "stage": 4,
+   "power_percentage": 108,
+   "attr_percentage": 108,
+   "cost_item": 500240,
+   "cost_count": 22,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "11-1": {
+   "level": 11,
+   "stage": 1,
+   "power_percentage": 112,
+   "attr_percentage": 112,
+   "cost_item": 500240,
+   "cost_count": 24,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "11-2": {
+   "level": 11,
+   "stage": 2,
+   "power_percentage": 114,
+   "attr_percentage": 114,
+   "cost_item": 500240,
+   "cost_count": 24,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "11-3": {
+   "level": 11,
+   "stage": 3,
+   "power_percentage": 116,
+   "attr_percentage": 116,
+   "cost_item": 500240,
+   "cost_count": 24,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "11-4": {
+   "level": 11,
+   "stage": 4,
+   "power_percentage": 118,
+   "attr_percentage": 118,
+   "cost_item": 500240,
+   "cost_count": 24,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "12-1": {
+   "level": 12,
+   "stage": 1,
+   "power_percentage": 122,
+   "attr_percentage": 122,
+   "cost_item": 500240,
+   "cost_count": 26,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "12-2": {
+   "level": 12,
+   "stage": 2,
+   "power_percentage": 124,
+   "attr_percentage": 124,
+   "cost_item": 500240,
+   "cost_count": 26,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "12-3": {
+   "level": 12,
+   "stage": 3,
+   "power_percentage": 126,
+   "attr_percentage": 126,
+   "cost_item": 500240,
+   "cost_count": 26,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "12-4": {
+   "level": 12,
+   "stage": 4,
+   "power_percentage": 128,
+   "attr_percentage": 128,
+   "cost_item": 500240,
+   "cost_count": 26,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "13-1": {
+   "level": 13,
+   "stage": 1,
+   "power_percentage": 132,
+   "attr_percentage": 132,
+   "cost_item": 500240,
+   "cost_count": 28,
+   "cost_equipment_num": 0,
+   "need_strength_level": 20
+  },
+  "13-2": {
+   "level": 13,
+   "stage": 2,
+   "power_percentage": 134,
+   "attr_percentage": 134,
+   "cost_item": 500240,
+   "cost_count": 28,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "13-3": {
+   "level": 13,
+   "stage": 3,
+   "power_percentage": 136,
+   "attr_percentage": 136,
+   "cost_item": 500240,
+   "cost_count": 28,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "13-4": {
+   "level": 13,
+   "stage": 4,
+   "power_percentage": 138,
+   "attr_percentage": 138,
+   "cost_item": 500240,
+   "cost_count": 28,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "14-1": {
+   "level": 14,
+   "stage": 1,
+   "power_percentage": 142,
+   "attr_percentage": 142,
+   "cost_item": 500240,
+   "cost_count": 30,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "14-2": {
+   "level": 14,
+   "stage": 2,
+   "power_percentage": 144,
+   "attr_percentage": 144,
+   "cost_item": 500240,
+   "cost_count": 30,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "14-3": {
+   "level": 14,
+   "stage": 3,
+   "power_percentage": 146,
+   "attr_percentage": 146,
+   "cost_item": 500240,
+   "cost_count": 30,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "14-4": {
+   "level": 14,
+   "stage": 4,
+   "power_percentage": 148,
+   "attr_percentage": 148,
+   "cost_item": 500240,
+   "cost_count": 30,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "15-1": {
+   "level": 15,
+   "stage": 1,
+   "power_percentage": 152,
+   "attr_percentage": 152,
+   "cost_item": 500240,
+   "cost_count": 32,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "15-2": {
+   "level": 15,
+   "stage": 2,
+   "power_percentage": 154,
+   "attr_percentage": 154,
+   "cost_item": 500240,
+   "cost_count": 32,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "15-3": {
+   "level": 15,
+   "stage": 3,
+   "power_percentage": 156,
+   "attr_percentage": 156,
+   "cost_item": 500240,
+   "cost_count": 32,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "15-4": {
+   "level": 15,
+   "stage": 4,
+   "power_percentage": 158,
+   "attr_percentage": 158,
+   "cost_item": 500240,
+   "cost_count": 32,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "16-1": {
+   "level": 16,
+   "stage": 1,
+   "power_percentage": 162,
+   "attr_percentage": 162,
+   "cost_item": 500240,
+   "cost_count": 34,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "16-2": {
+   "level": 16,
+   "stage": 2,
+   "power_percentage": 164,
+   "attr_percentage": 164,
+   "cost_item": 500240,
+   "cost_count": 34,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "16-3": {
+   "level": 16,
+   "stage": 3,
+   "power_percentage": 166,
+   "attr_percentage": 166,
+   "cost_item": 500240,
+   "cost_count": 34,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "16-4": {
+   "level": 16,
+   "stage": 4,
+   "power_percentage": 168,
+   "attr_percentage": 168,
+   "cost_item": 500240,
+   "cost_count": 34,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "17-1": {
+   "level": 17,
+   "stage": 1,
+   "power_percentage": 172,
+   "attr_percentage": 172,
+   "cost_item": 500240,
+   "cost_count": 36,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "17-2": {
+   "level": 17,
+   "stage": 2,
+   "power_percentage": 174,
+   "attr_percentage": 174,
+   "cost_item": 500240,
+   "cost_count": 36,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "17-3": {
+   "level": 17,
+   "stage": 3,
+   "power_percentage": 176,
+   "attr_percentage": 176,
+   "cost_item": 500240,
+   "cost_count": 36,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "17-4": {
+   "level": 17,
+   "stage": 4,
+   "power_percentage": 178,
+   "attr_percentage": 178,
+   "cost_item": 500240,
+   "cost_count": 36,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "18-1": {
+   "level": 18,
+   "stage": 1,
+   "power_percentage": 182,
+   "attr_percentage": 182,
+   "cost_item": 500240,
+   "cost_count": 38,
+   "cost_equipment_num": 1,
+   "need_strength_level": 20
+  },
+  "18-2": {
+   "level": 18,
+   "stage": 2,
+   "power_percentage": 184,
+   "attr_percentage": 184,
+   "cost_item": 500240,
+   "cost_count": 38,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "18-3": {
+   "level": 18,
+   "stage": 3,
+   "power_percentage": 186,
+   "attr_percentage": 186,
+   "cost_item": 500240,
+   "cost_count": 38,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "18-4": {
+   "level": 18,
+   "stage": 4,
+   "power_percentage": 188,
+   "attr_percentage": 188,
+   "cost_item": 500240,
+   "cost_count": 38,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "19-1": {
+   "level": 19,
+   "stage": 1,
+   "power_percentage": 192,
+   "attr_percentage": 192,
+   "cost_item": 500240,
+   "cost_count": 40,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "19-2": {
+   "level": 19,
+   "stage": 2,
+   "power_percentage": 194,
+   "attr_percentage": 194,
+   "cost_item": 500240,
+   "cost_count": 40,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "19-3": {
+   "level": 19,
+   "stage": 3,
+   "power_percentage": 196,
+   "attr_percentage": 196,
+   "cost_item": 500240,
+   "cost_count": 40,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  },
+  "19-4": {
+   "level": 19,
+   "stage": 4,
+   "power_percentage": 198,
+   "attr_percentage": 198,
+   "cost_item": 500240,
+   "cost_count": 40,
+   "cost_equipment_num": 2,
+   "need_strength_level": 20
+  }
+ },
+ "equipment": {
+  "1011101": {
+   "quality": 1,
+   "part": 1,
+   "arm_type": 1,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 2000,
+   "def_ratio": 0,
+   "hp_ratio": 1000
+  },
+  "1011201": {
+   "quality": 2,
+   "part": 1,
+   "arm_type": 1,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 2750,
+   "def_ratio": 0,
+   "hp_ratio": 1375
+  },
+  "1011301": {
+   "quality": 3,
+   "part": 1,
+   "arm_type": 1,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 3250,
+   "def_ratio": 0,
+   "hp_ratio": 1625
+  },
+  "1011401": {
+   "quality": 4,
+   "part": 1,
+   "arm_type": 1,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 4000,
+   "def_ratio": 0,
+   "hp_ratio": 2000
+  },
+  "1011501": {
+   "quality": 5,
+   "part": 1,
+   "arm_type": 1,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 5000,
+   "def_ratio": 0,
+   "hp_ratio": 2500
+  },
+  "1012101": {
+   "quality": 1,
+   "part": 1,
+   "arm_type": 2,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 2000,
+   "def_ratio": 0,
+   "hp_ratio": 1000
+  },
+  "1012201": {
+   "quality": 2,
+   "part": 1,
+   "arm_type": 2,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 2750,
+   "def_ratio": 0,
+   "hp_ratio": 1375
+  },
+  "1012301": {
+   "quality": 3,
+   "part": 1,
+   "arm_type": 2,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 3250,
+   "def_ratio": 0,
+   "hp_ratio": 1625
+  },
+  "1012401": {
+   "quality": 4,
+   "part": 1,
+   "arm_type": 2,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 4000,
+   "def_ratio": 0,
+   "hp_ratio": 2000
+  },
+  "1012501": {
+   "quality": 5,
+   "part": 1,
+   "arm_type": 2,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 5000,
+   "def_ratio": 0,
+   "hp_ratio": 2500
+  },
+  "1013101": {
+   "quality": 1,
+   "part": 1,
+   "arm_type": 3,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 2000,
+   "def_ratio": 0,
+   "hp_ratio": 1000
+  },
+  "1013201": {
+   "quality": 2,
+   "part": 1,
+   "arm_type": 3,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 2750,
+   "def_ratio": 0,
+   "hp_ratio": 1375
+  },
+  "1013301": {
+   "quality": 3,
+   "part": 1,
+   "arm_type": 3,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 3250,
+   "def_ratio": 0,
+   "hp_ratio": 1625
+  },
+  "1013401": {
+   "quality": 4,
+   "part": 1,
+   "arm_type": 3,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 4000,
+   "def_ratio": 0,
+   "hp_ratio": 2000
+  },
+  "1013501": {
+   "quality": 5,
+   "part": 1,
+   "arm_type": 3,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 5000,
+   "def_ratio": 0,
+   "hp_ratio": 2500
+  },
+  "1021101": {
+   "quality": 1,
+   "part": 2,
+   "arm_type": 1,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 0,
+   "def_ratio": 2000,
+   "hp_ratio": 1000
+  },
+  "1021201": {
+   "quality": 2,
+   "part": 2,
+   "arm_type": 1,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 0,
+   "def_ratio": 2750,
+   "hp_ratio": 1375
+  },
+  "1021301": {
+   "quality": 3,
+   "part": 2,
+   "arm_type": 1,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 0,
+   "def_ratio": 3250,
+   "hp_ratio": 1625
+  },
+  "1021401": {
+   "quality": 4,
+   "part": 2,
+   "arm_type": 1,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 0,
+   "def_ratio": 4000,
+   "hp_ratio": 2000
+  },
+  "1021501": {
+   "quality": 5,
+   "part": 2,
+   "arm_type": 1,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 0,
+   "def_ratio": 5000,
+   "hp_ratio": 2500
+  },
+  "1022101": {
+   "quality": 1,
+   "part": 2,
+   "arm_type": 2,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 0,
+   "def_ratio": 2000,
+   "hp_ratio": 1000
+  },
+  "1022201": {
+   "quality": 2,
+   "part": 2,
+   "arm_type": 2,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 0,
+   "def_ratio": 2750,
+   "hp_ratio": 1375
+  },
+  "1022301": {
+   "quality": 3,
+   "part": 2,
+   "arm_type": 2,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 0,
+   "def_ratio": 3250,
+   "hp_ratio": 1625
+  },
+  "1022401": {
+   "quality": 4,
+   "part": 2,
+   "arm_type": 2,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 0,
+   "def_ratio": 4000,
+   "hp_ratio": 2000
+  },
+  "1022501": {
+   "quality": 5,
+   "part": 2,
+   "arm_type": 2,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 0,
+   "def_ratio": 5000,
+   "hp_ratio": 2500
+  },
+  "1023101": {
+   "quality": 1,
+   "part": 2,
+   "arm_type": 3,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 0,
+   "def_ratio": 2000,
+   "hp_ratio": 1000
+  },
+  "1023201": {
+   "quality": 2,
+   "part": 2,
+   "arm_type": 3,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 0,
+   "def_ratio": 2750,
+   "hp_ratio": 1375
+  },
+  "1023301": {
+   "quality": 3,
+   "part": 2,
+   "arm_type": 3,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 0,
+   "def_ratio": 3250,
+   "hp_ratio": 1625
+  },
+  "1023401": {
+   "quality": 4,
+   "part": 2,
+   "arm_type": 3,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 0,
+   "def_ratio": 4000,
+   "hp_ratio": 2000
+  },
+  "1023501": {
+   "quality": 5,
+   "part": 2,
+   "arm_type": 3,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 0,
+   "def_ratio": 5000,
+   "hp_ratio": 2500
+  },
+  "1031101": {
+   "quality": 1,
+   "part": 3,
+   "arm_type": 1,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 0,
+   "def_ratio": 2000,
+   "hp_ratio": 1000
+  },
+  "1031201": {
+   "quality": 2,
+   "part": 3,
+   "arm_type": 1,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 0,
+   "def_ratio": 2750,
+   "hp_ratio": 1375
+  },
+  "1031301": {
+   "quality": 3,
+   "part": 3,
+   "arm_type": 1,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 0,
+   "def_ratio": 3250,
+   "hp_ratio": 1625
+  },
+  "1031401": {
+   "quality": 4,
+   "part": 3,
+   "arm_type": 1,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 0,
+   "def_ratio": 4000,
+   "hp_ratio": 2000
+  },
+  "1031501": {
+   "quality": 5,
+   "part": 3,
+   "arm_type": 1,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 0,
+   "def_ratio": 5000,
+   "hp_ratio": 2500
+  },
+  "1032101": {
+   "quality": 1,
+   "part": 3,
+   "arm_type": 2,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 0,
+   "def_ratio": 2000,
+   "hp_ratio": 1000
+  },
+  "1032201": {
+   "quality": 2,
+   "part": 3,
+   "arm_type": 2,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 0,
+   "def_ratio": 2750,
+   "hp_ratio": 1375
+  },
+  "1032301": {
+   "quality": 3,
+   "part": 3,
+   "arm_type": 2,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 0,
+   "def_ratio": 3250,
+   "hp_ratio": 1625
+  },
+  "1032401": {
+   "quality": 4,
+   "part": 3,
+   "arm_type": 2,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 0,
+   "def_ratio": 4000,
+   "hp_ratio": 2000
+  },
+  "1032501": {
+   "quality": 5,
+   "part": 3,
+   "arm_type": 2,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 0,
+   "def_ratio": 5000,
+   "hp_ratio": 2500
+  },
+  "1033101": {
+   "quality": 1,
+   "part": 3,
+   "arm_type": 3,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 0,
+   "def_ratio": 2000,
+   "hp_ratio": 1000
+  },
+  "1033201": {
+   "quality": 2,
+   "part": 3,
+   "arm_type": 3,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 0,
+   "def_ratio": 2750,
+   "hp_ratio": 1375
+  },
+  "1033301": {
+   "quality": 3,
+   "part": 3,
+   "arm_type": 3,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 0,
+   "def_ratio": 3250,
+   "hp_ratio": 1625
+  },
+  "1033401": {
+   "quality": 4,
+   "part": 3,
+   "arm_type": 3,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 0,
+   "def_ratio": 4000,
+   "hp_ratio": 2000
+  },
+  "1033501": {
+   "quality": 5,
+   "part": 3,
+   "arm_type": 3,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 0,
+   "def_ratio": 5000,
+   "hp_ratio": 2500
+  },
+  "1041101": {
+   "quality": 1,
+   "part": 4,
+   "arm_type": 1,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 2000,
+   "def_ratio": 0,
+   "hp_ratio": 1000
+  },
+  "1041201": {
+   "quality": 2,
+   "part": 4,
+   "arm_type": 1,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 2750,
+   "def_ratio": 0,
+   "hp_ratio": 1375
+  },
+  "1041301": {
+   "quality": 3,
+   "part": 4,
+   "arm_type": 1,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 3250,
+   "def_ratio": 0,
+   "hp_ratio": 1625
+  },
+  "1041401": {
+   "quality": 4,
+   "part": 4,
+   "arm_type": 1,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 4000,
+   "def_ratio": 0,
+   "hp_ratio": 2000
+  },
+  "1041501": {
+   "quality": 5,
+   "part": 4,
+   "arm_type": 1,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 5000,
+   "def_ratio": 0,
+   "hp_ratio": 2500
+  },
+  "1042101": {
+   "quality": 1,
+   "part": 4,
+   "arm_type": 2,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 2000,
+   "def_ratio": 0,
+   "hp_ratio": 1000
+  },
+  "1042201": {
+   "quality": 2,
+   "part": 4,
+   "arm_type": 2,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 2750,
+   "def_ratio": 0,
+   "hp_ratio": 1375
+  },
+  "1042301": {
+   "quality": 3,
+   "part": 4,
+   "arm_type": 2,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 3250,
+   "def_ratio": 0,
+   "hp_ratio": 1625
+  },
+  "1042401": {
+   "quality": 4,
+   "part": 4,
+   "arm_type": 2,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 4000,
+   "def_ratio": 0,
+   "hp_ratio": 2000
+  },
+  "1042501": {
+   "quality": 5,
+   "part": 4,
+   "arm_type": 2,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 5000,
+   "def_ratio": 0,
+   "hp_ratio": 2500
+  },
+  "1043101": {
+   "quality": 1,
+   "part": 4,
+   "arm_type": 3,
+   "limit": 20,
+   "material_exp": 10,
+   "power_ratio": 1000,
+   "atk_ratio": 2000,
+   "def_ratio": 0,
+   "hp_ratio": 1000
+  },
+  "1043201": {
+   "quality": 2,
+   "part": 4,
+   "arm_type": 3,
+   "limit": 40,
+   "material_exp": 30,
+   "power_ratio": 1375,
+   "atk_ratio": 2750,
+   "def_ratio": 0,
+   "hp_ratio": 1375
+  },
+  "1043301": {
+   "quality": 3,
+   "part": 4,
+   "arm_type": 3,
+   "limit": 60,
+   "material_exp": 60,
+   "power_ratio": 1625,
+   "atk_ratio": 3250,
+   "def_ratio": 0,
+   "hp_ratio": 1625
+  },
+  "1043401": {
+   "quality": 4,
+   "part": 4,
+   "arm_type": 3,
+   "limit": 80,
+   "material_exp": 150,
+   "power_ratio": 2000,
+   "atk_ratio": 4000,
+   "def_ratio": 0,
+   "hp_ratio": 2000
+  },
+  "1043501": {
+   "quality": 5,
+   "part": 4,
+   "arm_type": 3,
+   "limit": 200,
+   "material_exp": 0,
+   "power_ratio": 2500,
+   "atk_ratio": 5000,
+   "def_ratio": 0,
+   "hp_ratio": 2500
+  }
+ },
+ "hero_quality": {
+  "50000": 3,
+  "50001": 3,
+  "50002": 3,
+  "50003": 3,
+  "50004": 4,
+  "50005": 4,
+  "50006": 4,
+  "50007": 4,
+  "50008": 4,
+  "50009": 5,
+  "50010": 5,
+  "50011": 5,
+  "50012": 5,
+  "50013": 5,
+  "50014": 5,
+  "50015": 5,
+  "50016": 5,
+  "50017": 5,
+  "50018": 5,
+  "50019": 5,
+  "50020": 5,
+  "50021": 5,
+  "50022": 5,
+  "50023": 5,
+  "50024": 5,
+  "50025": 5,
+  "50026": 5,
+  "50027": 4,
+  "50028": 4,
+  "50029": 4,
+  "50030": 5,
+  "50031": 5,
+  "50032": 5,
+  "50033": 5,
+  "50034": 5,
+  "50035": 5,
+  "50036": 5,
+  "50037": 4,
+  "50038": 5,
+  "50039": 5,
+  "50040": 5,
+  "50041": 5,
+  "50042": 5,
+  "50043": 5,
+  "50044": 5,
+  "50045": 5,
+  "50046": 5,
+  "50047": 5,
+  "50048": 5,
+  "50049": 5,
+  "50050": 5,
+  "50051": 5,
+  "50052": 5,
+  "50053": 5,
+  "50054": 5,
+  "50055": 5,
+  "50056": 5,
+  "50057": 5,
+  "50058": 5,
+  "50059": 5,
+  "50060": 5,
+  "50061": 5,
+  "50062": 5,
+  "50063": 5,
+  "50064": 5,
+  "50065": 5,
+  "50066": 5,
+  "50067": 5,
+  "50068": 5,
+  "50069": 5,
+  "50070": 5,
+  "50071": 5,
+  "50072": 5,
+  "50073": 5
+ },
+ "exclusive": {
+  "50009": {
+   "hero_id": 50009,
+   "cost_id": 500250,
+   "exclusive_id": 1050009,
+   "power_ratio": 11000,
+   "atk_ratio": 11000,
+   "def_ratio": 11000,
+   "hp_ratio": 11000,
+   "pve_skill_id": 500097,
+   "slg_skill_id": 500098,
+   "slg_attr": [
+    [
+     10103,
+     11100
+    ],
+    [
+     10104,
+     11100
+    ]
+   ],
+   "name_key": "equipment_name_1050009",
+   "icon": "equipment_icon_1050009"
+  },
+  "50010": {
+   "hero_id": 50010,
+   "cost_id": 500251,
+   "exclusive_id": 1050010,
+   "power_ratio": 14000,
+   "atk_ratio": 14000,
+   "def_ratio": 14000,
+   "hp_ratio": 14000,
+   "pve_skill_id": 500107,
+   "slg_skill_id": 500108,
+   "slg_attr": [
+    [
+     10103,
+     14000
+    ],
+    [
+     10104,
+     14000
+    ]
+   ],
+   "name_key": "equipment_name_1050010",
+   "icon": "equipment_icon_1050010"
+  },
+  "50011": {
+   "hero_id": 50011,
+   "cost_id": 500252,
+   "exclusive_id": 1050011,
+   "power_ratio": 12500,
+   "atk_ratio": 12500,
+   "def_ratio": 12500,
+   "hp_ratio": 12500,
+   "pve_skill_id": 500117,
+   "slg_skill_id": 500118,
+   "slg_attr": [
+    [
+     10103,
+     12500
+    ],
+    [
+     10104,
+     12500
+    ]
+   ],
+   "name_key": "equipment_name_1050011",
+   "icon": "equipment_icon_1050011"
+  },
+  "50012": {
+   "hero_id": 50012,
+   "cost_id": 500253,
+   "exclusive_id": 1050012,
+   "power_ratio": 10000,
+   "atk_ratio": 10000,
+   "def_ratio": 10000,
+   "hp_ratio": 10000,
+   "pve_skill_id": 500127,
+   "slg_skill_id": 500128,
+   "slg_attr": [
+    [
+     10107,
+     10000
+    ],
+    [
+     10108,
+     10000
+    ]
+   ],
+   "name_key": "equipment_name_1050012",
+   "icon": "equipment_icon_1050012"
+  },
+  "50013": {
+   "hero_id": 50013,
+   "cost_id": 500254,
+   "exclusive_id": 1050013,
+   "power_ratio": 12000,
+   "atk_ratio": 12000,
+   "def_ratio": 12000,
+   "hp_ratio": 12000,
+   "pve_skill_id": 500137,
+   "slg_skill_id": 500138,
+   "slg_attr": [
+    [
+     10107,
+     12000
+    ],
+    [
+     10108,
+     12000
+    ]
+   ],
+   "name_key": "equipment_name_1050013",
+   "icon": "equipment_icon_1050013"
+  },
+  "50014": {
+   "hero_id": 50014,
+   "cost_id": 500255,
+   "exclusive_id": 1050014,
+   "power_ratio": 18500,
+   "atk_ratio": 18500,
+   "def_ratio": 18500,
+   "hp_ratio": 18500,
+   "pve_skill_id": 500147,
+   "slg_skill_id": 500148,
+   "slg_attr": [
+    [
+     10107,
+     18500
+    ],
+    [
+     10108,
+     18500
+    ]
+   ],
+   "name_key": "equipment_name_1050014",
+   "icon": "equipment_icon_1050014"
+  },
+  "50015": {
+   "hero_id": 50015,
+   "cost_id": 500256,
+   "exclusive_id": 1050015,
+   "power_ratio": 32100,
+   "atk_ratio": 32100,
+   "def_ratio": 32100,
+   "hp_ratio": 32100,
+   "pve_skill_id": 500157,
+   "slg_skill_id": 500158,
+   "slg_attr": [
+    [
+     10107,
+     32100
+    ],
+    [
+     10108,
+     32100
+    ]
+   ],
+   "name_key": "equipment_name_1050015",
+   "icon": "equipment_icon_1050015"
+  },
+  "50016": {
+   "hero_id": 50016,
+   "cost_id": 500257,
+   "exclusive_id": 1050016,
+   "power_ratio": 14000,
+   "atk_ratio": 14000,
+   "def_ratio": 14000,
+   "hp_ratio": 14000,
+   "pve_skill_id": 500167,
+   "slg_skill_id": 500168,
+   "slg_attr": [
+    [
+     10107,
+     14000
+    ],
+    [
+     10108,
+     14000
+    ]
+   ],
+   "name_key": "equipment_name_1050016",
+   "icon": "equipment_icon_1050016"
+  },
+  "50017": {
+   "hero_id": 50017,
+   "cost_id": 500258,
+   "exclusive_id": 1050017,
+   "power_ratio": 10000,
+   "atk_ratio": 10000,
+   "def_ratio": 10000,
+   "hp_ratio": 10000,
+   "pve_skill_id": 500177,
+   "slg_skill_id": 500178,
+   "slg_attr": [
+    [
+     10111,
+     10000
+    ],
+    [
+     10112,
+     10000
+    ]
+   ],
+   "name_key": "equipment_name_1050017",
+   "icon": "equipment_icon_1050017"
+  },
+  "50018": {
+   "hero_id": 50018,
+   "cost_id": 500259,
+   "exclusive_id": 1050018,
+   "power_ratio": 12000,
+   "atk_ratio": 12000,
+   "def_ratio": 12000,
+   "hp_ratio": 12000,
+   "pve_skill_id": 500187,
+   "slg_skill_id": 500188,
+   "slg_attr": [
+    [
+     10111,
+     12000
+    ],
+    [
+     10112,
+     12000
+    ]
+   ],
+   "name_key": "equipment_name_1050018",
+   "icon": "equipment_icon_1050018"
+  },
+  "50019": {
+   "hero_id": 50019,
+   "cost_id": 500260,
+   "exclusive_id": 1050019,
+   "power_ratio": 26700,
+   "atk_ratio": 26700,
+   "def_ratio": 26700,
+   "hp_ratio": 26700,
+   "pve_skill_id": 500197,
+   "slg_skill_id": 500198,
+   "slg_attr": [
+    [
+     10103,
+     26700
+    ],
+    [
+     10104,
+     26700
+    ]
+   ],
+   "name_key": "equipment_name_1050019",
+   "icon": "equipment_icon_1050019"
+  },
+  "50020": {
+   "hero_id": 50020,
+   "cost_id": 500261,
+   "exclusive_id": 1050020,
+   "power_ratio": 14000,
+   "atk_ratio": 14000,
+   "def_ratio": 14000,
+   "hp_ratio": 14000,
+   "pve_skill_id": 500207,
+   "slg_skill_id": 500208,
+   "slg_attr": [
+    [
+     10111,
+     14000
+    ],
+    [
+     10112,
+     14000
+    ]
+   ],
+   "name_key": "equipment_name_1050020",
+   "icon": "equipment_icon_1050020"
+  },
+  "50021": {
+   "hero_id": 50021,
+   "cost_id": 500262,
+   "exclusive_id": 1050021,
+   "power_ratio": 12000,
+   "atk_ratio": 12000,
+   "def_ratio": 12000,
+   "hp_ratio": 12000,
+   "pve_skill_id": 500217,
+   "slg_skill_id": 500218,
+   "slg_attr": [
+    [
+     10103,
+     12000
+    ],
+    [
+     10104,
+     12000
+    ]
+   ],
+   "name_key": "equipment_name_1050021",
+   "icon": "equipment_icon_1050021"
+  },
+  "50022": {
+   "hero_id": 50022,
+   "cost_id": 500263,
+   "exclusive_id": 1050022,
+   "power_ratio": 18500,
+   "atk_ratio": 18500,
+   "def_ratio": 18500,
+   "hp_ratio": 18500,
+   "pve_skill_id": 500227,
+   "slg_skill_id": 500228,
+   "slg_attr": [
+    [
+     10111,
+     18500
+    ],
+    [
+     10112,
+     18500
+    ]
+   ],
+   "name_key": "equipment_name_1050022",
+   "icon": "equipment_icon_1050022"
+  },
+  "50023": {
+   "hero_id": 50023,
+   "cost_id": 500264,
+   "exclusive_id": 1050023,
+   "power_ratio": 18500,
+   "atk_ratio": 18500,
+   "def_ratio": 18500,
+   "hp_ratio": 18500,
+   "pve_skill_id": 500237,
+   "slg_skill_id": 500238,
+   "slg_attr": [
+    [
+     10103,
+     18500
+    ],
+    [
+     10104,
+     18500
+    ]
+   ],
+   "name_key": "equipment_name_1050023",
+   "icon": "equipment_icon_1050023"
+  },
+  "50024": {
+   "hero_id": 50024,
+   "cost_id": 500265,
+   "exclusive_id": 1050024,
+   "power_ratio": 22200,
+   "atk_ratio": 22200,
+   "def_ratio": 22200,
+   "hp_ratio": 22200,
+   "pve_skill_id": 500247,
+   "slg_skill_id": 500248,
+   "slg_attr": [
+    [
+     10103,
+     22200
+    ],
+    [
+     10104,
+     22200
+    ]
+   ],
+   "name_key": "equipment_name_1050024",
+   "icon": "equipment_icon_1050024"
+  },
+  "50025": {
+   "hero_id": 50025,
+   "cost_id": 500266,
+   "exclusive_id": 1050025,
+   "power_ratio": 22200,
+   "atk_ratio": 22200,
+   "def_ratio": 22200,
+   "hp_ratio": 22200,
+   "pve_skill_id": 500257,
+   "slg_skill_id": 500258,
+   "slg_attr": [
+    [
+     10107,
+     22200
+    ],
+    [
+     10108,
+     22200
+    ]
+   ],
+   "name_key": "equipment_name_1050025",
+   "icon": "equipment_icon_1050025"
+  },
+  "50026": {
+   "hero_id": 50026,
+   "cost_id": 500267,
+   "exclusive_id": 1050026,
+   "power_ratio": 22200,
+   "atk_ratio": 22200,
+   "def_ratio": 22200,
+   "hp_ratio": 22200,
+   "pve_skill_id": 500267,
+   "slg_skill_id": 500268,
+   "slg_attr": [
+    [
+     10111,
+     22200
+    ],
+    [
+     10112,
+     22200
+    ]
+   ],
+   "name_key": "equipment_name_1050026",
+   "icon": "equipment_icon_1050026"
+  },
+  "50030": {
+   "hero_id": 50030,
+   "cost_id": 500268,
+   "exclusive_id": 1050030,
+   "power_ratio": 26700,
+   "atk_ratio": 26700,
+   "def_ratio": 26700,
+   "hp_ratio": 26700,
+   "pve_skill_id": 500307,
+   "slg_skill_id": 500308,
+   "slg_attr": [
+    [
+     10107,
+     26700
+    ],
+    [
+     10108,
+     26700
+    ]
+   ],
+   "name_key": "equipment_name_1050030",
+   "icon": "equipment_icon_1050030"
+  },
+  "50031": {
+   "hero_id": 50031,
+   "cost_id": 500269,
+   "exclusive_id": 1050031,
+   "power_ratio": 26700,
+   "atk_ratio": 26700,
+   "def_ratio": 26700,
+   "hp_ratio": 26700,
+   "pve_skill_id": 500317,
+   "slg_skill_id": 500318,
+   "slg_attr": [
+    [
+     10111,
+     26700
+    ],
+    [
+     10112,
+     26700
+    ]
+   ],
+   "name_key": "equipment_name_1050031",
+   "icon": "equipment_icon_1050031"
+  },
+  "50032": {
+   "hero_id": 50032,
+   "cost_id": 500270,
+   "exclusive_id": 1050032,
+   "power_ratio": 32100,
+   "atk_ratio": 32100,
+   "def_ratio": 32100,
+   "hp_ratio": 32100,
+   "pve_skill_id": 500327,
+   "slg_skill_id": 500328,
+   "slg_attr": [
+    [
+     10103,
+     32100
+    ],
+    [
+     10104,
+     32100
+    ]
+   ],
+   "name_key": "equipment_name_1050032",
+   "icon": "equipment_icon_1050032"
+  },
+  "50033": {
+   "hero_id": 50033,
+   "cost_id": 500271,
+   "exclusive_id": 1050033,
+   "power_ratio": 32100,
+   "atk_ratio": 32100,
+   "def_ratio": 32100,
+   "hp_ratio": 32100,
+   "pve_skill_id": 500337,
+   "slg_skill_id": 500338,
+   "slg_attr": [
+    [
+     10111,
+     32100
+    ],
+    [
+     10112,
+     32100
+    ]
+   ],
+   "name_key": "equipment_name_1050033",
+   "icon": "equipment_icon_1050033"
+  },
+  "50034": {
+   "hero_id": 50034,
+   "cost_id": 500272,
+   "exclusive_id": 1050034,
+   "power_ratio": 38600,
+   "atk_ratio": 38600,
+   "def_ratio": 38600,
+   "hp_ratio": 38600,
+   "pve_skill_id": 500347,
+   "slg_skill_id": 500348,
+   "slg_attr": [
+    [
+     10103,
+     38600
+    ],
+    [
+     10104,
+     38600
+    ]
+   ],
+   "name_key": "equipment_name_1050034",
+   "icon": "equipment_icon_1050034"
+  },
+  "50035": {
+   "hero_id": 50035,
+   "cost_id": 500273,
+   "exclusive_id": 1050035,
+   "power_ratio": 38600,
+   "atk_ratio": 38600,
+   "def_ratio": 38600,
+   "hp_ratio": 38600,
+   "pve_skill_id": 500357,
+   "slg_skill_id": 500358,
+   "slg_attr": [
+    [
+     10107,
+     38600
+    ],
+    [
+     10108,
+     38600
+    ]
+   ],
+   "name_key": "equipment_name_1050035",
+   "icon": "equipment_icon_1050035"
+  },
+  "50036": {
+   "hero_id": 50036,
+   "cost_id": 500274,
+   "exclusive_id": 1050036,
+   "power_ratio": 38600,
+   "atk_ratio": 38600,
+   "def_ratio": 38600,
+   "hp_ratio": 38600,
+   "pve_skill_id": 500367,
+   "slg_skill_id": 500368,
+   "slg_attr": [
+    [
+     10111,
+     38600
+    ],
+    [
+     10112,
+     38600
+    ]
+   ],
+   "name_key": "equipment_name_1050036",
+   "icon": "equipment_icon_1050036"
+  },
+  "50038": {
+   "hero_id": 50038,
+   "cost_id": 500275,
+   "exclusive_id": 1050038,
+   "power_ratio": 46400,
+   "atk_ratio": 46400,
+   "def_ratio": 46400,
+   "hp_ratio": 46400,
+   "pve_skill_id": 500387,
+   "slg_skill_id": 500388,
+   "slg_attr": [
+    [
+     10103,
+     46400
+    ],
+    [
+     10104,
+     46400
+    ]
+   ],
+   "name_key": "equipment_name_1050038",
+   "icon": "equipment_icon_1050038"
+  },
+  "50039": {
+   "hero_id": 50039,
+   "cost_id": 500276,
+   "exclusive_id": 1050039,
+   "power_ratio": 46400,
+   "atk_ratio": 46400,
+   "def_ratio": 46400,
+   "hp_ratio": 46400,
+   "pve_skill_id": 500397,
+   "slg_skill_id": 500398,
+   "slg_attr": [
+    [
+     10107,
+     46400
+    ],
+    [
+     10108,
+     46400
+    ]
+   ],
+   "name_key": "equipment_name_1050039",
+   "icon": "equipment_icon_1050039"
+  },
+  "50040": {
+   "hero_id": 50040,
+   "cost_id": 500277,
+   "exclusive_id": 1050040,
+   "power_ratio": 46400,
+   "atk_ratio": 46400,
+   "def_ratio": 46400,
+   "hp_ratio": 46400,
+   "pve_skill_id": 500407,
+   "slg_skill_id": 500408,
+   "slg_attr": [
+    [
+     10111,
+     46400
+    ],
+    [
+     10112,
+     46400
+    ]
+   ],
+   "name_key": "equipment_name_1050040",
+   "icon": "equipment_icon_1050040"
+  },
+  "50041": {
+   "hero_id": 50041,
+   "cost_id": 500278,
+   "exclusive_id": 1050041,
+   "power_ratio": 55700,
+   "atk_ratio": 55700,
+   "def_ratio": 55700,
+   "hp_ratio": 55700,
+   "pve_skill_id": 500417,
+   "slg_skill_id": 500418,
+   "slg_attr": [
+    [
+     10103,
+     55500
+    ],
+    [
+     10104,
+     55500
+    ]
+   ],
+   "name_key": "equipment_name_1050041",
+   "icon": "equipment_icon_1050041"
+  },
+  "50042": {
+   "hero_id": 50042,
+   "cost_id": 500279,
+   "exclusive_id": 1050042,
+   "power_ratio": 55700,
+   "atk_ratio": 55700,
+   "def_ratio": 55700,
+   "hp_ratio": 55700,
+   "pve_skill_id": 500427,
+   "slg_skill_id": 500428,
+   "slg_attr": [
+    [
+     10107,
+     55500
+    ],
+    [
+     10108,
+     55500
+    ]
+   ],
+   "name_key": "equipment_name_1050042",
+   "icon": "equipment_icon_1050042"
+  },
+  "50043": {
+   "hero_id": 50043,
+   "cost_id": 500280,
+   "exclusive_id": 1050043,
+   "power_ratio": 55700,
+   "atk_ratio": 55700,
+   "def_ratio": 55700,
+   "hp_ratio": 55700,
+   "pve_skill_id": 500437,
+   "slg_skill_id": 500438,
+   "slg_attr": [
+    [
+     10111,
+     55500
+    ],
+    [
+     10112,
+     55500
+    ]
+   ],
+   "name_key": "equipment_name_1050043",
+   "icon": "equipment_icon_1050043"
+  },
+  "50044": {
+   "hero_id": 50044,
+   "cost_id": 500281,
+   "exclusive_id": 1050044,
+   "power_ratio": 66900,
+   "atk_ratio": 66900,
+   "def_ratio": 66900,
+   "hp_ratio": 66900,
+   "pve_skill_id": 500447,
+   "slg_skill_id": 500448,
+   "slg_attr": [
+    [
+     10103,
+     64000
+    ],
+    [
+     10104,
+     64000
+    ]
+   ],
+   "name_key": "equipment_name_1050044",
+   "icon": "equipment_icon_1050044"
+  },
+  "50045": {
+   "hero_id": 50045,
+   "cost_id": 500282,
+   "exclusive_id": 1050045,
+   "power_ratio": 66900,
+   "atk_ratio": 66900,
+   "def_ratio": 66900,
+   "hp_ratio": 66900,
+   "pve_skill_id": 500457,
+   "slg_skill_id": 500458,
+   "slg_attr": [
+    [
+     10107,
+     64000
+    ],
+    [
+     10108,
+     64000
+    ]
+   ],
+   "name_key": "equipment_name_1050045",
+   "icon": "equipment_icon_1050045"
+  },
+  "50046": {
+   "hero_id": 50046,
+   "cost_id": 500283,
+   "exclusive_id": 1050046,
+   "power_ratio": 66900,
+   "atk_ratio": 66900,
+   "def_ratio": 66900,
+   "hp_ratio": 66900,
+   "pve_skill_id": 500467,
+   "slg_skill_id": 500468,
+   "slg_attr": [
+    [
+     10111,
+     64000
+    ],
+    [
+     10112,
+     64000
+    ]
+   ],
+   "name_key": "equipment_name_1050046",
+   "icon": "equipment_icon_1050046"
+  },
+  "50047": {
+   "hero_id": 50047,
+   "cost_id": 500284,
+   "exclusive_id": 1050047,
+   "power_ratio": 80300,
+   "atk_ratio": 80300,
+   "def_ratio": 80300,
+   "hp_ratio": 80300,
+   "pve_skill_id": 500477,
+   "slg_skill_id": 500478,
+   "slg_attr": [
+    [
+     10103,
+     72500
+    ],
+    [
+     10104,
+     72500
+    ]
+   ],
+   "name_key": "equipment_name_1050047",
+   "icon": "equipment_icon_1050047"
+  },
+  "50048": {
+   "hero_id": 50048,
+   "cost_id": 500285,
+   "exclusive_id": 1050048,
+   "power_ratio": 80300,
+   "atk_ratio": 80300,
+   "def_ratio": 80300,
+   "hp_ratio": 80300,
+   "pve_skill_id": 500487,
+   "slg_skill_id": 500488,
+   "slg_attr": [
+    [
+     10107,
+     72500
+    ],
+    [
+     10108,
+     72500
+    ]
+   ],
+   "name_key": "equipment_name_1050048",
+   "icon": "equipment_icon_1050048"
+  },
+  "50049": {
+   "hero_id": 50049,
+   "cost_id": 500286,
+   "exclusive_id": 1050049,
+   "power_ratio": 80300,
+   "atk_ratio": 80300,
+   "def_ratio": 80300,
+   "hp_ratio": 80300,
+   "pve_skill_id": 500497,
+   "slg_skill_id": 500498,
+   "slg_attr": [
+    [
+     10111,
+     72500
+    ],
+    [
+     10112,
+     72500
+    ]
+   ],
+   "name_key": "equipment_name_1050049",
+   "icon": "equipment_icon_1050049"
+  },
+  "50050": {
+   "hero_id": 50050,
+   "cost_id": 500287,
+   "exclusive_id": 1050050,
+   "power_ratio": 96400,
+   "atk_ratio": 96400,
+   "def_ratio": 96400,
+   "hp_ratio": 96400,
+   "pve_skill_id": 500507,
+   "slg_skill_id": 500508,
+   "slg_attr": [
+    [
+     10103,
+     81000
+    ],
+    [
+     10104,
+     81000
+    ]
+   ],
+   "name_key": "equipment_name_1050050",
+   "icon": "equipment_icon_1050050"
+  },
+  "50051": {
+   "hero_id": 50051,
+   "cost_id": 500288,
+   "exclusive_id": 1050051,
+   "power_ratio": 96400,
+   "atk_ratio": 96400,
+   "def_ratio": 96400,
+   "hp_ratio": 96400,
+   "pve_skill_id": 500517,
+   "slg_skill_id": 500518,
+   "slg_attr": [
+    [
+     10107,
+     81000
+    ],
+    [
+     10108,
+     81000
+    ]
+   ],
+   "name_key": "equipment_name_1050051",
+   "icon": "equipment_icon_1050051"
+  },
+  "50052": {
+   "hero_id": 50052,
+   "cost_id": 500289,
+   "exclusive_id": 1050052,
+   "power_ratio": 96400,
+   "atk_ratio": 96400,
+   "def_ratio": 96400,
+   "hp_ratio": 96400,
+   "pve_skill_id": 500527,
+   "slg_skill_id": 500528,
+   "slg_attr": [
+    [
+     10111,
+     81000
+    ],
+    [
+     10112,
+     81000
+    ]
+   ],
+   "name_key": "equipment_name_1050052",
+   "icon": "equipment_icon_1050052"
+  },
+  "50053": {
+   "hero_id": 50053,
+   "cost_id": 500290,
+   "exclusive_id": 1050053,
+   "power_ratio": 115700,
+   "atk_ratio": 115700,
+   "def_ratio": 115700,
+   "hp_ratio": 115700,
+   "pve_skill_id": 500537,
+   "slg_skill_id": 500538,
+   "slg_attr": [
+    [
+     10103,
+     89500
+    ],
+    [
+     10104,
+     89500
+    ]
+   ],
+   "name_key": "equipment_name_1050053",
+   "icon": "equipment_icon_1050053"
+  },
+  "50054": {
+   "hero_id": 50054,
+   "cost_id": 500291,
+   "exclusive_id": 1050054,
+   "power_ratio": 115700,
+   "atk_ratio": 115700,
+   "def_ratio": 115700,
+   "hp_ratio": 115700,
+   "pve_skill_id": 500547,
+   "slg_skill_id": 500548,
+   "slg_attr": [
+    [
+     10107,
+     89500
+    ],
+    [
+     10108,
+     89500
+    ]
+   ],
+   "name_key": "equipment_name_1050054",
+   "icon": "equipment_icon_1050054"
+  },
+  "50055": {
+   "hero_id": 50055,
+   "cost_id": 500292,
+   "exclusive_id": 1050055,
+   "power_ratio": 115700,
+   "atk_ratio": 115700,
+   "def_ratio": 115700,
+   "hp_ratio": 115700,
+   "pve_skill_id": 500557,
+   "slg_skill_id": 500558,
+   "slg_attr": [
+    [
+     10111,
+     89500
+    ],
+    [
+     10112,
+     89500
+    ]
+   ],
+   "name_key": "equipment_name_1050055",
+   "icon": "equipment_icon_1050055"
+  },
+  "50056": {
+   "hero_id": 50056,
+   "cost_id": 500293,
+   "exclusive_id": 1050056,
+   "power_ratio": 138800,
+   "atk_ratio": 138800,
+   "def_ratio": 138800,
+   "hp_ratio": 138800,
+   "pve_skill_id": 500567,
+   "slg_skill_id": 500568,
+   "slg_attr": [
+    [
+     10103,
+     98000
+    ],
+    [
+     10104,
+     98000
+    ]
+   ],
+   "name_key": "equipment_name_1050056",
+   "icon": "equipment_icon_1050056"
+  },
+  "50057": {
+   "hero_id": 50057,
+   "cost_id": 500294,
+   "exclusive_id": 1050057,
+   "power_ratio": 138800,
+   "atk_ratio": 138800,
+   "def_ratio": 138800,
+   "hp_ratio": 138800,
+   "pve_skill_id": 500577,
+   "slg_skill_id": 500578,
+   "slg_attr": [
+    [
+     10107,
+     98000
+    ],
+    [
+     10108,
+     98000
+    ]
+   ],
+   "name_key": "equipment_name_1050057",
+   "icon": "equipment_icon_1050057"
+  },
+  "50058": {
+   "hero_id": 50058,
+   "cost_id": 500295,
+   "exclusive_id": 1050058,
+   "power_ratio": 138800,
+   "atk_ratio": 138800,
+   "def_ratio": 138800,
+   "hp_ratio": 138800,
+   "pve_skill_id": 500587,
+   "slg_skill_id": 500588,
+   "slg_attr": [
+    [
+     10111,
+     98000
+    ],
+    [
+     10112,
+     98000
+    ]
+   ],
+   "name_key": "equipment_name_1050058",
+   "icon": "equipment_icon_1050058"
+  },
+  "50059": {
+   "hero_id": 50059,
+   "cost_id": 500296,
+   "exclusive_id": 1050059,
+   "power_ratio": 166600,
+   "atk_ratio": 166600,
+   "def_ratio": 166600,
+   "hp_ratio": 166600,
+   "pve_skill_id": 500597,
+   "slg_skill_id": 500598,
+   "slg_attr": [
+    [
+     10103,
+     106500
+    ],
+    [
+     10104,
+     106500
+    ]
+   ],
+   "name_key": "equipment_name_1050059",
+   "icon": "equipment_icon_1050059"
+  },
+  "50060": {
+   "hero_id": 50060,
+   "cost_id": 500297,
+   "exclusive_id": 1050060,
+   "power_ratio": 166600,
+   "atk_ratio": 166600,
+   "def_ratio": 166600,
+   "hp_ratio": 166600,
+   "pve_skill_id": 500607,
+   "slg_skill_id": 500608,
+   "slg_attr": [
+    [
+     10107,
+     106500
+    ],
+    [
+     10108,
+     106500
+    ]
+   ],
+   "name_key": "equipment_name_1050060",
+   "icon": "equipment_icon_1050060"
+  },
+  "50061": {
+   "hero_id": 50061,
+   "cost_id": 500298,
+   "exclusive_id": 1050061,
+   "power_ratio": 166600,
+   "atk_ratio": 166600,
+   "def_ratio": 166600,
+   "hp_ratio": 166600,
+   "pve_skill_id": 500617,
+   "slg_skill_id": 500618,
+   "slg_attr": [
+    [
+     10111,
+     106500
+    ],
+    [
+     10112,
+     106500
+    ]
+   ],
+   "name_key": "equipment_name_1050061",
+   "icon": "equipment_icon_1050061"
+  },
+  "50062": {
+   "hero_id": 50062,
+   "cost_id": 500299,
+   "exclusive_id": 1050062,
+   "power_ratio": 199900,
+   "atk_ratio": 199900,
+   "def_ratio": 199900,
+   "hp_ratio": 199900,
+   "pve_skill_id": 500627,
+   "slg_skill_id": 500628,
+   "slg_attr": [
+    [
+     10103,
+     115000
+    ],
+    [
+     10104,
+     115000
+    ]
+   ],
+   "name_key": "equipment_name_1050062",
+   "icon": "equipment_icon_1050062"
+  },
+  "50063": {
+   "hero_id": 50063,
+   "cost_id": 500300,
+   "exclusive_id": 1050063,
+   "power_ratio": 199900,
+   "atk_ratio": 199900,
+   "def_ratio": 199900,
+   "hp_ratio": 199900,
+   "pve_skill_id": 500637,
+   "slg_skill_id": 500638,
+   "slg_attr": [
+    [
+     10107,
+     115000
+    ],
+    [
+     10108,
+     115000
+    ]
+   ],
+   "name_key": "equipment_name_1050063",
+   "icon": "equipment_icon_1050063"
+  },
+  "50064": {
+   "hero_id": 50064,
+   "cost_id": 500301,
+   "exclusive_id": 1050064,
+   "power_ratio": 199900,
+   "atk_ratio": 199900,
+   "def_ratio": 199900,
+   "hp_ratio": 199900,
+   "pve_skill_id": 500647,
+   "slg_skill_id": 500648,
+   "slg_attr": [
+    [
+     10111,
+     115000
+    ],
+    [
+     10112,
+     115000
+    ]
+   ],
+   "name_key": "equipment_name_1050064",
+   "icon": "equipment_icon_1050064"
+  },
+  "50065": {
+   "hero_id": 50065,
+   "cost_id": 500302,
+   "exclusive_id": 1050065,
+   "power_ratio": 239900,
+   "atk_ratio": 239900,
+   "def_ratio": 239900,
+   "hp_ratio": 239900,
+   "pve_skill_id": 500657,
+   "slg_skill_id": 500658,
+   "slg_attr": [
+    [
+     10103,
+     123500
+    ],
+    [
+     10104,
+     123500
+    ]
+   ],
+   "name_key": "equipment_name_1050065",
+   "icon": "equipment_icon_1050065"
+  },
+  "50066": {
+   "hero_id": 50066,
+   "cost_id": 500303,
+   "exclusive_id": 1050066,
+   "power_ratio": 239900,
+   "atk_ratio": 239900,
+   "def_ratio": 239900,
+   "hp_ratio": 239900,
+   "pve_skill_id": 500667,
+   "slg_skill_id": 500668,
+   "slg_attr": [
+    [
+     10107,
+     123500
+    ],
+    [
+     10108,
+     123500
+    ]
+   ],
+   "name_key": "equipment_name_1050066",
+   "icon": "equipment_icon_1050066"
+  },
+  "50067": {
+   "hero_id": 50067,
+   "cost_id": 500304,
+   "exclusive_id": 1050067,
+   "power_ratio": 239900,
+   "atk_ratio": 239900,
+   "def_ratio": 239900,
+   "hp_ratio": 239900,
+   "pve_skill_id": 500677,
+   "slg_skill_id": 500678,
+   "slg_attr": [
+    [
+     10111,
+     123500
+    ],
+    [
+     10112,
+     123500
+    ]
+   ],
+   "name_key": "equipment_name_1050067",
+   "icon": "equipment_icon_1050067"
+  },
+  "50068": {
+   "hero_id": 50068,
+   "cost_id": 500305,
+   "exclusive_id": 1050068,
+   "power_ratio": 287900,
+   "atk_ratio": 287900,
+   "def_ratio": 287900,
+   "hp_ratio": 287900,
+   "pve_skill_id": 500687,
+   "slg_skill_id": 500688,
+   "slg_attr": [
+    [
+     10103,
+     132000
+    ],
+    [
+     10104,
+     132000
+    ]
+   ],
+   "name_key": "equipment_name_1050068",
+   "icon": "equipment_icon_1050068"
+  },
+  "50069": {
+   "hero_id": 50069,
+   "cost_id": 500306,
+   "exclusive_id": 1050069,
+   "power_ratio": 287900,
+   "atk_ratio": 287900,
+   "def_ratio": 287900,
+   "hp_ratio": 287900,
+   "pve_skill_id": 500697,
+   "slg_skill_id": 500698,
+   "slg_attr": [
+    [
+     10107,
+     132000
+    ],
+    [
+     10108,
+     132000
+    ]
+   ],
+   "name_key": "equipment_name_1050069",
+   "icon": "equipment_icon_1050069"
+  },
+  "50070": {
+   "hero_id": 50070,
+   "cost_id": 500307,
+   "exclusive_id": 1050070,
+   "power_ratio": 287900,
+   "atk_ratio": 287900,
+   "def_ratio": 287900,
+   "hp_ratio": 287900,
+   "pve_skill_id": 500707,
+   "slg_skill_id": 500708,
+   "slg_attr": [
+    [
+     10111,
+     132000
+    ],
+    [
+     10112,
+     132000
+    ]
+   ],
+   "name_key": "equipment_name_1050070",
+   "icon": "equipment_icon_1050070"
+  },
+  "50071": {
+   "hero_id": 50071,
+   "cost_id": 500308,
+   "exclusive_id": 1050071,
+   "power_ratio": 345500,
+   "atk_ratio": 345500,
+   "def_ratio": 345500,
+   "hp_ratio": 345500,
+   "pve_skill_id": 500717,
+   "slg_skill_id": 500718,
+   "slg_attr": [
+    [
+     10103,
+     140500
+    ],
+    [
+     10104,
+     140500
+    ]
+   ],
+   "name_key": "equipment_name_1050071",
+   "icon": "equipment_icon_1050071"
+  },
+  "50072": {
+   "hero_id": 50072,
+   "cost_id": 500309,
+   "exclusive_id": 1050072,
+   "power_ratio": 345500,
+   "atk_ratio": 345500,
+   "def_ratio": 345500,
+   "hp_ratio": 345500,
+   "pve_skill_id": 500727,
+   "slg_skill_id": 500728,
+   "slg_attr": [
+    [
+     10107,
+     140500
+    ],
+    [
+     10108,
+     140500
+    ]
+   ],
+   "name_key": "equipment_name_1050072",
+   "icon": "equipment_icon_1050072"
+  },
+  "50073": {
+   "hero_id": 50073,
+   "cost_id": 500310,
+   "exclusive_id": 1050073,
+   "power_ratio": 345500,
+   "atk_ratio": 345500,
+   "def_ratio": 345500,
+   "hp_ratio": 345500,
+   "pve_skill_id": 500737,
+   "slg_skill_id": 500738,
+   "slg_attr": [
+    [
+     10111,
+     140500
+    ],
+    [
+     10112,
+     140500
+    ]
+   ],
+   "name_key": "equipment_name_1050073",
+   "icon": "equipment_icon_1050073"
+  }
+ },
+ "exclusive_strength": {
+  "1": {
+   "level": 1,
+   "strength_cost_num": 5,
+   "power": 30000,
+   "hero_star": 6,
+   "pve_skill_level": 1,
+   "slg_skill_level": 0,
+   "strength_slg": [
+    [
+     10103,
+     500
+    ],
+    [
+     10104,
+     500
+    ],
+    [
+     10107,
+     500
+    ],
+    [
+     10108,
+     500
+    ],
+    [
+     10111,
+     500
+    ],
+    [
+     10112,
+     500
+    ]
+   ],
+   "stats": {
+    "atk_shields": 46,
+    "atk_snipers": 72,
+    "atk_bikers": 60,
+    "def_shields": 60,
+    "def_snipers": 60,
+    "def_bikers": 60,
+    "hp_shields": 900,
+    "hp_snipers": 450,
+    "hp_bikers": 600,
+    "atk_soldier_shields": 15,
+    "atk_soldier_snipers": 24,
+    "atk_soldier_bikers": 20,
+    "def_soldier_shields": 20,
+    "def_soldier_snipers": 20,
+    "def_soldier_bikers": 20,
+    "hp_soldier_shields": 300,
+    "hp_soldier_snipers": 150,
+    "hp_soldier_bikers": 200
+   }
+  },
+  "2": {
+   "level": 2,
+   "strength_cost_num": 10,
+   "power": 51000,
+   "hero_star": 6,
+   "pve_skill_level": 1,
+   "slg_skill_level": 1,
+   "strength_slg": [
+    [
+     10103,
+     1000
+    ],
+    [
+     10104,
+     1000
+    ],
+    [
+     10107,
+     1000
+    ],
+    [
+     10108,
+     1000
+    ],
+    [
+     10111,
+     1000
+    ],
+    [
+     10112,
+     1000
+    ]
+   ],
+   "stats": {
+    "atk_shields": 78,
+    "atk_snipers": 123,
+    "atk_bikers": 102,
+    "def_shields": 102,
+    "def_snipers": 102,
+    "def_bikers": 102,
+    "hp_shields": 1530,
+    "hp_snipers": 765,
+    "hp_bikers": 1020,
+    "atk_soldier_shields": 26,
+    "atk_soldier_snipers": 41,
+    "atk_soldier_bikers": 34,
+    "def_soldier_shields": 34,
+    "def_soldier_snipers": 34,
+    "def_soldier_bikers": 34,
+    "hp_soldier_shields": 510,
+    "hp_soldier_snipers": 255,
+    "hp_soldier_bikers": 340
+   }
+  },
+  "3": {
+   "level": 3,
+   "strength_cost_num": 15,
+   "power": 72000,
+   "hero_star": 6,
+   "pve_skill_level": 2,
+   "slg_skill_level": 1,
+   "strength_slg": [
+    [
+     10103,
+     1500
+    ],
+    [
+     10104,
+     1500
+    ],
+    [
+     10107,
+     1500
+    ],
+    [
+     10108,
+     1500
+    ],
+    [
+     10111,
+     1500
+    ],
+    [
+     10112,
+     1500
+    ]
+   ],
+   "stats": {
+    "atk_shields": 110,
+    "atk_snipers": 174,
+    "atk_bikers": 144,
+    "def_shields": 144,
+    "def_snipers": 144,
+    "def_bikers": 144,
+    "hp_shields": 2160,
+    "hp_snipers": 1080,
+    "hp_bikers": 1440,
+    "atk_soldier_shields": 36,
+    "atk_soldier_snipers": 58,
+    "atk_soldier_bikers": 48,
+    "def_soldier_shields": 48,
+    "def_soldier_snipers": 48,
+    "def_soldier_bikers": 48,
+    "hp_soldier_shields": 720,
+    "hp_soldier_snipers": 360,
+    "hp_soldier_bikers": 480
+   }
+  },
+  "4": {
+   "level": 4,
+   "strength_cost_num": 20,
+   "power": 93000,
+   "hero_star": 6,
+   "pve_skill_level": 2,
+   "slg_skill_level": 2,
+   "strength_slg": [
+    [
+     10103,
+     2000
+    ],
+    [
+     10104,
+     2000
+    ],
+    [
+     10107,
+     2000
+    ],
+    [
+     10108,
+     2000
+    ],
+    [
+     10111,
+     2000
+    ],
+    [
+     10112,
+     2000
+    ]
+   ],
+   "stats": {
+    "atk_shields": 142,
+    "atk_snipers": 226,
+    "atk_bikers": 186,
+    "def_shields": 186,
+    "def_snipers": 186,
+    "def_bikers": 186,
+    "hp_shields": 2790,
+    "hp_snipers": 1395,
+    "hp_bikers": 1860,
+    "atk_soldier_shields": 47,
+    "atk_soldier_snipers": 75,
+    "atk_soldier_bikers": 62,
+    "def_soldier_shields": 62,
+    "def_soldier_snipers": 62,
+    "def_soldier_bikers": 62,
+    "hp_soldier_shields": 930,
+    "hp_soldier_snipers": 465,
+    "hp_soldier_bikers": 620
+   }
+  },
+  "5": {
+   "level": 5,
+   "strength_cost_num": 25,
+   "power": 114000,
+   "hero_star": 6,
+   "pve_skill_level": 3,
+   "slg_skill_level": 2,
+   "strength_slg": [
+    [
+     10103,
+     2500
+    ],
+    [
+     10104,
+     2500
+    ],
+    [
+     10107,
+     2500
+    ],
+    [
+     10108,
+     2500
+    ],
+    [
+     10111,
+     2500
+    ],
+    [
+     10112,
+     2500
+    ]
+   ],
+   "stats": {
+    "atk_shields": 175,
+    "atk_snipers": 277,
+    "atk_bikers": 228,
+    "def_shields": 228,
+    "def_snipers": 228,
+    "def_bikers": 228,
+    "hp_shields": 3420,
+    "hp_snipers": 1710,
+    "hp_bikers": 2280,
+    "atk_soldier_shields": 58,
+    "atk_soldier_snipers": 92,
+    "atk_soldier_bikers": 76,
+    "def_soldier_shields": 76,
+    "def_soldier_snipers": 76,
+    "def_soldier_bikers": 76,
+    "hp_soldier_shields": 1140,
+    "hp_soldier_snipers": 570,
+    "hp_soldier_bikers": 760
+   }
+  },
+  "6": {
+   "level": 6,
+   "strength_cost_num": 30,
+   "power": 135000,
+   "hero_star": 6,
+   "pve_skill_level": 3,
+   "slg_skill_level": 3,
+   "strength_slg": [
+    [
+     10103,
+     3000
+    ],
+    [
+     10104,
+     3000
+    ],
+    [
+     10107,
+     3000
+    ],
+    [
+     10108,
+     3000
+    ],
+    [
+     10111,
+     3000
+    ],
+    [
+     10112,
+     3000
+    ]
+   ],
+   "stats": {
+    "atk_shields": 207,
+    "atk_snipers": 328,
+    "atk_bikers": 270,
+    "def_shields": 270,
+    "def_snipers": 270,
+    "def_bikers": 270,
+    "hp_shields": 4050,
+    "hp_snipers": 2025,
+    "hp_bikers": 2700,
+    "atk_soldier_shields": 69,
+    "atk_soldier_snipers": 109,
+    "atk_soldier_bikers": 90,
+    "def_soldier_shields": 90,
+    "def_soldier_snipers": 90,
+    "def_soldier_bikers": 90,
+    "hp_soldier_shields": 1350,
+    "hp_soldier_snipers": 675,
+    "hp_soldier_bikers": 900
+   }
+  },
+  "7": {
+   "level": 7,
+   "strength_cost_num": 35,
+   "power": 156000,
+   "hero_star": 6,
+   "pve_skill_level": 4,
+   "slg_skill_level": 3,
+   "strength_slg": [
+    [
+     10103,
+     3500
+    ],
+    [
+     10104,
+     3500
+    ],
+    [
+     10107,
+     3500
+    ],
+    [
+     10108,
+     3500
+    ],
+    [
+     10111,
+     3500
+    ],
+    [
+     10112,
+     3500
+    ]
+   ],
+   "stats": {
+    "atk_shields": 239,
+    "atk_snipers": 379,
+    "atk_bikers": 312,
+    "def_shields": 312,
+    "def_snipers": 312,
+    "def_bikers": 312,
+    "hp_shields": 4680,
+    "hp_snipers": 2340,
+    "hp_bikers": 3120,
+    "atk_soldier_shields": 79,
+    "atk_soldier_snipers": 126,
+    "atk_soldier_bikers": 104,
+    "def_soldier_shields": 104,
+    "def_soldier_snipers": 104,
+    "def_soldier_bikers": 104,
+    "hp_soldier_shields": 1560,
+    "hp_soldier_snipers": 780,
+    "hp_soldier_bikers": 1040
+   }
+  },
+  "8": {
+   "level": 8,
+   "strength_cost_num": 40,
+   "power": 177000,
+   "hero_star": 6,
+   "pve_skill_level": 4,
+   "slg_skill_level": 4,
+   "strength_slg": [
+    [
+     10103,
+     4000
+    ],
+    [
+     10104,
+     4000
+    ],
+    [
+     10107,
+     4000
+    ],
+    [
+     10108,
+     4000
+    ],
+    [
+     10111,
+     4000
+    ],
+    [
+     10112,
+     4000
+    ]
+   ],
+   "stats": {
+    "atk_shields": 271,
+    "atk_snipers": 430,
+    "atk_bikers": 354,
+    "def_shields": 354,
+    "def_snipers": 354,
+    "def_bikers": 354,
+    "hp_shields": 5310,
+    "hp_snipers": 2655,
+    "hp_bikers": 3540,
+    "atk_soldier_shields": 90,
+    "atk_soldier_snipers": 143,
+    "atk_soldier_bikers": 118,
+    "def_soldier_shields": 118,
+    "def_soldier_snipers": 118,
+    "def_soldier_bikers": 118,
+    "hp_soldier_shields": 1770,
+    "hp_soldier_snipers": 885,
+    "hp_soldier_bikers": 1180
+   }
+  },
+  "9": {
+   "level": 9,
+   "strength_cost_num": 45,
+   "power": 198000,
+   "hero_star": 6,
+   "pve_skill_level": 5,
+   "slg_skill_level": 4,
+   "strength_slg": [
+    [
+     10103,
+     4500
+    ],
+    [
+     10104,
+     4500
+    ],
+    [
+     10107,
+     4500
+    ],
+    [
+     10108,
+     4500
+    ],
+    [
+     10111,
+     4500
+    ],
+    [
+     10112,
+     4500
+    ]
+   ],
+   "stats": {
+    "atk_shields": 303,
+    "atk_snipers": 481,
+    "atk_bikers": 396,
+    "def_shields": 396,
+    "def_snipers": 396,
+    "def_bikers": 396,
+    "hp_shields": 5940,
+    "hp_snipers": 2970,
+    "hp_bikers": 3960,
+    "atk_soldier_shields": 101,
+    "atk_soldier_snipers": 160,
+    "atk_soldier_bikers": 132,
+    "def_soldier_shields": 132,
+    "def_soldier_snipers": 132,
+    "def_soldier_bikers": 132,
+    "hp_soldier_shields": 1980,
+    "hp_soldier_snipers": 990,
+    "hp_soldier_bikers": 1320
+   }
+  },
+  "10": {
+   "level": 10,
+   "strength_cost_num": 50,
+   "power": 225000,
+   "hero_star": 6,
+   "pve_skill_level": 5,
+   "slg_skill_level": 5,
+   "strength_slg": [
+    [
+     10103,
+     5000
+    ],
+    [
+     10104,
+     5000
+    ],
+    [
+     10107,
+     5000
+    ],
+    [
+     10108,
+     5000
+    ],
+    [
+     10111,
+     5000
+    ],
+    [
+     10112,
+     5000
+    ]
+   ],
+   "stats": {
+    "atk_shields": 345,
+    "atk_snipers": 546,
+    "atk_bikers": 450,
+    "def_shields": 450,
+    "def_snipers": 450,
+    "def_bikers": 450,
+    "hp_shields": 6750,
+    "hp_snipers": 3375,
+    "hp_bikers": 4500,
+    "atk_soldier_shields": 115,
+    "atk_soldier_snipers": 182,
+    "atk_soldier_bikers": 150,
+    "def_soldier_shields": 150,
+    "def_soldier_snipers": 150,
+    "def_soldier_bikers": 150,
+    "hp_soldier_shields": 2250,
+    "hp_soldier_snipers": 1125,
+    "hp_soldier_bikers": 1500
+   }
+  }
+ }
+}

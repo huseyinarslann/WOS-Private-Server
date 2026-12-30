@@ -2141,6 +2141,11 @@ def h_ra_draw(srv, conn, req):
         ra["draws"] += 1
         ra["selected"].append({"id": rid, "grid_id": grid_id, "ts": _now()})
         st.save()
+        try:
+            import daily as _daily
+            _daily.add_progress(st, "labyrinth_challenge", 1, _now())
+        except Exception:  # noqa: BLE001
+            pass
         floor = ra["floor"]
         draws = ra["draws"]
     return ok(grid={"id": grid_id, "state": 1}, floor={"floor": floor, "id": rid})
@@ -2156,6 +2161,11 @@ def h_ra_auto_draw(srv, conn, req):
         ra["draws"] += len(grids)
         ra["auto"] = True
         st.save()
+        try:
+            import daily as _daily
+            _daily.add_progress(st, "labyrinth_challenge", 1, _now())
+        except Exception:  # noqa: BLE001
+            pass
         floor = ra["floor"]
     return ok(grids=grids, floor={"floor": floor, "id": rid})
 

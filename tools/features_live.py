@@ -13,7 +13,7 @@ import time
 
 import features
 import live_state
-from features import MOCK_AID, MOCK_UID, ok, push
+from features import MOCK_AID, MOCK_SERVER_ID, MOCK_UID, ok, push
 
 UPDATED: set[str] = set()
 
@@ -103,6 +103,9 @@ def h_chat_send_to_self(srv, conn, req):
 # building queue / upgrade / speedup / cancel / help
 # ===========================================================================
 
+DEFAULT_BUILD_TIME = 12
+
+
 def _queues(st) -> dict:
     q = st.data.get("queues")
     if not isinstance(q, dict) or "map" not in q:
@@ -144,6 +147,7 @@ def _finish_building_queue(srv, conn, qid: int, now: int | None = None):
         if bid:
             b = st.data["buildings"].get(str(bid))
             if b is not None:
+                old_lv = int(b.get("lv", 1))
                 b["lv"] = max(int(b.get("lv", 1)), target_lv or (int(b.get("lv", 1)) + 1))
                 b["status"] = 0
                 b["qid"] = 0
@@ -151,6 +155,15 @@ def _finish_building_queue(srv, conn, qid: int, now: int | None = None):
                 pushes.append(("notify_building_upgrade_finish", {
                     "bid": bid, "lv": int(b["lv"]), "furniture_list": b.get("furniture", []),
                 }))
+                st.audit("building_upgrade_finish", category="city",
+                         before={"bid": bid, "lv": old_lv, "base_lv": int(ent.get("base_lv") or old_lv)},
+                         after={"bid": bid, "lv": int(b["lv"])},
+                         detail={"qid": int(ent.get("qid") or qid)})
+                try:
+                    import daily as _daily
+                    _daily.add_progress(st, "build_upgrade", 1, now)
+                except Exception:  # noqa: BLE001
+                    pass
         st.save()
     return pushes
 
@@ -166,7 +179,7 @@ _BUILD_LEVELS = None
 def _build_cfg() -> dict:
     global _BUILD_LEVELS
     if _BUILD_LEVELS is None:
-        p = _Path(__file__).resolve().parent / "data" / "build_levels.json"
+        p = _Path(__file__).resolve().parent / "build_levels.json"
         try:
             _BUILD_LEVELS = json.loads(p.read_text("utf-8")).get("buildings", {})
         except Exception:  # noqa: BLE001
@@ -174,8 +187,9 @@ def _build_cfg() -> dict:
     return _BUILD_LEVELS
 
 
-def _build_duration(cost_time: int) -> int:
-    """Real config costTime scaled for single-player playability (env-tunable)."""
+def _build_duration(cost_time: int, data: dict | None = None, attr: str | None = None) -> int:
+    """Real config costTime scaled for single-player playability (env-tunable);
+    optional alliance-science speed bonus (`attr`) applied to the scaled seconds."""
     import os
     try:
         scale = float(os.environ.get("WOS_BUILD_TIME_SCALE", "0.01"))
@@ -188,7 +202,13 @@ def _build_duration(cost_time: int) -> int:
     t = max(1, int(round(int(cost_time) * scale)))
     if cap > 0:
         t = min(t, cap)
-    return t
+    if data is not None and attr:
+        try:
+            import alliance_science
+            t = alliance_science.apply_speed(data, attr, t)
+        except Exception:  # noqa: BLE001
+            pass
+    return max(1, t)
 
 
 _RES_KEYS = ("101", "102", "103", "104", "105", "100101")
@@ -255,17 +275,26 @@ def h_upgrade_building(srv, conn, req):
         cost = {str(k): int(v) for k, v in (lvcfg.get("cost") or {}).items()}
         if not _pay_cost(st, cost):
             return ok(code=51)  # err_item_not_enough
-        duration = _build_duration(lvcfg.get("time") or 0)
+        duration = _build_duration(lvcfg.get("time") or 0, st.data, "building_speed_increase")
         if use_diamond:
             if st.res(101) < 50:
                 _refund_cost(st, cost)
                 return ok(code=51)
             st.spend(101, 50)
+            before_lv = cur_lv
             b["lv"] = target_lv
             b["status"] = 0
             b["qid"] = 0
             live_state.sync_furniture(st.data)
             st.save()
+            st.audit("building_upgrade_finish", category="city",
+                     before={"bid": bid, "lv": before_lv}, after={"bid": bid, "lv": target_lv},
+                     detail={"use_diamond": True, "diamond_cost": 50})
+            try:
+                import daily as _daily
+                _daily.add_progress(st, "build_upgrade", 1, now)
+            except Exception:  # noqa: BLE001
+                pass
             _push(srv, conn, "notify_building_upgrade_finish", {
                 "bid": bid, "lv": target_lv, "furniture_list": b.get("furniture", []),
             })
@@ -290,6 +319,10 @@ def h_upgrade_building(srv, conn, req):
         st.save()
         qlist = live_state.queue_list(st.data)
         reslist = live_state.resource_list(st.data)
+        st.audit("building_upgrade_start", category="city",
+                 before={"bid": bid, "lv": cur_lv},
+                 after={"bid": bid, "lv": target_lv, "qid": qid,
+                        "end_time": int(ent["end_time"]), "cost": cost})
     try:
         srv.log("[live-upgrade] start bid=%s lv=%s->%s qid=%s dur=%ss end=%s cost=%s" % (
             bid, cur_lv, target_lv, qid, duration, ent.get("end_time"), cost))
@@ -592,64 +625,152 @@ def _from_soldier_id(sid: int) -> int:
     return 0
 
 
+_TROOPS_CFG = None
+_TROOP_TYPE_BY_PREFIX = {1: "infantry", 2: "lancer", 3: "marksman"}
+
+
+def _troops_cfg() -> dict:
+    """Troop cost/time/unlock table from whiteout-survival-data (MIT) via
+    tools/gen_economy_config.py -> tools/troops_config.json."""
+    global _TROOPS_CFG
+    if _TROOPS_CFG is None:
+        p = _Path(__file__).resolve().parent / "troops_config.json"
+        try:
+            _TROOPS_CFG = json.loads(p.read_text("utf-8"))
+        except Exception as e:  # noqa: BLE001
+            print("[barrack] troops_config.json load failed: %r" % (e,), flush=True)
+            _TROOPS_CFG = {}
+    return _TROOPS_CFG
+
+
+def _soldier_info(sid: int) -> dict | None:
+    """Resolve a protocol soldier id (e.g. 11200 = T12 infantry) to config.
+    Encoding: type prefix 1/2/3 * 10000 + tier * 100 (variant 00)."""
+    try:
+        sid = int(sid or 0)
+    except (TypeError, ValueError):
+        return None
+    if sid <= 0 or sid % 100 != 0:
+        return None
+    prefix = sid // 10000
+    tier = (sid % 10000) // 100
+    name = _TROOP_TYPE_BY_PREFIX.get(prefix)
+    if not name:
+        return None
+    tiers = (((_troops_cfg().get("types") or {}).get(name) or {}).get("tiers") or {})
+    entry = tiers.get(str(tier))
+    if not entry:
+        return None
+    return {"type": name, "prefix": prefix, "tier": tier, "cfg": entry}
+
+
+def _train_duration(base_seconds: int, data: dict | None = None) -> int:
+    """Scale the config training time (per-soldier seconds) for single-player
+    playability.  Env: WOS_TRAIN_TIME_SCALE (default = build scale, 0.01),
+    WOS_TRAIN_TIME_CAP (default = build cap, 300 s).  Optional alliance-science
+    barrack_training_speed_increase bonus is applied when data is passed."""
+    import os
+    try:
+        scale = float(os.environ.get("WOS_TRAIN_TIME_SCALE",
+                                     os.environ.get("WOS_BUILD_TIME_SCALE", "0.01")))
+    except ValueError:
+        scale = 0.01
+    try:
+        cap = int(os.environ.get("WOS_TRAIN_TIME_CAP",
+                                 os.environ.get("WOS_BUILD_TIME_CAP", "300")))
+    except ValueError:
+        cap = 300
+    t = max(1, int(round(int(base_seconds) * scale)))
+    if cap > 0:
+        t = min(t, cap)
+    if data is not None:
+        try:
+            import alliance_science
+            t = alliance_science.apply_speed(data, "barrack_training_speed_increase", t)
+        except Exception:  # noqa: BLE001
+            pass
+    return max(1, t)
+
+
+def _amount(st, sid) -> int:
+    return int(st.data.get("soldiers", {}).get("idle", {}).get(str(sid), 0))
+
+
 def _barrack_state(st, bid, sid, num, finish_ts, total_time, from_sid, qid=0):
     return {"bid": int(bid), "soldier_id": int(sid), "soldier_num": int(num),
             "finish_ts": int(finish_ts), "total_time": int(total_time),
             "from_soldier_id": int(from_sid), "qid": int(qid)}
 
 
+def _public_barrack(tr: dict) -> dict:
+    return {k: v for k, v in tr.items() if not str(k).startswith("_")}
+
+
 def _start_barrack(srv, conn, req, upgrade=False):
+    """Train (or upgrade from the previous tier) soldiers using the real
+    troop table: resource cost per soldier, unlock camp level and training
+    time all come from troops_config.json.  No free units, no silent instant
+    grant: the request's legacy ``immediate`` flag is ignored unless the cost
+    is actually paid through the normal timed queue."""
     st = srv.state
     req = req or {}
     sid = int(req.get("soldier_id") or (11200 if upgrade else 10100))
-    num = max(1, int(req.get("soldier_num") or 1))
-    immediate = bool(req.get("immediate"))
-    bid = _barrack_bid(sid)
-    from_sid = _from_soldier_id(sid) if upgrade else 0
+    num = int(req.get("soldier_num") or 1)
     now = _now()
-    duration = 20
-    final = "finish"
+    info = _soldier_info(sid)
+    if info is None or num < 1 or num > 10_000_000:
+        return ok(code=3503)
+    tcfg = info["cfg"]
+    bid = _barrack_bid(sid)
+    pushes = []
     with st.lock:
+        b = st.building(bid)
+        if b is None:
+            return ok(code=3503)
+        camp_lv = int(b.get("lv") or 0)
+        if camp_lv < int(tcfg.get("unlock_camp_level") or 1):
+            return ok(code=3503)
         sold = st.data.setdefault("soldiers", {})
         idle = sold.setdefault("idle", {})
         training = sold.setdefault("training", {})
+        cur = training.get(str(bid))
+        if isinstance(cur, dict) and int(cur.get("soldier_num") or 0) > 0 \
+                and int(cur.get("finish_ts") or 0) > now:
+            return ok(code=4206)  # barrack queue is busy
+        from_sid = _from_soldier_id(sid) if upgrade else 0
+        if upgrade:
+            prev = _soldier_info(from_sid)
+            if prev is None or prev["prefix"] != info["prefix"] or prev["tier"] != info["tier"] - 1:
+                return ok(code=3503)
+        cost = {str(k): int(v) * num for k, v in (tcfg.get("cost") or {}).items()}
+        if from_sid and int(idle.get(str(from_sid), 0)) < num:
+            return ok(code=51)
+        if not _pay_cost(st, cost):
+            return ok(code=51)
         if from_sid:
-            have = int(idle.get(str(from_sid), 0))
-            take = min(have, num)
-            if take > 0:
-                new_have = have - take
-                if new_have <= 0:
-                    idle.pop(str(from_sid), None)
-                else:
-                    idle[str(from_sid)] = new_have
-            if take > 0:
-                final = "del_from"
-        if immediate:
-            key = str(sid)
-            idle[key] = int(idle.get(key, 0)) + num
-            training.pop(str(bid), None)
-            st.save()
-            pushes = []
-            if from_sid:
-                pushes.append(("notify_soldier_update", {
-                    "type": "del", "data": [{"id": from_sid, "count": min(num, _amount_after_del(st, from_sid)) or num}]}))
-            pushes.append(("notify_soldier_update", {
-                "type": "add", "data": [{"id": sid, "count": num}]}))
-            _do_pushes(srv, conn, pushes)
-            return ok(barrack=_barrack_state(st, bid, 0, 0, 0, 0, 0, 0))
-        training[str(bid)] = _barrack_state(st, bid, sid, num, now + duration,
-                                             duration, from_sid, 0)
+            left = int(idle.get(str(from_sid), 0)) - num
+            if left > 0:
+                idle[str(from_sid)] = left
+            else:
+                idle.pop(str(from_sid), None)
+            pushes.append(("notify_soldier_update",
+                           {"type": "del", "data": [{"id": from_sid, "count": num}]}))
+        base_total = max(1, int(tcfg.get("time") or 1)) * num
+        duration = _train_duration(base_total, st.data)
+        train = _barrack_state(st, bid, sid, num, now + duration, duration, from_sid, 0)
+        train["_paid"] = cost
+        train["_base_time"] = base_total
+        training[str(bid)] = train
         st.save()
-        bstate = dict(training[str(bid)])
-    if from_sid:
-        _push(srv, conn, "notify_soldier_update",
-              {"type": "del", "data": [{"id": from_sid, "count": num}]})
+        reslist = live_state.resource_list(st.data)
+        bstate = _public_barrack(train)
+        st.audit("troop_train_start", category="army",
+                 after={"soldier_id": sid, "count": num, "cost": cost,
+                        "finish_ts": now + duration, "upgrade": bool(upgrade)})
+    _push(srv, conn, "notify_resource_init", {"data": reslist})
+    for nm, dat in pushes:
+        _push(srv, conn, nm, dat)
     return ok(barrack=bstate)
-
-
-def _amount_after_del(st, sid):
-    # best effort for notification when immediate upgrade lacked idle count
-    return 0
 
 
 @hl("req_barrack_train_soldier")
@@ -666,10 +787,14 @@ def _finish_barrack_training(srv, conn, bid: str, now: int | None = None):
     st = srv.state
     now = now or _now()
     pushes = []
+    done = None
     with st.lock:
         training = st.data.setdefault("soldiers", {}).setdefault("training", {})
         tr = training.get(str(bid))
         if not isinstance(tr, dict) or int(tr.get("finish_ts", 0)) > now:
+            return pushes
+        if not int(tr.get("soldier_num") or 0):
+            training.pop(str(bid), None)
             return pushes
         training.pop(str(bid), None)
         sid = int(tr.get("soldier_id") or 0)
@@ -677,7 +802,20 @@ def _finish_barrack_training(srv, conn, bid: str, now: int | None = None):
         if sid and num:
             idle = st.data["soldiers"].setdefault("idle", {})
             idle[str(sid)] = int(idle.get(str(sid), 0)) + num
+            done = (sid, num)
         st.save()
+        daily_ups = []
+        if done:
+            st.audit("troop_train_finish", category="army",
+                     after={"soldier_id": done[0], "count": done[1]},
+                     detail={"bid": int(tr.get("bid") or bid), "from": int(tr.get("from_soldier_id") or 0)})
+            try:
+                import daily as _daily
+                daily_ups = _daily.add_progress(st, "train_%d" % int(tr.get("bid") or bid), done[1], now)
+            except Exception:  # noqa: BLE001
+                daily_ups = []
+        for upd in daily_ups:
+            pushes.append(("notify_update_dailyquest", {"quest": upd}))
         pushes.append(("notify_barrack_train_finish",
                        {"bid": int(tr.get("bid") or bid), "auto_recruit": True}))
         if sid and num:
@@ -710,29 +848,59 @@ def h_barrack_cancel(srv, conn, req):
     st = srv.state
     bid = str(int((req or {}).get("bid") or 321))
     pushes = []
+    refunded = []
     with st.lock:
         training = st.data.setdefault("soldiers", {}).setdefault("training", {})
         tr = training.pop(bid, None)
-        if isinstance(tr, dict) and int(tr.get("from_soldier_id") or 0) > 0:
-            fid = int(tr["from_soldier_id"])
-            num = int(tr.get("soldier_num") or 0)
-            idle = st.data["soldiers"].setdefault("idle", {})
-            idle[str(fid)] = int(idle.get(str(fid), 0)) + num
-            pushes.append(("notify_soldier_update",
-                           {"type": "add", "data": [{"id": fid, "count": num}]}))
+        if isinstance(tr, dict):
+            paid = tr.get("_paid") or {}
+            if paid:
+                _refund_cost(st, paid)
+                refunded = [{"id": int(k), "count": int(v)} for k, v in paid.items()]
+            if int(tr.get("from_soldier_id") or 0) > 0:
+                fid = int(tr["from_soldier_id"])
+                num = int(tr.get("soldier_num") or 0)
+                idle = st.data["soldiers"].setdefault("idle", {})
+                idle[str(fid)] = int(idle.get(str(fid), 0)) + num
+                pushes.append(("notify_soldier_update",
+                               {"type": "add", "data": [{"id": fid, "count": num}]}))
+            if refunded:
+                pushes.append(("notify_resource_init", {"data": live_state.resource_list(st.data)}))
         st.save()
     _do_pushes(srv, conn, pushes)
-    return ok(items=[])
+    return ok(items=refunded)
 
 
 @hl("req_barrack_speed_up")
 def h_barrack_speedup(srv, conn, req):
+    """Finish the running barrack training only against real payment: diamonds
+    (5 per started remaining minute, server setting) or the speedup items the
+    client sends.  No free completion."""
     st = srv.state
-    bid = str(int((req or {}).get("bid") or 321))
+    req = req or {}
+    bid = str(int(req.get("bid") or 321))
     now = _now()
     with st.lock:
         tr = st.data.get("soldiers", {}).get("training", {}).get(bid)
-        if isinstance(tr, dict):
+        if not isinstance(tr, dict) or not int(tr.get("soldier_num") or 0):
+            return ok(give_change=[])
+        remaining = max(0, int(tr.get("finish_ts") or 0) - now)
+        if remaining > 0:
+            cost_d = max(1, (remaining + 59) // 60) * 5
+            items = req.get("items") or []
+            if req.get("use_diamond"):
+                if not st.spend(101, cost_d):
+                    return ok(code=51)
+            elif items:
+                for it in items:
+                    iid = int((it or {}).get("id") or 0)
+                    cnt = int((it or {}).get("count") or 0)
+                    if iid <= 0 or cnt < 0 or st.item_count(iid) < cnt:
+                        return ok(code=51)
+                for it in items:
+                    st.add_item(int(it.get("id")), -int(it.get("count") or 0))
+            else:
+                return ok(code=51)
             tr["finish_ts"] = now - 1
             st.save()
     pushes = _finish_barrack_training(srv, conn, bid, now)
@@ -1132,6 +1300,19 @@ def _finalize_capital_war(st, now: int) -> dict:
             cw.pop("occupant", None)  # capital_occupant falls back to our alliance
             cw["president_uid"] = MOCK_UID
             cw["president_name"] = st.data.get("nickname", "Dave")
+            cw["elected_uid"] = MOCK_UID
+            cw["term_start_ts"] = now
+            cw["term_end_ts"] = end
+            # new presidential term: reset term-scoped offices / skills / gifts
+            cw["skills"], cw["skills_used"] = {}, {}
+            cw["gifts"] = {"sent": {}, "uids": []}
+            cw["appointments"], cw["orders"], cw["applications"] = {}, {}, {}
+            cw["buffs"], cw["war_bans"], cw["schedule_tasks"] = {}, {}, {}
+            cw["appoint_records"], cw["last_office_ts"] = [], {}
+            cw["bids"], cw["candidates"], cw["auto_agree_map"] = {}, {}, {}
+            cw["modify_name_count"], cw["modify_name_ts"] = 0, 0
+            cw["manifesto_like_id"] = 0
+            cw["buff_office"], cw["buff_ts"] = 0, 0
             winner = _capital_war_winner_info(st)
         else:
             cw["occupant"] = dict(occ)
@@ -1140,6 +1321,11 @@ def _finalize_capital_war(st, now: int) -> dict:
             winner = {"aid": int(occ.get("aid") or 0), "name": str(occ.get("name") or ""),
                       "abbr": str(occ.get("abbr") or ""),
                       "flag": int(occ.get("flag") or 1), "flag_bg": int(occ.get("flag_bg") or 2)}
+        try:
+            import capital_war as _cap
+            _cap.sync_player_office(st, cw, now)
+        except Exception:  # noqa: BLE001
+            pass
         cw.setdefault("war_log", []).append({
             "ts": now, "aid": int(occ.get("aid") or 0), "uid": int(occ.get("uid") or 0),
             "nick": str(occ.get("nick") or ""), "event": "win",
@@ -1160,6 +1346,14 @@ def h_watch_capital_war_info(srv, conn, req):
 # ===========================================================================
 # world map marches (gather / attack / scout) with lifecycle
 # ===========================================================================
+
+_MARCH_TYPE_NAMES = {
+    1: "recon_city", 2: "atk_city", 3: "atk_monster", 4: "collect_resource",
+    5: "help_city", 6: "atk_camp", 7: "recon_camp", 8: "recon_resource",
+    13: "atk_minor_fort", 17: "atk_major_fort", 20: "atk_capital",
+    25: "atk_world_boss", 100: "mass_city", 101: "mass_monster",
+}
+
 
 def _world(st):
     return st.data.setdefault("world", {})
@@ -1269,6 +1463,18 @@ def world_march_create(srv, conn, req):
                 tpayload = v
                 break
     travel = 5
+    # Alliance science "march_move_speed" boost shortens march travel time.
+    # Base travel is the server's flat 5s model; the buff value/10000 is the
+    # percent speed-up (tech 5001: 100..500 = +1%..+5%) -> int(5 / factor),
+    # so 5s -> 4s once the tech is active (documented estimate; return trip
+    # reuses the stored _travel).
+    try:
+        import alliance_science
+        _f = alliance_science.speed_factor(st.data, "march_move_speed")
+        if _f > 1.0:
+            travel = max(1, int(travel / _f))
+    except Exception:  # noqa: BLE001
+        pass
     mid = 0
     with st.lock:
         w = _world(st)
@@ -1379,6 +1585,10 @@ def h_world_march_off_work(srv, conn, req):
     return h_world_march_recall(srv, conn, req)
 
 
+def _world_march_update(srv, conn, march):
+    _push_march_update(srv, conn, march)
+
+
 def _resource_reward_for(rid: int) -> tuple[int, int]:
     res = (rid // 100) % 10
     lvl = rid % 100 or 1
@@ -1470,7 +1680,7 @@ def arena_dispatch(srv, conn, name, req):
             hmap = []
             for i, hid in enumerate(heroes):
                 if int(hid or 0) > 0:
-                    hmap.append({"pos": i + 1, "id": int(hid), "lv": 30, "star": 3,
+                    hmap.append({"pos": i + 1, "id": int(hid), "lv": 30, "star": 18,
                                  "training_lev": 0})
         return ok(hero_map=hmap, hero_list=hmap, soldier_map=[], expert_effect_map=[],
                   expert_list=[], power=live_state.POWER)
@@ -1600,7 +1810,7 @@ _HERO_RECRUIT = None
 def _hero_recruit_cfg() -> dict:
     global _HERO_RECRUIT
     if _HERO_RECRUIT is None:
-        p = _Path(__file__).resolve().parent / "data" / "hero_recruit_data.json"
+        p = _Path(__file__).resolve().parent / "hero_recruit_data.json"
         try:
             _HERO_RECRUIT = json.loads(p.read_text("utf-8"))
         except Exception:  # noqa: BLE001
@@ -1684,6 +1894,11 @@ def _hs_apply_item(st, hs, iid: int, amount: int, now: int, changes: list,
         if st.hero(iid) is None:
             import mock_server as _ms
             st.data["heroes"][str(iid)] = _ms.make_hero(iid, now)
+            try:
+                import daily as _daily
+                _daily.add_progress(st, "recruit_hero", 1, now)
+            except Exception:  # noqa: BLE001
+                pass
             c = next((x for x in changes if x["hero"] == iid), None)
             if c:
                 c["num"] += amount
@@ -1813,7 +2028,7 @@ _SHOP_CATALOG = None
 def _shop_catalog() -> dict:
     global _SHOP_CATALOG
     if _SHOP_CATALOG is None:
-        p = _Path(__file__).resolve().parent / "data" / "shop_catalog.json"
+        p = _Path(__file__).resolve().parent / "shop_catalog.json"
         try:
             _SHOP_CATALOG = json.loads(p.read_text("utf-8"))
         except Exception:  # noqa: BLE001
@@ -2065,8 +2280,18 @@ def tick(srv, conn, now: int | None = None):
     st = srv.state
     due_queues = []
     due_barracks = []
+    daily_updates: list[dict] = []
     march_events = []
     with st.lock:
+        try:
+            import economy as _economy
+            econ_gains = _economy.accrue(st, now)
+        except Exception as e:  # noqa: BLE001
+            econ_gains = {}
+            try:
+                srv.log("[economy] accrue failed: %r" % (e,))
+            except Exception:  # noqa: BLE001
+                pass
         q = st.data.get("queues")
         if isinstance(q, dict):
             for ent in (q.get("map") or {}).values():
@@ -2118,14 +2343,34 @@ def tick(srv, conn, now: int | None = None):
                 if mtype == 4:
                     rid = int(m.get("_refresh_id") or 1250101)
                     res_id, amt = _resource_reward_for(rid)
+                    try:
+                        import alliance_science as _as
+                        _attr = {102: "collect_meat", 103: "collect_wood",
+                                 104: "collect_coal", 105: "collect_steel"}.get(res_id)
+                        if _attr:
+                            amt = max(1, int(round(amt * _as.speed_factor(st.data, _attr))))
+                    except Exception:  # noqa: BLE001
+                        pass
                     st.add_res(res_id, amt)
                     m["_reward"] = [{"id": res_id, "count": amt}]
                     march_events.append(("resource", mid, [{"id": res_id, "count": amt}]))
+                    try:
+                        import daily as _daily
+                        daily_updates.extend(_daily.add_progress(st, "gather_%d" % res_id, amt, now))
+                        daily_updates.extend(_daily.add_progress(st, "gather_any", 1, now))
+                    except Exception:  # noqa: BLE001
+                        pass
                 elif mtype in (2, 3, 20, 25, 100, 101):
                     st.add_res(101, 5)
                     st.add_res(102, 200)
                     st.add_res(103, 200)
                     m["battleresult"] = 1
+                    if mtype == 3:
+                        try:
+                            import daily as _daily
+                            daily_updates.extend(_daily.add_progress(st, "defeat_polar_terror", 1, now))
+                        except Exception:  # noqa: BLE001
+                            pass
                     march_events.append(("resource", mid, [
                         {"id": 102, "count": 200}, {"id": 103, "count": 200},
                         {"id": 101, "count": 5}]))
@@ -2185,14 +2430,36 @@ def tick(srv, conn, now: int | None = None):
                     and elapsed >= CAPITAL_COUNTERATTACK_DELAY):
                 retake = _enemy_retake_capital(st, now)
                 march_events.append(("capital_enemy_retake", 0, retake))
-        if due_queues or due_barracks or march_events:
+        if due_queues or due_barracks or march_events or econ_gains:
             st.save()
+    for upd in daily_updates:
+        try:
+            _push(srv, conn, "notify_update_dailyquest", {"quest": upd})
+        except Exception:  # noqa: BLE001
+            pass
+    if econ_gains:
+        try:
+            _push(srv, conn, "notify_resource_update", {
+                "type": "add", "data": [{"id": rid, "count": g} for rid, g in econ_gains.items()]})
+        except Exception:  # noqa: BLE001
+            pass
     for qid in due_queues:
         pushes = _finish_building_queue(srv, conn, qid, now)
         _do_pushes(srv, conn, pushes)
     for bid in due_barracks:
         pushes = _finish_barrack_training(srv, conn, bid, now)
         _do_pushes(srv, conn, pushes)
+    try:
+        import research as _research
+        _research.ensure(st.data)
+        if st.data["research"].get("researching"):
+            for name, data in _research.tick(srv, conn, now):
+                _push(srv, conn, name, data)
+    except Exception as e:  # noqa: BLE001
+        try:
+            srv.log("[research] tick failed: %r" % (e,))
+        except Exception:  # noqa: BLE001
+            pass
     for kind, mid, payload in march_events:
         if kind == "update":
             _push_march_update(srv, conn, payload)
@@ -2293,6 +2560,10 @@ def tick(srv, conn, now: int | None = None):
                     "elect_endtime": end,
                     "president": int(payload.get("president") or MOCK_UID),
                     "is_cross_mode": False, "vassal_kid": 0,
+                })
+                _push(srv, conn, "notify_player_appoint_office", {
+                    "office": 1, "appoint_time": int(now),
+                    "appointer_office": 0, "appointer_uid": MOCK_UID,
                 })
                 _push(srv, conn, "notify_capital_war_president_data", {
                     "president_data": live_state.capital_president_data(st.data, now),

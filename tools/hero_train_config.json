@@ -1,0 +1,569 @@
+{
+ "meta": {
+  "source": "client hero_train_camp + systemconfig.hero_train_camp + hero_level (v1.35.46); hero_config.json xp cross-check",
+  "rules": [
+   "teachers = top 5 recruited heroes by level desc / star desc / id asc; teacher_id_list pushed to client",
+   "student boost training level = min(level of teachers), capped at 100 (client UpdateHeroTrainLevel)",
+   "slots 1..15 unlock by furnace level (13 x5, 17,19,21,23,25,26,27,28,29,30)",
+   "ending training (hero_id=0) starts 86400s slot cooldown; clearing cooldown costs 500 diamonds",
+   "reset hero level sets lev=1 and refunds sum of hero_level uplv_cost[2] for levels 2..lev as resource 107; starts 86400s per-hero reset cooldown; clearing costs 500 diamonds",
+   "student assignments require 5 teachers (client UI needs 5 instructors)",
+   "hero upgrade via req_hero_upgrade does not recompute teachers immediately; teacher list is recomputed on init and on every hero_training request"
+  ]
+ },
+ "system": {
+  "end_training_cooling": 86400,
+  "reset_level_cooling": 86400,
+  "clean_training_cooling_cost": 500,
+  "clean_reset_cooling_cost": 500,
+  "open_furnace": 13,
+  "show_furnace": 11
+ },
+ "slots": {
+  "1": {
+   "id": 1,
+   "unlock_furnace": 13
+  },
+  "2": {
+   "id": 2,
+   "unlock_furnace": 13
+  },
+  "3": {
+   "id": 3,
+   "unlock_furnace": 13
+  },
+  "4": {
+   "id": 4,
+   "unlock_furnace": 13
+  },
+  "5": {
+   "id": 5,
+   "unlock_furnace": 13
+  },
+  "6": {
+   "id": 6,
+   "unlock_furnace": 17
+  },
+  "7": {
+   "id": 7,
+   "unlock_furnace": 19
+  },
+  "8": {
+   "id": 8,
+   "unlock_furnace": 21
+  },
+  "9": {
+   "id": 9,
+   "unlock_furnace": 23
+  },
+  "10": {
+   "id": 10,
+   "unlock_furnace": 25
+  },
+  "11": {
+   "id": 11,
+   "unlock_furnace": 26
+  },
+  "12": {
+   "id": 12,
+   "unlock_furnace": 27
+  },
+  "13": {
+   "id": 13,
+   "unlock_furnace": 28
+  },
+  "14": {
+   "id": 14,
+   "unlock_furnace": 29
+  },
+  "15": {
+   "id": 15,
+   "unlock_furnace": 30
+  }
+ },
+ "levels": {
+  "1": {
+   "level": 1,
+   "power": 5000,
+   "xp": 0,
+   "item": 0
+  },
+  "2": {
+   "level": 2,
+   "power": 6100,
+   "xp": 480,
+   "item": 107
+  },
+  "3": {
+   "level": 3,
+   "power": 7100,
+   "xp": 690,
+   "item": 107
+  },
+  "4": {
+   "level": 4,
+   "power": 8200,
+   "xp": 920,
+   "item": 107
+  },
+  "5": {
+   "level": 5,
+   "power": 9400,
+   "xp": 1200,
+   "item": 107
+  },
+  "6": {
+   "level": 6,
+   "power": 10500,
+   "xp": 1500,
+   "item": 107
+  },
+  "7": {
+   "level": 7,
+   "power": 11700,
+   "xp": 1800,
+   "item": 107
+  },
+  "8": {
+   "level": 8,
+   "power": 12900,
+   "xp": 2200,
+   "item": 107
+  },
+  "9": {
+   "level": 9,
+   "power": 14100,
+   "xp": 2600,
+   "item": 107
+  },
+  "10": {
+   "level": 10,
+   "power": 15300,
+   "xp": 3100,
+   "item": 107
+  },
+  "11": {
+   "level": 11,
+   "power": 16600,
+   "xp": 3800,
+   "item": 107
+  },
+  "12": {
+   "level": 12,
+   "power": 17900,
+   "xp": 4200,
+   "item": 107
+  },
+  "13": {
+   "level": 13,
+   "power": 19200,
+   "xp": 5100,
+   "item": 107
+  },
+  "14": {
+   "level": 14,
+   "power": 20500,
+   "xp": 5700,
+   "item": 107
+  },
+  "15": {
+   "level": 15,
+   "power": 21800,
+   "xp": 6800,
+   "item": 107
+  },
+  "16": {
+   "level": 16,
+   "power": 23200,
+   "xp": 7800,
+   "item": 107
+  },
+  "17": {
+   "level": 17,
+   "power": 24600,
+   "xp": 8900,
+   "item": 107
+  },
+  "18": {
+   "level": 18,
+   "power": 26100,
+   "xp": 10000,
+   "item": 107
+  },
+  "19": {
+   "level": 19,
+   "power": 27500,
+   "xp": 12000,
+   "item": 107
+  },
+  "20": {
+   "level": 20,
+   "power": 29000,
+   "xp": 13000,
+   "item": 107
+  },
+  "21": {
+   "level": 21,
+   "power": 30500,
+   "xp": 14000,
+   "item": 107
+  },
+  "22": {
+   "level": 22,
+   "power": 32000,
+   "xp": 15000,
+   "item": 107
+  },
+  "23": {
+   "level": 23,
+   "power": 33600,
+   "xp": 16000,
+   "item": 107
+  },
+  "24": {
+   "level": 24,
+   "power": 35200,
+   "xp": 17000,
+   "item": 107
+  },
+  "25": {
+   "level": 25,
+   "power": 36800,
+   "xp": 18000,
+   "item": 107
+  },
+  "26": {
+   "level": 26,
+   "power": 38500,
+   "xp": 19000,
+   "item": 107
+  },
+  "27": {
+   "level": 27,
+   "power": 40200,
+   "xp": 20000,
+   "item": 107
+  },
+  "28": {
+   "level": 28,
+   "power": 41900,
+   "xp": 21000,
+   "item": 107
+  },
+  "29": {
+   "level": 29,
+   "power": 43600,
+   "xp": 22000,
+   "item": 107
+  },
+  "30": {
+   "level": 30,
+   "power": 45400,
+   "xp": 24000,
+   "item": 107
+  },
+  "31": {
+   "level": 31,
+   "power": 47200,
+   "xp": 26000,
+   "item": 107
+  },
+  "32": {
+   "level": 32,
+   "power": 49000,
+   "xp": 28000,
+   "item": 107
+  },
+  "33": {
+   "level": 33,
+   "power": 50900,
+   "xp": 30000,
+   "item": 107
+  },
+  "34": {
+   "level": 34,
+   "power": 52800,
+   "xp": 32000,
+   "item": 107
+  },
+  "35": {
+   "level": 35,
+   "power": 54700,
+   "xp": 36000,
+   "item": 107
+  },
+  "36": {
+   "level": 36,
+   "power": 56700,
+   "xp": 40000,
+   "item": 107
+  },
+  "37": {
+   "level": 37,
+   "power": 58700,
+   "xp": 44000,
+   "item": 107
+  },
+  "38": {
+   "level": 38,
+   "power": 60700,
+   "xp": 48000,
+   "item": 107
+  },
+  "39": {
+   "level": 39,
+   "power": 62800,
+   "xp": 52000,
+   "item": 107
+  },
+  "40": {
+   "level": 40,
+   "power": 64900,
+   "xp": 58000,
+   "item": 107
+  },
+  "41": {
+   "level": 41,
+   "power": 67000,
+   "xp": 64000,
+   "item": 107
+  },
+  "42": {
+   "level": 42,
+   "power": 69200,
+   "xp": 70000,
+   "item": 107
+  },
+  "43": {
+   "level": 43,
+   "power": 71400,
+   "xp": 76000,
+   "item": 107
+  },
+  "44": {
+   "level": 44,
+   "power": 73600,
+   "xp": 82000,
+   "item": 107
+  },
+  "45": {
+   "level": 45,
+   "power": 75900,
+   "xp": 90000,
+   "item": 107
+  },
+  "46": {
+   "level": 46,
+   "power": 78200,
+   "xp": 98000,
+   "item": 107
+  },
+  "47": {
+   "level": 47,
+   "power": 80600,
+   "xp": 100000,
+   "item": 107
+  },
+  "48": {
+   "level": 48,
+   "power": 83000,
+   "xp": 110000,
+   "item": 107
+  },
+  "49": {
+   "level": 49,
+   "power": 85400,
+   "xp": 120000,
+   "item": 107
+  },
+  "50": {
+   "level": 50,
+   "power": 87900,
+   "xp": 130000,
+   "item": 107
+  },
+  "51": {
+   "level": 51,
+   "power": 90500,
+   "xp": 140000,
+   "item": 107
+  },
+  "52": {
+   "level": 52,
+   "power": 93000,
+   "xp": 150000,
+   "item": 107
+  },
+  "53": {
+   "level": 53,
+   "power": 95600,
+   "xp": 160000,
+   "item": 107
+  },
+  "54": {
+   "level": 54,
+   "power": 98300,
+   "xp": 170000,
+   "item": 107
+  },
+  "55": {
+   "level": 55,
+   "power": 101000,
+   "xp": 190000,
+   "item": 107
+  },
+  "56": {
+   "level": 56,
+   "power": 103700,
+   "xp": 210000,
+   "item": 107
+  },
+  "57": {
+   "level": 57,
+   "power": 106500,
+   "xp": 230000,
+   "item": 107
+  },
+  "58": {
+   "level": 58,
+   "power": 109300,
+   "xp": 250000,
+   "item": 107
+  },
+  "59": {
+   "level": 59,
+   "power": 112200,
+   "xp": 270000,
+   "item": 107
+  },
+  "60": {
+   "level": 60,
+   "power": 115100,
+   "xp": 300000,
+   "item": 107
+  },
+  "61": {
+   "level": 61,
+   "power": 118100,
+   "xp": 330000,
+   "item": 107
+  },
+  "62": {
+   "level": 62,
+   "power": 121100,
+   "xp": 360000,
+   "item": 107
+  },
+  "63": {
+   "level": 63,
+   "power": 124200,
+   "xp": 390000,
+   "item": 107
+  },
+  "64": {
+   "level": 64,
+   "power": 127300,
+   "xp": 420000,
+   "item": 107
+  },
+  "65": {
+   "level": 65,
+   "power": 130400,
+   "xp": 470000,
+   "item": 107
+  },
+  "66": {
+   "level": 66,
+   "power": 133700,
+   "xp": 520000,
+   "item": 107
+  },
+  "67": {
+   "level": 67,
+   "power": 136900,
+   "xp": 570000,
+   "item": 107
+  },
+  "68": {
+   "level": 68,
+   "power": 140200,
+   "xp": 620000,
+   "item": 107
+  },
+  "69": {
+   "level": 69,
+   "power": 143600,
+   "xp": 670000,
+   "item": 107
+  },
+  "70": {
+   "level": 70,
+   "power": 147000,
+   "xp": 770000,
+   "item": 107
+  },
+  "71": {
+   "level": 71,
+   "power": 150500,
+   "xp": 870000,
+   "item": 107
+  },
+  "72": {
+   "level": 72,
+   "power": 154000,
+   "xp": 970000,
+   "item": 107
+  },
+  "73": {
+   "level": 73,
+   "power": 157600,
+   "xp": 1000000,
+   "item": 107
+  },
+  "74": {
+   "level": 74,
+   "power": 161300,
+   "xp": 1100000,
+   "item": 107
+  },
+  "75": {
+   "level": 75,
+   "power": 165000,
+   "xp": 1300000,
+   "item": 107
+  },
+  "76": {
+   "level": 76,
+   "power": 168700,
+   "xp": 1500000,
+   "item": 107
+  },
+  "77": {
+   "level": 77,
+   "power": 172500,
+   "xp": 1700000,
+   "item": 107
+  },
+  "78": {
+   "level": 78,
+   "power": 176400,
+   "xp": 1900000,
+   "item": 107
+  },
+  "79": {
+   "level": 79,
+   "power": 180400,
+   "xp": 2100000,
+   "item": 107
+  },
+  "80": {
+   "level": 80,
+   "power": 186600,
+   "xp": 2400000,
+   "item": 107
+  }
+ },
+ "refund_item": 107,
+ "teacher_count": 5,
+ "training_level_cap": 100
+}

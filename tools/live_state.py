@@ -24,8 +24,12 @@ WORLD_KID = 1
 # female chief; 1003..1083 = hero figures owned via hero 17 conditions).
 POWER = 50_000_000_000_000
 DEFAULT_IMAGE = 1001
+ALL_HERO_IDS = tuple(range(50000, 50074))
 # Max chief gear (lords_equipment_config: strength_level 54 / star 3 / t_level 6)
 LORDS_EQUIP_MAX = {1: 10540, 2: 20540, 3: 30540, 4: 40540, 5: 50540, 6: 60540}
+PET_IDS = tuple(range(55001, 55016))
+PET_MAX_LV = 150
+PET_MAX_BREAK = 14
 # Default enemy alliance occupying the Sunfire Castle during war (so the
 # player's alliance can attack and capture it).
 ENEMY_OCCUPANT = {
@@ -34,7 +38,7 @@ ENEMY_OCCUPANT = {
 }
 
 # Building levels seeded for a playable mid-game village (furnace 22 so that
-# config-driven upgrades/costs/prerequisites from data/build_levels.json are
+# config-driven upgrades/costs/prerequisites from tools/build_levels.json are
 # reachable with the starter resources).  Levels follow the real game rule
 # "other buildings <= furnace level".
 DEFAULT_LEVELS = {
@@ -357,7 +361,7 @@ def compute_power(data: dict) -> int:
     total = 0
     try:
         if _BUILD_POWER_CFG is None:
-            p = Path(__file__).resolve().parent / "data" / "build_levels.json"
+            p = Path(__file__).resolve().parent / "build_levels.json"
             _BUILD_POWER_CFG = json.loads(p.read_text("utf-8")).get("buildings", {}) if p.exists() else {}
         for bid, b in (data.get("buildings") or {}).items():
             lv = str(int((b or {}).get("lv", 0) or 0))
@@ -367,12 +371,35 @@ def compute_power(data: dict) -> int:
         pass
     for h in (data.get("heroes") or {}).values():
         if isinstance(h, dict):
-            total += int(h.get("lev", 1) or 1) * 1200 + int(h.get("star", 1) or 1) * 60000
+            total += int(h.get("lev", 1) or 1) * 1200 + int(h.get("star", 0) or 0) * 10000
+    sci_bonus: dict = {}
+    try:
+        import alliance_science as _as
+        sci_bonus = _as.active_bonuses(data)
+    except Exception:  # noqa: BLE001
+        sci_bonus = {}
+    troop_attrs = {
+        1: ("infantry_atk_increase", "infantry_def_increase",
+            "infantry_dmg_increase", "infantry_hp_increase"),
+        2: ("cavalry_atk_increase", "cavalry_def_increase",
+            "cavalry_dmg_increase", "cavalry_hp_increase"),
+        3: ("archer_atk_increase", "archer_def_increase",
+            "archer_dmg_increase", "archer_hp_increase"),
+    }
+    global_attrs = ("soldier_atk_increase", "soldier_def_increase",
+                    "soldier_dmg_increase", "soldier_hp_increase")
     for sid, cnt in ((data.get("soldiers") or {}).get("idle") or {}).items():
         try:
-            tier = (int(sid) // 100) % 100
+            sid_i = int(sid)
+            tier = (sid_i // 100) % 100
             tier = max(1, min(12, tier if tier else 12))
-            total += int(cnt) * _SOLDIER_TIER_POWER[tier - 1]
+            # alliance science combat bonuses: buff value_type 3 -> value/100 = %
+            # (client FormatAttr displays value/100 as percent; fraction=value/10000)
+            stype = sid_i // 10000
+            keys = troop_attrs.get(stype, ()) + global_attrs
+            pct = sum(int(sci_bonus.get(k, 0) or 0) for k in keys) / 10000.0
+            factor = 1.0 + max(0.0, pct)
+            total += int(round(int(cnt) * _SOLDIER_TIER_POWER[tier - 1] * factor))
         except Exception:  # noqa: BLE001
             pass
     eq = data.get("equipment") or {}
@@ -411,6 +438,16 @@ def base_info(data: dict, now: int | None = None) -> dict:
         "today_online_time": 120,
         "init_kid": WORLD_KID,
         "init_kid_show": False,
+        "office": int(data.get("office") or 0),
+        "appoint_time": int(data.get("appoint_time") or 0),
+        "appointer_office": int(data.get("appointer_office") or 0),
+        "appointer_uid": int(data.get("appointer_uid") or 0),
+        "ban_modify_name_end_time": 0,
+        "is_rolling_server": False,
+        "is_migrate_server": False,
+        "buff_office": int(data.get("buff_office") or 0),
+        "max_continuous_login_day": 3,
+        "sp_war_office": int((data.get("misc") or {}).get("sp_war_office") or 0),
     }
 
 
@@ -529,6 +566,36 @@ def resource_list(data: dict) -> list[dict]:
             if int(v) != 0 or int(k) in (101, 102, 103, 104, 105)]
 
 
+def produced_resource_list(data: dict) -> list[dict]:
+    """notify_produced_resource_init / _update payload (produced_resource
+    array).  ``count`` mirrors the player's resource total for that id because
+    the client stores it in the same resDatas table shown in the HUD."""
+    pr = data.get("produced_resources") or {}
+    res = data.get("resources") or {}
+    out = []
+    for rid in sorted(pr, key=lambda x: (str(x).isdigit(), str(x))):
+        ent = pr[rid]
+        if not isinstance(ent, dict):
+            continue
+        stations = []
+        for w in (ent.get("workstations") or {}).values():
+            if not isinstance(w, dict):
+                continue
+            stations.append({
+                "fid": int(w.get("fid") or 0),
+                "ti_unit": int(w.get("ti_unit") or 0),
+                "remaining_mti": int(w.get("remaining_mti") or 0),
+                "output_after_buff": int(w.get("output_after_buff") or 0),
+            })
+        try:
+            count = int(res.get(str(rid), ent.get("count") or 0))
+        except (TypeError, ValueError):
+            count = int(ent.get("count") or 0)
+        out.append({"id": int(ent.get("id") or rid), "count": count,
+                    "workstations": stations})
+    return out
+
+
 def backpack_list(data: dict) -> list[dict]:
     return [{"id": int(k), "count": int(v)} for k, v in data.get("backpack", {}).items()
             if int(v) > 0]
@@ -593,6 +660,48 @@ def vip_push(data: dict) -> dict:
     }
 
 
+def alliance_resource_items(a: dict) -> list[dict]:
+    """Alliance resource map (id->count) as *item() wire entries.
+
+    proto `.alliance.resource` / `notify_alliance_resource_update.resource` is
+    `*item()` (sproto auto-map: client decodes to {id: count})."""
+    res = a.get("resources") if isinstance(a, dict) else None
+    if not isinstance(res, dict):
+        return []
+    out = []
+    for k, v in res.items():
+        try:
+            out.append({"id": int(k), "count": int(v or 0)})
+        except (TypeError, ValueError):
+            continue
+    out.sort(key=lambda x: x["id"])
+    return out
+
+
+def alliance_member_max(data: dict) -> int:
+    """Alliance member cap: systemconfig.alliance.member_count (50) + science
+    alliance_member_count bonus (4001/4007/4013, flat value)."""
+    bonus = 0
+    try:
+        import alliance_science
+        bonus = int(alliance_science.bonus(data, "alliance_member_count"))
+    except Exception:  # noqa: BLE001
+        bonus = 0
+    return 50 + max(0, bonus)
+
+
+def user_donate_info(a: dict | None) -> dict:
+    """user_alliance.donate: today's diamond/resource donation counters."""
+    meta = (a or {}).get("science_meta") if isinstance(a, dict) else None
+    if not isinstance(meta, dict):
+        return {"diamond_count": 0, "diamond_expired_time": 0, "resource_count": 0}
+    return {
+        "diamond_count": int(meta.get("diamond_count") or 0),
+        "diamond_expired_time": int(meta.get("diamond_expired_time") or 0),
+        "resource_count": int(meta.get("donate_day") or 0),
+    }
+
+
 def user_alliance(data: dict) -> dict:
     a = data.get("alliance")
     if not a:
@@ -603,10 +712,13 @@ def user_alliance(data: dict) -> dict:
             "join_time": 0, "trap_time": 0, "fort_list": [], "auto_move_end": False,
             "diversion_permit": False,
         }
+    meta = a.get("science_meta") if isinstance(a.get("science_meta"), dict) else {}
     return {
         "aid": int(a["aid"]), "first": False, "rank": 5, "invites": [], "applys": [],
-        "donate": {"diamond_count": 0, "diamond_expired_time": 0, "resource_count": 0},
-        "day_receive_time": 0, "week_receive_time": 0, "anonymity": False,
+        "donate": user_donate_info(a),
+        "day_receive_time": int(meta.get("day_receive_time") or 0),
+        "week_receive_time": int(meta.get("week_receive_time") or 0),
+        "anonymity": False,
         "join_time": int(a.get("join_time", _now())), "trap_time": 0,
         "fort_list": [], "auto_move_end": False, "diversion_permit": False,
     }
@@ -631,7 +743,7 @@ def alliance_struct(data: dict) -> dict | None:
         "language": int(a.get("language", 1)),
         "leader": MOCK_UID, "leader_name": data.get("nickname", "Dave"),
         "power": POWER, "power_rank": 1, "notice_uid": MOCK_UID,
-        "apply_num": 0, "member_max": 100, "resource": [],
+        "apply_num": 0, "member_max": alliance_member_max(data), "resource": alliance_resource_items(a),
         "resource_produce": [], "notice_time": now, "active_time": now,
         "honor_level": 1, "duel_grade": 0,
     }
@@ -654,24 +766,128 @@ def capital_occupant(data: dict) -> dict:
     return our_occupant(data)
 
 
+def _capital_office_map(cw: dict) -> dict:
+    """appointments {office: {uid,time}} -> sproto auto-map office -> office_cell."""
+    out = {}
+    for k, v in (cw.get("appointments") or {}).items():
+        office = int(k) if str(k).lstrip("-").isdigit() else 0
+        if office <= 0:
+            continue
+        if isinstance(v, dict):
+            uid = int(v.get("uid") or 0)
+            ts = int(v.get("time") if v.get("time") is not None else v.get("ts") or 0)
+        else:
+            uid, ts = int(v or 0), 0
+        if uid > 0:
+            out[office] = {"office": office, "value": {"uid": uid, "time": ts}}
+    return out
+
+
+def _capital_skill_map(cw: dict) -> dict:
+    """president_data.skill_info_map: map id -> {use_count, use_time}.
+
+    Client CapitalWarPresidentSkillItem._OnBtnImmediateUseClick dereferences
+    presidentData:GetSkillData(skillId).use_time without a nil guard, so the
+    real server sends an entry for EVERY local (office_type 1) skill even when
+    it has never been used (use_count=0, use_time=0). Without those defaults
+    clicking an immediate-use skill raises a Lua exception.
+    """
+    out = {}
+    try:
+        import capital_war
+        for sid_s, row in (capital_war.config().get("skills") or {}).items():
+            if int(row.get("office_type") or 0) == 1:
+                sid = int(sid_s)
+                out[sid] = {"id": sid, "value": {"use_count": 0, "use_time": 0}}
+    except Exception:  # noqa: BLE001
+        pass
+    for k, v in (cw.get("skills") or {}).items():
+        sid = int(k) if str(k).lstrip("-").isdigit() else 0
+        if sid <= 0 or not isinstance(v, dict):
+            continue
+        out[sid] = {"id": sid, "value": {
+            "use_count": int(v.get("use_count") or 0),
+            "use_time": int(v.get("use_time") or 0),
+        }}
+    return out
+
+
+def _capital_gift_data(cw: dict) -> dict:
+    gifts = cw.get("gifts") if isinstance(cw.get("gifts"), dict) else {}
+    uid_set = {}
+    for u in gifts.get("uids") or []:
+        try:
+            uid = int(u)
+        except (TypeError, ValueError):
+            continue
+        if uid > 0:
+            uid_set[uid] = {"uid": uid, "flag": True}
+    gift_map = {}
+    for g, n in (gifts.get("sent") or {}).items():
+        try:
+            gid, cnt = int(g), int(n)
+        except (TypeError, ValueError):
+            continue
+        if gid > 0 and cnt > 0:
+            gift_map[gid] = {"giftid": gid, "num": cnt}
+    return {"uid_set": uid_set, "gift_map": gift_map}
+
+
+def capital_buff_office(cw: dict) -> int:
+    """Active office-buff id for notify_capital_war_init.buff_office.
+
+    Client CapitalWarHelper.GetOfficeBuffValue replaces the president office 1
+    with GetPresidentBuffOfficeId() (Lua: 0 is truthy, so it does NOT fall
+    back to 1) and then reads CapitalWarRead.GetOfficeConfig(id).attrs; sending
+    0 crashes loading with 'attempt to index a nil value'. Default to 1
+    (president office) whenever no valid positive office buff is stored.
+    """
+    bid = int(cw.get("buff_office") or 0)
+    return bid if 1 <= bid <= 7 else 1
+
+
+def capital_buff_map(cw: dict, now: int | None = None) -> dict:
+    """active president skill buffs -> sproto auto-map id -> buff_cell."""
+    now = now or _now()
+    out = {}
+    for k, b in (cw.get("buffs") or {}).items():
+        if not isinstance(b, dict):
+            continue
+        try:
+            bid = int(k)
+        except (TypeError, ValueError):
+            continue
+        if bid > 0 and int(b.get("endtime") or 0) > now:
+            out[bid] = {"id": bid, "value": {
+                "value": int(b.get("value") or 0),
+                "starttime": int(b.get("starttime") or 0),
+                "endtime": int(b.get("endtime") or 0),
+            }}
+    return out
+
+
 def capital_president_data(data: dict, now: int | None = None) -> dict:
     now = now or _now()
     cw = data.get("capital_war") or {}
     occ = capital_occupant(data)
     return {
-        "office_map": [], "dominance": int(cw.get("dominance", 1000)),
-        "skill_info_map": [], "gift_data": {"uid_set": [], "gift_map": []},
+        "office_map": _capital_office_map(cw),
+        "dominance": int(cw.get("dominance", 1000)),
+        "skill_info_map": _capital_skill_map(cw),
+        "gift_data": _capital_gift_data(cw),
         "uid": int(occ.get("uid", MOCK_UID)), "abbr": occ.get("abbr", "MCKL"),
-        "nickName": occ.get("nick", data.get("nickname", "Dave")), "image": DEFAULT_IMAGE,
+        "nickName": cw.get("president_name") or occ.get("nick", data.get("nickname", "Dave")),
+        "image": DEFAULT_IMAGE,
         "aid": int(occ.get("aid", MOCK_AID)),
         "manifesto": cw.get("manifesto", "Mock kingdom"),
         "term": int(cw.get("term", 1)),
         "kingdom_name": cw.get("kingdom_name", "MockKingdom"),
         "kingdom_flag": int(cw.get("kingdom_flag", 1)),
         "modify_manifesto_ts": int(cw.get("manifesto_ts", 0)),
-        "modify_name_ts": 0, "kid": WORLD_KID, "vassal_kid": 0,
+        "modify_name_ts": int(cw.get("modify_name_ts", 0)), "kid": WORLD_KID, "vassal_kid": 0,
         "aname": occ.get("name", ALLIANCE_NAME),
-        "modify_name_count": 0, "manifesto_like_id": 0,
+        "modify_name_count": int(cw.get("modify_name_count", 0)),
+        "manifesto_like_id": int(cw.get("manifesto_like_id", 0)),
         "office_mode": int(cw.get("office_mode", 0)),
         "office_mode_ts": int(cw.get("office_mode_ts", 0)),
         "is_cross_mode": False,
@@ -699,9 +915,12 @@ def capital_init_push(data: dict, now: int | None = None) -> dict:
         "show_state": show_state,
         "show_endtime": show_endtime,
         "is_first": False,
-        "buff_map": [], "president": int(occ.get("uid", MOCK_UID)), "is_cross_mode": False,
-        "vassal_kid": 0, "buff_office": 0, "buff_change_ts": 0, "group": 1,
-        "ban_office_apply": [], "ban_apply": False,
+        "buff_map": capital_buff_map(cw, now),
+        "president": int(occ.get("uid", MOCK_UID)), "is_cross_mode": False,
+        "vassal_kid": 0, "buff_office": capital_buff_office(cw),
+        "buff_change_ts": int(cw.get("buff_ts", 0)), "group": 1,
+        "ban_office_apply": [int(u) for u in (cw.get("banned") or []) if int(u or 0) > 0],
+        "ban_apply": bool(MOCK_UID in [int(u) for u in (cw.get("banned") or []) if int(u or 0) > 0]),
         "office_mode": int(cw.get("office_mode", 0)),
         "office_mode_ts": int(cw.get("office_mode_ts", 0)),
         "apply_slot": [],

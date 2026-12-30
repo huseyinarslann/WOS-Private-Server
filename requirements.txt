@@ -1,1 +1,1 @@
-# Harici bağımlılık yoktur; yalnızca Python 3.10+ standart kütüphanesi kullanılır.
+# Harici bagimlilik yoktur; yalnizca Python 3.10+ standart kutuphanesi kullanilir.

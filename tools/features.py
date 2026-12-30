@@ -1,11 +1,11 @@
-"""Stateful feature handlers for the Whiteout Survival mock server.
+﻿"""Stateful feature handlers for the Whiteout Survival mock server.
 
 Every handler has the signature ``fn(srv, conn, req) -> dict`` and is looked
 up by protocol name from :data:`HANDLERS` (when the server has no explicit
 ``on_<name>`` method).  Responses are merged on top of the generic schema
 defaults by the server, so handlers only need to return the fields they set.
 
-Feature families covered:
+Feature families covered (see research/FEATURE_MATRIX.md):
   city / buildings / furnace / kitchen / research
   resources / backpack / shop / items
   heroes (upgrade, star, skills, training, search)
@@ -72,10 +72,13 @@ def _user_alliance(st) -> dict:
             "join_time": 0, "trap_time": 0, "fort_list": [], "auto_move_end": False,
             "diversion_permit": False,
         }
+    meta = a.get("science_meta") if isinstance(a.get("science_meta"), dict) else {}
     return {
         "aid": int(a["aid"]), "first": False, "rank": 5, "invites": [], "applys": [],
-        "donate": {"diamond_count": 0, "diamond_expired_time": 0, "resource_count": 0},
-        "day_receive_time": 0, "week_receive_time": 0, "anonymity": False,
+        "donate": live_state.user_donate_info(a),
+        "day_receive_time": int(meta.get("day_receive_time") or 0),
+        "week_receive_time": int(meta.get("week_receive_time") or 0),
+        "anonymity": False,
         "join_time": int(a.get("join_time", int(time.time()))), "trap_time": 0,
         "fort_list": [], "auto_move_end": False, "diversion_permit": False,
     }
@@ -106,8 +109,8 @@ def _alliance_struct(st, now: int | None = None) -> dict | None:
         "power_rank": 1,
         "notice_uid": MOCK_UID,
         "apply_num": 0,
-        "member_max": 100,
-        "resource": [],
+        "member_max": live_state.alliance_member_max(st.data),
+        "resource": live_state.alliance_resource_items(a),
         "resource_produce": [],
         "notice_time": now,
         "active_time": now,
@@ -278,9 +281,12 @@ def h_kitchen_cook_finish(srv, conn, req):
 @handler("req_kitchen_eat_finish")
 def h_kitchen_eat_finish(srv, conn, req):
     st = srv.state
-    n = int((req or {}).get("count") or 1)
+    want = max(0, int((req or {}).get("count") or 0))
     with st.lock:
         foods = st.data["stove"]["foods"]
+        n = min(want, len(foods))  # only eat food that actually exists
+        if n <= 0:
+            return ok()
         del foods[:n]
         st.add_res(102, n * 10000)
         st.save()
@@ -327,33 +333,61 @@ def h_produced_resource(srv, conn, req):
     return ok()
 
 
+def _day_key(now: int | None = None) -> str:
+    return time.strftime("%Y%m%d", time.localtime(int(now or time.time())))
+
+
 @handler("req_get_build_daily_reward")
 def h_build_daily_reward(srv, conn, req):
     st = srv.state
+    now = int(time.time())
+    key = "build_daily_%s" % _day_key(now)
     with st.lock:
-        for rid, amount in ((102, 50000), (103, 50000), (104, 20000), (105, 10000)):
+        claimed = st.data.setdefault("events", {}).setdefault("claimed", {})
+        if claimed.get(key):
+            return ok(rewards=[])
+        claimed[key] = now
+        rewards = ((102, 50000), (103, 50000), (104, 20000), (105, 10000))
+        for rid, amount in rewards:
             st.add_res(rid, amount)
         st.save()
+        st.audit("daily_build_reward", category="economy",
+                 after=[{"id": r, "count": c} for r, c in rewards], detail={"day": key})
     return ok(rewards=[])
 
 
 @handler("req_get_build_special_reward")
 def h_build_special_reward(srv, conn, req):
     st = srv.state
+    key = str((req or {}).get("key") or "")
     with st.lock:
+        claimed = st.data.setdefault("events", {}).setdefault("claimed", {})
+        ck = "build_special_%s" % key
+        if not key or claimed.get(ck):
+            return ok()  # already claimed: never grant twice
+        claimed[ck] = int(time.time())
         st.add_res(101, 100)
-        st.data["events"]["claimed"]["build_special_%s" % (req or {}).get("key")] = True
         st.save()
+        st.audit("build_special_reward", category="economy", after={"101": 100}, detail={"key": key})
     return ok()
 
 
 @handler("req_trigger_resource_gift")
 def h_trigger_resource_gift(srv, conn, req):
     st = srv.state
+    now = int(time.time())
+    key = "resource_gift_%s" % _day_key(now)
     with st.lock:
+        claimed = st.data.setdefault("events", {}).setdefault("claimed", {})
+        if claimed.get(key):
+            return ok()
+        claimed[key] = now
         st.add_res(103, 10000)
         st.add_res(104, 5000)
         st.save()
+        st.audit("resource_gift", category="economy",
+                 after=[{"id": 103, "count": 10000}, {"id": 104, "count": 5000}],
+                 detail={"day": key})
     return ok()
 
 
@@ -361,11 +395,21 @@ def h_trigger_resource_gift(srv, conn, req):
          "req_shelter_wish_harvest_crop")
 def h_shelter_wish(srv, conn, req):
     st = srv.state
+    now = int(time.time())
+    name = "wish_%s" % ("harvest" if "harvest" in str(getattr(conn, "last_proto", "")) else "wish")
     with st.lock:
+        claimed = st.data.setdefault("events", {}).setdefault("claimed", {})
+        key = "shelter_%s_%s" % (name, _day_key(now))
+        if claimed.get(key):
+            return ok(rewards=[], ts=now)
+        claimed[key] = now
         st.add_res(102, 10000)
         st.add_res(103, 10000)
         st.save()
-    return ok(rewards=[])
+        st.audit("shelter_wish_reward", category="economy",
+                 after=[{"id": 102, "count": 10000}, {"id": 103, "count": 10000}],
+                 detail={"day": key})
+    return ok(rewards=[], ts=now)
 
 
 @handler("req_cheat_shelter_upgrade_all")
@@ -391,7 +435,7 @@ def _hero_or_new(st, hid: int) -> dict:
     h = st.hero(hid)
     if h is None:
         skill_base = 500000 + (hid - 50000) * 10
-        h = {"id": hid, "lev": 30, "star": 3,
+        h = {"id": hid, "lev": 30, "star": 18,
              "skills": [{"id": skill_base, "lv": 1}, {"id": skill_base + 1, "lv": 1}],
              "recruit_ts": int(time.time()) - 86400, "hint": False, "elv": 0, "training_lev": 0}
     return h
@@ -1362,11 +1406,15 @@ def h_wear_equipment(srv, conn, req):
         if not uid:
             uid = int(st.data["equipment"]["next_uid"])
             st.data["equipment"]["next_uid"] = uid + 1
-        st.data["equipment"]["hero_gear"][str(uid)] = {
-            "uid": uid, "eid": int(info.get("eid") or 0), "sid": int(info.get("sid") or 0),
-            "hid": int(info.get("hid") or 0), "lv": 1,
-        }
+        g = {"uid": uid, "eid": int(info.get("eid") or 0), "sid": int(info.get("sid") or 0),
+             "hid": int(info.get("hid") or 0), "lv": 0, "slv": 0, "exp": 0, "rlv": 0,
+             "chg": False, "slv_ts": 0, "rlv_ts": 0, "rstage": 0}
+        st.data["equipment"]["hero_gear"][str(uid)] = g
         st.save()
+    push(srv, conn, "notify_equipment_update", {
+        "equip_common": [],
+        "equip_detail_change": [{"type": "add", "equip_detail": [g]}],
+    })
     return ok(uid=uid)
 
 
@@ -1647,6 +1695,10 @@ def h_chat_token(srv, conn, req):
     return ok(rtmcode=1)
 
 
+def st_token(srv):
+    return srv.state.data["chat"].get("token", "MOCK_CHAT_TOKEN")
+
+
 @handler("req_chat_send_kingdom", "req_chat_send_alliance", "req_chat_send_p2p",
          "req_chat_send_to_uids", "req_chat_send_room", "req_chat_send_alliance_r4",
          "req_chat_send_to_self", "req_chat_cross_capital_send_kingdom",
@@ -1873,22 +1925,35 @@ def h_achievement_rank(srv, conn, req):
     return ok()
 
 
+def _legacy_claim_once(srv, name: str, reward_note: str = "") -> bool:
+    """One claim per server day per endpoint for legacy reward handlers whose
+    underlying gameplay is not implemented yet.  No resources/items are granted
+    without a real progression source (events.claimed records the attempt)."""
+    st = srv.state
+    now = int(time.time())
+    key = "legacy_%s_%s" % (name or "unknown", _day_key(now))
+    with st.lock:
+        claimed = st.data.setdefault("events", {}).setdefault("claimed", {})
+        if claimed.get(key):
+            return False
+        claimed[key] = now
+        st.save()
+        st.audit("legacy_claim_no_reward", category="economy",
+                 detail={"proto": name, "day": key, "note": reward_note})
+    return True
+
+
 @handler("req_daily_claim_slot_reward")
 def h_daily_slot_reward(srv, conn, req):
-    st = srv.state
-    with st.lock:
-        st.add_res(101, 100)
-        st.add_item(500000, 1)
-        st.save()
+    _legacy_claim_once(srv, getattr(conn, "last_proto", "req_daily_claim_slot_reward"),
+                       "daily slot reward needs real slot progression")
     return ok(rewards=[])
 
 
 @handler("req_daily_claim_free_reward")
 def h_daily_free_reward(srv, conn, req):
-    st = srv.state
-    with st.lock:
-        st.add_item(500000, 2)
-        st.save()
+    _legacy_claim_once(srv, getattr(conn, "last_proto", "req_daily_claim_free_reward"),
+                       "daily free reward needs real daily task progression")
     return ok(rewards=[])
 
 
@@ -1901,12 +1966,10 @@ def h_daily_free_reward(srv, conn, req):
          "req_activity_gift_popup_claim", "req_get_active_recharge_quest_reward",
          "req_get_active_recharge_score_reward", "req_get_hang_up_reward")
 def h_daily_rewards(srv, conn, req):
-    st = srv.state
-    with st.lock:
-        st.add_res(101, 50)
-        st.add_item(500000, 1)
-        st.save()
-    return ok(rewards=[])
+    # Legacy bulk reward endpoint: task/chapter/recharge progression is not
+    # implemented yet, so no unearned currency is granted.
+    _legacy_claim_once(srv, getattr(conn, "last_proto", "daily_reward_group"))
+    return ok(rewards=[], integral=0, geted_boxid=[])
 
 
 @handler("req_sign_draw_lottery_free", "req_sign_draw_lottery", "req_questionnaire_writed",
@@ -1929,12 +1992,10 @@ _EVENT_REWARD_SUFFIXES = (
 
 
 def _event_reward_handler(srv, conn, req):
-    st = srv.state
-    with st.lock:
-        st.data["events"]["claimed"]["evt_%d" % (len(st.data["events"]["claimed"]) + 1)] = True
-        st.add_item(500000, 1)
-        st.add_res(101, 20)
-        st.save()
+    # Generic event claim handler: the event's real progression/reward table is
+    # not implemented; mark the claim once per server day and grant nothing.
+    _legacy_claim_once(srv, getattr(conn, "last_proto", "event_reward"),
+                       "generic event reward needs real event progression")
     return ok(rewards=[])
 
 
@@ -1973,8 +2034,9 @@ def _register_generic():
     # Register a generic ok() handler for every not-yet-covered protocol whose
     # name matches one of the event/battlefield/feature prefixes.
     import json as _json
-    from pathlib import Path as _Path
-    p = _Path(__file__).resolve().parent / "data" / "endpoints_catalog.json"
+    cat = Path = __import__("pathlib").Path
+    root = cat(__file__).resolve().parent.parent
+    p = root / "research" / "endpoints_catalog.json"
     if not p.exists():
         return
     try:
@@ -2103,6 +2165,6 @@ def h_cheat_echo(srv, conn, req):
 
 # ---------------------------------------------------------------------------
 # stateful engine for the remaining families (events/seasonal/rewards/
-# speedups/trade/shop/decoration/alliance wars) -- see features_more.py
+# speedups/trade/shop/decoration/alliance wars) -- see tools/features_more.py
 # ---------------------------------------------------------------------------
 import features_more  # noqa: E402,F401

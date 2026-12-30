@@ -11,7 +11,7 @@ import time
 import features
 import features_live
 import live_state
-from features import MOCK_UID, ok, push  # noqa: F401
+from features import MOCK_AID, MOCK_UID, ok, push  # noqa: F401
 
 UPDATED: set[str] = set()
 
@@ -133,18 +133,34 @@ def h_wormhole_to_point(srv, conn, req):
 
 @hl("req_receive_online_reward")
 def h_receive_online_reward(srv, conn, req):
+    """Online reward chest: one claim per 60 s of server time (cooldown tracked
+    in state so reconnects/duplicate requests cannot farm it)."""
     st = srv.state
     now = _now()
     rewards = [{"id": 102, "count": 2000}, {"id": 103, "count": 2000}]
     with st.lock:
         o = st.data.setdefault("online_reward", {})
+        next_ts = int(o.get("next_ts") or 0)
+        if now < next_ts:
+            # cooldown still running: nothing is granted
+            return ok(online_reward=[], receive_start_time=next_ts, reward_duration=60)
         o["claims"] = int(o.get("claims", 0)) + 1
         o["last_claim"] = now
+        o["next_ts"] = now + 60
         for rw in rewards:
             st.add_res(int(rw["id"]), int(rw["count"]))
+        st.note_resource_reason(102, "online_reward")
+        st.note_resource_reason(103, "online_reward")
         st.save()
+        st.audit("online_reward_claim", category="economy", after=rewards,
+                 detail={"claims": o["claims"], "next_ts": o["next_ts"]})
+        try:
+            import daily as _daily
+            _daily.add_progress(st, "online_reward", 1, now)
+        except Exception:  # noqa: BLE001
+            pass
     push(srv, conn, "notify_resource_update", {"type": "add", "data": rewards})
-    return ok(online_reward=rewards, receive_start_time=now, reward_duration=60)
+    return ok(online_reward=rewards, receive_start_time=o["next_ts"], reward_duration=60)
 
 
 # ---------------------------------------------------------------------------
@@ -159,37 +175,23 @@ def _i(v, d=0):
 
 
 def _donate(srv, conn, req, diamond: bool):
+    """Alliance science donation: real cost/progress config (alliance_tech.py)."""
+    import alliance_tech
     st = srv.state
     sid = _i((req or {}).get("id") or 0)
     lvl = _i((req or {}).get("level") or 0)
-    with st.lock:
-        a = st.alliance()
-        if not isinstance(a, dict):
-            return ok(multiple=1, rank_data={"rank": 1, "value": 500 if diamond else 200})
-        sci = a.get("science")
-        if not isinstance(sci, dict):
-            sci = {}
-            a["science"] = sci
-        cur = _i(sci.get(str(sid), 0))
-        new_lv = max(cur + 1, lvl) if sid else cur
-        if sid:
-            sci[str(sid)] = new_lv
-        contrib = a.get("contribution")
-        if not isinstance(contrib, dict):
-            contrib = {}
-            a["contribution"] = contrib
-        gain = 500 if diamond else 200
-        pts = _i(contrib.get(MOCK_UID, 0)) + gain
-        contrib[MOCK_UID] = pts
-        a["science_points"] = _i(a.get("science_points", 0)) + gain
-        st.save()
-    if sid:
+    res = alliance_tech.donate(st, sid, lvl, diamond)
+    if int(res.get("code") or 0) != 0:
+        return ok(code=int(res.get("code")), multiple=1,
+                  rank_data={"rank": 1, "value": int(res.get("value") or 0)})
+    if res.get("completed"):
         try:
             push(srv, conn, "notify_alliance_science_research_finish",
-                 {"science": {"id": sid, "lv": max(new_lv, 1), "donate": new_lv}})
+                 {"science": {"id": sid, "lv": int(res.get("level") or 0),
+                              "donate": int(res.get("progress") or 0)}})
         except Exception:  # noqa: BLE001
             pass
-    return ok(multiple=1, rank_data={"rank": 1, "value": pts})
+    return ok(multiple=1, rank_data={"rank": 1, "value": int(res.get("points") or 0)})
 
 
 @hl("req_alliance_science_donate")
@@ -254,7 +256,9 @@ def h_use_item(srv, conn, req):
 
 
 # ---------------------------------------------------------------------------
-# pets
+# pets (legacy placeholder handlers; overridden by tools/pets.py, which is
+# imported after this module by mock_server and registers real config-driven
+# upgrade/break/refinement/domestication/skill handlers)
 # ---------------------------------------------------------------------------
 
 def _pet(st, pid: int) -> dict:

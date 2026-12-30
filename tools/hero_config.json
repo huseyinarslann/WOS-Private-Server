@@ -1,0 +1,1514 @@
+{
+ "meta": {
+  "source": "whiteout-survival-data data/chief/heroes.json (MIT, Christopher Pezza) + client game_config_default_hero_config.ljbc",
+  "shared_level_table_all_heroes": true,
+  "quality_to_rarity": {
+   "3": "Rare",
+   "4": "Epic",
+   "other/missing": "Legendary"
+  },
+  "quality_counts_client": {
+   "3": 4,
+   "4": 9,
+   "none": 61
+  },
+  "dataset_rarity_counts": {
+   "Rare": 4,
+   "Epic": 9,
+   "Legendary": 55
+  },
+  "notes": [
+   "level/xp and shard tables are identical for all dataset heroes",
+   "hero XP item id mapping is not verified; level-up enforces furnace requirement only",
+   "star promotion consumes hero shard item 500000+(hid-50000) (same convention as hero search drops)"
+  ]
+ },
+ "levels": [
+  {
+   "level": 1,
+   "furnace_required": 4,
+   "xp_required": 0
+  },
+  {
+   "level": 2,
+   "furnace_required": 4,
+   "xp_required": 480
+  },
+  {
+   "level": 3,
+   "furnace_required": 4,
+   "xp_required": 690
+  },
+  {
+   "level": 4,
+   "furnace_required": 4,
+   "xp_required": 920
+  },
+  {
+   "level": 5,
+   "furnace_required": 4,
+   "xp_required": 1200
+  },
+  {
+   "level": 6,
+   "furnace_required": 4,
+   "xp_required": 1500
+  },
+  {
+   "level": 7,
+   "furnace_required": 4,
+   "xp_required": 1800
+  },
+  {
+   "level": 8,
+   "furnace_required": 4,
+   "xp_required": 2200
+  },
+  {
+   "level": 9,
+   "furnace_required": 4,
+   "xp_required": 2600
+  },
+  {
+   "level": 10,
+   "furnace_required": 4,
+   "xp_required": 3100
+  },
+  {
+   "level": 11,
+   "furnace_required": 4,
+   "xp_required": 3800
+  },
+  {
+   "level": 12,
+   "furnace_required": 4,
+   "xp_required": 4200
+  },
+  {
+   "level": 13,
+   "furnace_required": 4,
+   "xp_required": 5100
+  },
+  {
+   "level": 14,
+   "furnace_required": 4,
+   "xp_required": 5700
+  },
+  {
+   "level": 15,
+   "furnace_required": 4,
+   "xp_required": 6800
+  },
+  {
+   "level": 16,
+   "furnace_required": 4,
+   "xp_required": 7800
+  },
+  {
+   "level": 17,
+   "furnace_required": 4,
+   "xp_required": 8900
+  },
+  {
+   "level": 18,
+   "furnace_required": 4,
+   "xp_required": 10000
+  },
+  {
+   "level": 19,
+   "furnace_required": 4,
+   "xp_required": 12000
+  },
+  {
+   "level": 20,
+   "furnace_required": 4,
+   "xp_required": 13000
+  },
+  {
+   "level": 21,
+   "furnace_required": 10,
+   "xp_required": 14000
+  },
+  {
+   "level": 22,
+   "furnace_required": 10,
+   "xp_required": 15000
+  },
+  {
+   "level": 23,
+   "furnace_required": 11,
+   "xp_required": 16000
+  },
+  {
+   "level": 24,
+   "furnace_required": 11,
+   "xp_required": 17000
+  },
+  {
+   "level": 25,
+   "furnace_required": 11,
+   "xp_required": 18000
+  },
+  {
+   "level": 26,
+   "furnace_required": 12,
+   "xp_required": 19000
+  },
+  {
+   "level": 27,
+   "furnace_required": 12,
+   "xp_required": 20000
+  },
+  {
+   "level": 28,
+   "furnace_required": 12,
+   "xp_required": 21000
+  },
+  {
+   "level": 29,
+   "furnace_required": 13,
+   "xp_required": 22000
+  },
+  {
+   "level": 30,
+   "furnace_required": 13,
+   "xp_required": 24000
+  },
+  {
+   "level": 31,
+   "furnace_required": 13,
+   "xp_required": 26000
+  },
+  {
+   "level": 32,
+   "furnace_required": 14,
+   "xp_required": 28000
+  },
+  {
+   "level": 33,
+   "furnace_required": 14,
+   "xp_required": 30000
+  },
+  {
+   "level": 34,
+   "furnace_required": 14,
+   "xp_required": 32000
+  },
+  {
+   "level": 35,
+   "furnace_required": 15,
+   "xp_required": 36000
+  },
+  {
+   "level": 36,
+   "furnace_required": 15,
+   "xp_required": 40000
+  },
+  {
+   "level": 37,
+   "furnace_required": 15,
+   "xp_required": 44000
+  },
+  {
+   "level": 38,
+   "furnace_required": 16,
+   "xp_required": 48000
+  },
+  {
+   "level": 39,
+   "furnace_required": 16,
+   "xp_required": 52000
+  },
+  {
+   "level": 40,
+   "furnace_required": 16,
+   "xp_required": 58000
+  },
+  {
+   "level": 41,
+   "furnace_required": 17,
+   "xp_required": 64000
+  },
+  {
+   "level": 42,
+   "furnace_required": 17,
+   "xp_required": 70000
+  },
+  {
+   "level": 43,
+   "furnace_required": 17,
+   "xp_required": 76000
+  },
+  {
+   "level": 44,
+   "furnace_required": 18,
+   "xp_required": 82000
+  },
+  {
+   "level": 45,
+   "furnace_required": 18,
+   "xp_required": 90000
+  },
+  {
+   "level": 46,
+   "furnace_required": 18,
+   "xp_required": 98000
+  },
+  {
+   "level": 47,
+   "furnace_required": 19,
+   "xp_required": 100000
+  },
+  {
+   "level": 48,
+   "furnace_required": 19,
+   "xp_required": 110000
+  },
+  {
+   "level": 49,
+   "furnace_required": 19,
+   "xp_required": 120000
+  },
+  {
+   "level": 50,
+   "furnace_required": 20,
+   "xp_required": 130000
+  },
+  {
+   "level": 51,
+   "furnace_required": 20,
+   "xp_required": 140000
+  },
+  {
+   "level": 52,
+   "furnace_required": 20,
+   "xp_required": 150000
+  },
+  {
+   "level": 53,
+   "furnace_required": 20,
+   "xp_required": 160000
+  },
+  {
+   "level": 54,
+   "furnace_required": 20,
+   "xp_required": 170000
+  },
+  {
+   "level": 55,
+   "furnace_required": 21,
+   "xp_required": 190000
+  },
+  {
+   "level": 56,
+   "furnace_required": 21,
+   "xp_required": 210000
+  },
+  {
+   "level": 57,
+   "furnace_required": 21,
+   "xp_required": 230000
+  },
+  {
+   "level": 58,
+   "furnace_required": 21,
+   "xp_required": 250000
+  },
+  {
+   "level": 59,
+   "furnace_required": 21,
+   "xp_required": 270000
+  },
+  {
+   "level": 60,
+   "furnace_required": 22,
+   "xp_required": 300000
+  },
+  {
+   "level": 61,
+   "furnace_required": 22,
+   "xp_required": 330000
+  },
+  {
+   "level": 62,
+   "furnace_required": 22,
+   "xp_required": 360000
+  },
+  {
+   "level": 63,
+   "furnace_required": 22,
+   "xp_required": 390000
+  },
+  {
+   "level": 64,
+   "furnace_required": 22,
+   "xp_required": 420000
+  },
+  {
+   "level": 65,
+   "furnace_required": 23,
+   "xp_required": 470000
+  },
+  {
+   "level": 66,
+   "furnace_required": 23,
+   "xp_required": 520000
+  },
+  {
+   "level": 67,
+   "furnace_required": 23,
+   "xp_required": 570000
+  },
+  {
+   "level": 68,
+   "furnace_required": 23,
+   "xp_required": 620000
+  },
+  {
+   "level": 69,
+   "furnace_required": 23,
+   "xp_required": 670000
+  },
+  {
+   "level": 70,
+   "furnace_required": 24,
+   "xp_required": 770000
+  },
+  {
+   "level": 71,
+   "furnace_required": 24,
+   "xp_required": 870000
+  },
+  {
+   "level": 72,
+   "furnace_required": 24,
+   "xp_required": 970000
+  },
+  {
+   "level": 73,
+   "furnace_required": 24,
+   "xp_required": 1000000
+  },
+  {
+   "level": 74,
+   "furnace_required": 24,
+   "xp_required": 1100000
+  },
+  {
+   "level": 75,
+   "furnace_required": 25,
+   "xp_required": 1300000
+  },
+  {
+   "level": 76,
+   "furnace_required": 25,
+   "xp_required": 1500000
+  },
+  {
+   "level": 77,
+   "furnace_required": 25,
+   "xp_required": 1700000
+  },
+  {
+   "level": 78,
+   "furnace_required": 25,
+   "xp_required": 1900000
+  },
+  {
+   "level": 79,
+   "furnace_required": 25,
+   "xp_required": 2100000
+  },
+  {
+   "level": 80,
+   "furnace_required": 26,
+   "xp_required": 2400000
+  }
+ ],
+ "star_costs": [
+  {
+   "star": 1,
+   "total": 10,
+   "tier_costs": [
+    1,
+    1,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "star": 2,
+   "total": 40,
+   "tier_costs": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    15
+   ]
+  },
+  {
+   "star": 3,
+   "total": 115,
+   "tier_costs": [
+    15,
+    15,
+    15,
+    15,
+    15,
+    40
+   ]
+  },
+  {
+   "star": 4,
+   "total": 300,
+   "tier_costs": [
+    40,
+    40,
+    40,
+    40,
+    40,
+    100
+   ]
+  },
+  {
+   "star": 5,
+   "total": 600,
+   "tier_costs": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ]
+  }
+ ],
+ "manual_by_rarity": {
+  "Rare": {
+   "exploration": [
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 0,
+      "power_gain": 540
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1,
+      "power_gain": 1890
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2,
+      "power_gain": 3780
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3,
+      "power_gain": 6426
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4,
+      "power_gain": 10152
+     }
+    ],
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 1,
+      "power_gain": 540
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1,
+      "power_gain": 1890
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2,
+      "power_gain": 3780
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3,
+      "power_gain": 6426
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4,
+      "power_gain": 10152
+     }
+    ]
+   ],
+   "expedition": [
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 0
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4
+     }
+    ],
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 1
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4
+     }
+    ]
+   ]
+  },
+  "Epic": {
+   "exploration": [
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 0,
+      "power_gain": 720
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1,
+      "power_gain": 2520
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2,
+      "power_gain": 5040
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3,
+      "power_gain": 8568
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4,
+      "power_gain": 13536
+     }
+    ],
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 1,
+      "power_gain": 720
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1,
+      "power_gain": 2520
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2,
+      "power_gain": 5040
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3,
+      "power_gain": 8568
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4,
+      "power_gain": 13536
+     }
+    ],
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 2,
+      "power_gain": 720
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 2,
+      "power_gain": 2520
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2,
+      "power_gain": 5040
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3,
+      "power_gain": 8568
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4,
+      "power_gain": 13536
+     }
+    ]
+   ],
+   "expedition": [
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 0
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4
+     }
+    ],
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 1
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4
+     }
+    ]
+   ]
+  },
+  "Legendary": {
+   "exploration": [
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 0,
+      "power_gain": 900
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1,
+      "power_gain": 3150
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2,
+      "power_gain": 6300
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3,
+      "power_gain": 10710
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4,
+      "power_gain": 16920
+     }
+    ],
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 1,
+      "power_gain": 900
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1,
+      "power_gain": 3150
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2,
+      "power_gain": 6300
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3,
+      "power_gain": 10710
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4,
+      "power_gain": 16920
+     }
+    ],
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 2,
+      "power_gain": 900
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 2,
+      "power_gain": 3150
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2,
+      "power_gain": 6300
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3,
+      "power_gain": 10710
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4,
+      "power_gain": 16920
+     }
+    ]
+   ],
+   "expedition": [
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 0
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4
+     }
+    ],
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 1
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 1
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4
+     }
+    ],
+    [
+     {
+      "level": 1,
+      "manuals": 0,
+      "star_required": 2
+     },
+     {
+      "level": 2,
+      "manuals": 10,
+      "star_required": 2
+     },
+     {
+      "level": 3,
+      "manuals": 30,
+      "star_required": 2
+     },
+     {
+      "level": 4,
+      "manuals": 50,
+      "star_required": 3
+     },
+     {
+      "level": 5,
+      "manuals": 75,
+      "star_required": 4
+     }
+    ]
+   ]
+  }
+ },
+ "manual_signature_counts": [
+  4,
+  9,
+  55
+ ],
+ "client_rarity": {
+  "50000": "Rare",
+  "50001": "Rare",
+  "50002": "Rare",
+  "50003": "Rare",
+  "50004": "Epic",
+  "50005": "Epic",
+  "50006": "Epic",
+  "50007": "Epic",
+  "50008": "Epic",
+  "50009": "Legendary",
+  "50010": "Legendary",
+  "50011": "Legendary",
+  "50012": "Legendary",
+  "50013": "Legendary",
+  "50014": "Legendary",
+  "50015": "Legendary",
+  "50016": "Legendary",
+  "50017": "Legendary",
+  "50018": "Legendary",
+  "50019": "Legendary",
+  "50020": "Legendary",
+  "50021": "Legendary",
+  "50022": "Legendary",
+  "50023": "Legendary",
+  "50024": "Legendary",
+  "50025": "Legendary",
+  "50026": "Legendary",
+  "50027": "Epic",
+  "50028": "Epic",
+  "50029": "Epic",
+  "50030": "Legendary",
+  "50031": "Legendary",
+  "50032": "Legendary",
+  "50033": "Legendary",
+  "50034": "Legendary",
+  "50035": "Legendary",
+  "50036": "Legendary",
+  "50037": "Epic",
+  "50038": "Legendary",
+  "50039": "Legendary",
+  "50040": "Legendary",
+  "50041": "Legendary",
+  "50042": "Legendary",
+  "50043": "Legendary",
+  "50044": "Legendary",
+  "50045": "Legendary",
+  "50046": "Legendary",
+  "50047": "Legendary",
+  "50048": "Legendary",
+  "50049": "Legendary",
+  "50050": "Legendary",
+  "50051": "Legendary",
+  "50052": "Legendary",
+  "50053": "Legendary",
+  "50054": "Legendary",
+  "50055": "Legendary",
+  "50056": "Legendary",
+  "50057": "Legendary",
+  "50058": "Legendary",
+  "50059": "Legendary",
+  "50060": "Legendary",
+  "50061": "Legendary",
+  "50062": "Legendary",
+  "50063": "Legendary",
+  "50064": "Legendary",
+  "50065": "Legendary",
+  "50066": "Legendary",
+  "50067": "Legendary",
+  "50068": "Legendary",
+  "50069": "Legendary",
+  "50070": "Legendary",
+  "50071": "Legendary",
+  "50072": "Legendary",
+  "50073": "Legendary"
+ },
+ "dataset_heroes": {
+  "smith": {
+   "name": "Smith",
+   "rarity": "Rare",
+   "class": "Infantry",
+   "sub_class": "Growth",
+   "generation": 0
+  },
+  "eugene": {
+   "name": "Eugene",
+   "rarity": "Rare",
+   "class": "Infantry",
+   "sub_class": "Growth",
+   "generation": 0
+  },
+  "charlie": {
+   "name": "Charlie",
+   "rarity": "Rare",
+   "class": "Lancer",
+   "sub_class": "Growth",
+   "generation": 0
+  },
+  "cloris": {
+   "name": "Cloris",
+   "rarity": "Rare",
+   "class": "Marksman",
+   "sub_class": "Growth",
+   "generation": 0
+  },
+  "sergey": {
+   "name": "Sergey",
+   "rarity": "Epic",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 0
+  },
+  "jessie": {
+   "name": "Jessie",
+   "rarity": "Epic",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 0
+  },
+  "patrick": {
+   "name": "Patrick",
+   "rarity": "Epic",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 0
+  },
+  "lumak-bokan": {
+   "name": "Lumak Bokan",
+   "rarity": "Epic",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 0
+  },
+  "ling-xue": {
+   "name": "Ling Xue",
+   "rarity": "Epic",
+   "class": "Lancer",
+   "sub_class": "Growth",
+   "generation": 0
+  },
+  "gina": {
+   "name": "Gina",
+   "rarity": "Epic",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 0
+  },
+  "bahiti": {
+   "name": "Bahiti",
+   "rarity": "Epic",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 0
+  },
+  "jasser": {
+   "name": "Jasser",
+   "rarity": "Epic",
+   "class": "Marksman",
+   "sub_class": "Growth",
+   "generation": 0
+  },
+  "seo-yoon": {
+   "name": "Seo-yoon",
+   "rarity": "Epic",
+   "class": "Marksman",
+   "sub_class": "Growth",
+   "generation": 0
+  },
+  "jeronimo": {
+   "name": "Jeronimo",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 1
+  },
+  "natalia": {
+   "name": "Natalia",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 1
+  },
+  "molly": {
+   "name": "Molly",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 1
+  },
+  "zinman": {
+   "name": "Zinman",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Growth",
+   "generation": 1
+  },
+  "flint": {
+   "name": "Flint",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 2
+  },
+  "philly": {
+   "name": "Philly",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 2
+  },
+  "alonso": {
+   "name": "Alonso",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 2
+  },
+  "logan": {
+   "name": "Logan",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 3
+  },
+  "mia": {
+   "name": "Mia",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 3
+  },
+  "greg": {
+   "name": "Greg",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 3
+  },
+  "ahmose": {
+   "name": "Ahmose",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 4
+  },
+  "reina": {
+   "name": "Reina",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 4
+  },
+  "lynn": {
+   "name": "Lynn",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 4
+  },
+  "hector": {
+   "name": "Hector",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 5
+  },
+  "norah": {
+   "name": "Norah",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 5
+  },
+  "gwen": {
+   "name": "Gwen",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 5
+  },
+  "wu-ming": {
+   "name": "Wu Ming",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 6
+  },
+  "renee": {
+   "name": "Renee",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 6
+  },
+  "wayne": {
+   "name": "Wayne",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 6
+  },
+  "edith": {
+   "name": "Edith",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 7
+  },
+  "gordon": {
+   "name": "Gordon",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 7
+  },
+  "bradley": {
+   "name": "Bradley",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 7
+  },
+  "gatot": {
+   "name": "Gatot",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 8
+  },
+  "sonya": {
+   "name": "Sonya",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 8
+  },
+  "hendrik": {
+   "name": "Hendrik",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 8
+  },
+  "magnus": {
+   "name": "Magnus",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 9
+  },
+  "fred": {
+   "name": "Fred",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 9
+  },
+  "xura": {
+   "name": "Xura",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 9
+  },
+  "gregory": {
+   "name": "Gregory",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 10
+  },
+  "freya": {
+   "name": "Freya",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 10
+  },
+  "blanchette": {
+   "name": "Blanchette",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 10
+  },
+  "eleonora": {
+   "name": "Eleonora",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 11
+  },
+  "lloyd": {
+   "name": "Lloyd",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 11
+  },
+  "rufus": {
+   "name": "Rufus",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 11
+  },
+  "hervor": {
+   "name": "Hervor",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 12
+  },
+  "karol": {
+   "name": "Karol",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 12
+  },
+  "ligeia": {
+   "name": "Ligeia",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 12
+  },
+  "gisela": {
+   "name": "Gisela",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 13
+  },
+  "flora": {
+   "name": "Flora",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 13
+  },
+  "vulcanus": {
+   "name": "Vulcanus",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 13
+  },
+  "elif": {
+   "name": "Elif",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 14
+  },
+  "dominic": {
+   "name": "Dominic",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 14
+  },
+  "cara": {
+   "name": "Cara",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 14
+  },
+  "hank": {
+   "name": "Hank",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 15
+  },
+  "estrella": {
+   "name": "Estrella",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 15
+  },
+  "viveca": {
+   "name": "Viveca",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 15
+  },
+  "seigel": {
+   "name": "Seigel",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 16
+  },
+  "ursar": {
+   "name": "Ursar",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 16
+  },
+  "aisling": {
+   "name": "Aisling",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 16
+  },
+  "aiden": {
+   "name": "Aiden",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 17
+  },
+  "bertha": {
+   "name": "Bertha",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 17
+  },
+  "eleanor": {
+   "name": "Eleanor",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 17
+  },
+  "jordan": {
+   "name": "Jordan",
+   "rarity": "Legendary",
+   "class": "Infantry",
+   "sub_class": "Combat",
+   "generation": 18
+  },
+  "nikola": {
+   "name": "Nikola",
+   "rarity": "Legendary",
+   "class": "Lancer",
+   "sub_class": "Combat",
+   "generation": 18
+  },
+  "aisha": {
+   "name": "Aisha",
+   "rarity": "Legendary",
+   "class": "Marksman",
+   "sub_class": "Combat",
+   "generation": 18
+  }
+ }
+}
