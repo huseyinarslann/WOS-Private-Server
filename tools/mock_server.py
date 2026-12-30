@@ -72,6 +72,7 @@ import pets  # noqa: E402,F401  (pet system: upgrade/break/refine/domestication/
 import pet_adventure  # noqa: E402,F401  (pet adventure: dispatch/rewards/alliance shares)
 import hero_train  # noqa: E402,F401  (hero training camp / drill camp)
 import arena as arena_mod  # noqa: E402,F401  (regular arena: robots, ELO, rewards, rank)
+import arena_slg  # noqa: E402,F401  (Arena SLG: real config/state, opens server day 64)
 import hospital  # noqa: E402,F401  (hospital wounded/heal queue, diamonds)
 import vip  # noqa: E402,F401  (VIP daily exp/gifts/streak)
 import experts  # noqa: E402,F401  (Dawn Academy: affinity, break, skills, drawings)
@@ -398,6 +399,18 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     adv = data.get("adventure", {})
     arena = data.get("arena", {})
     arena_base = arena.get("base") or make_arena_base(now)
+    # Arena SLG: natural accounts get closed zeroed payload (arena_type=1)
+    # until server day 64 (arena_slg open_limit [BattleFieldDay=11, 64]);
+    # after that the persisted active base with arena_type=3 (local SLG).
+    # Legacy fixtures keep the previous always-open payload unchanged.
+    if natural:
+        _arena_slg_payload = arena_slg.init_payload(data, now, state)
+    else:
+        _arena_slg_payload = {
+            "base": make_arena_slg_base(now),
+            "cross_groupid": 0,
+            "arena_type": 3,
+        }
     # Daybreak Island unlock (Furnace 19) + Garden Guide / 7-day Home Sign
     # init pushes are sent only when the island is unlocked.
     garden_pushes = []
@@ -578,11 +591,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
             "cross_groupid": 0,
             "arena_type": 1,
         }),
-        ("notify_arena_slg_init", {
-            "base": make_arena_slg_base(now),
-            "cross_groupid": 0,
-            "arena_type": 3,
-        }),
+        ("notify_arena_slg_init", _arena_slg_payload),
         ("notify_capital_war_init", live_state.capital_init_push(data, now)),
         ("notify_world_boss_info", {
             "info": {
@@ -1288,6 +1297,11 @@ class MockServer:
                 self.log("[snow_guide tick] failed: %r" % (e,))
 
             try:
+                arena_slg.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[arena_slg tick] failed: %r" % (e,))
+
+            try:
                 if homeland.maybe_unlock(self.state, now):
                     self.send_push(conn, "notify_homeland_info", {
                         "homeland_info": homeland.full_info_payload(self.state, now)})
@@ -1627,21 +1641,6 @@ class MockServer:
 
     def on_req_arena_rank_range(self, conn: ConnState, req: dict) -> dict:
         return features_live.arena_dispatch(self, conn, "req_arena_rank_range", req)
-
-    def on_req_arena_slg_refresh_opponent(self, conn: ConnState, req: dict) -> dict:
-        return features_live.arena_dispatch(self, conn, "req_arena_slg_refresh_opponent", req)
-
-    def on_req_arena_slg_get_opponent(self, conn: ConnState, req: dict) -> dict:
-        return features_live.arena_dispatch(self, conn, "req_arena_slg_get_opponent", req)
-
-    def on_req_arena_slg_get_formation_info(self, conn: ConnState, req: dict) -> dict:
-        return features_live.arena_dispatch(self, conn, "req_arena_slg_get_formation_info", req)
-
-    def on_req_arena_slg_fight(self, conn: ConnState, req: dict) -> dict:
-        return features_live.arena_dispatch(self, conn, "req_arena_slg_fight", req)
-
-    def on_req_arena_slg_get_battle_data(self, conn: ConnState, req: dict) -> dict:
-        return features_live.arena_dispatch(self, conn, "req_arena_slg_get_battle_data", req)
 
 
 # ---------------------------------------------------------------------------

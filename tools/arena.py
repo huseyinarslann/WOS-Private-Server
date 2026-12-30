@@ -694,7 +694,8 @@ def arena_unlocked(data: dict) -> bool:
 def dispatch(srv, conn, name: str, req: dict) -> dict:
     if name.startswith("req_arena_slg"):
         if srv.state.data.get("natural_start"):
-            return ok(code=3503)  # cross-server arena (slg) not available on a natural server
+            import arena_slg
+            return arena_slg.dispatch(srv, conn, name, req)
         return _LEGACY_DISPATCH(srv, conn, name, req)
     st = srv.state
     if not arena_unlocked(st.data):

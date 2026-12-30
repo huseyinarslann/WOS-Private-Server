@@ -407,6 +407,32 @@ for _name, _h in list(features.HANDLERS.items()):
     if getattr(_h, "__module__", "") == "alliance_showdown" and _name.startswith("req_alliance_showdown_"):
         _wrap(_name, _gate_showdown)
 
+
+# ---------------------------------------------------------------------------
+# Arena SLG: client arena_slg_system_config[1].open_limit = [11, 64] ->
+# LockConditionDefine BattleFieldDay (server open day) >= 64.  Before that all
+# 12 req_arena_slg_* return 3503 with no state/audit mutation; the module
+# itself also gates dispatch and sends closed init pushes (arena_type 1).
+# ---------------------------------------------------------------------------
+def _arena_slg_open(st) -> bool:
+    try:
+        import arena_slg as _aslg
+        return _aslg.natural_unlocked(st.data, int(time.time()))
+    except Exception as e:  # noqa: BLE001
+        print("[arena_slg gate] failed: %r" % (e,), flush=True)
+        return False
+
+
+def _gate_arena_slg(srv, conn, req, orig):
+    if not _arena_slg_open(srv.state):
+        return ok(code=E_COND)
+    return orig(srv, conn, req)
+
+
+for _name, _h in list(features.HANDLERS.items()):
+    if getattr(_h, "__module__", "") == "arena_slg" and _name.startswith("req_arena_slg_"):
+        _wrap(_name, _gate_arena_slg)
+
 # --- generic features_more mock-event handlers are not real mechanics ------
 # All handlers still owned by features_more are legacy generic family
 # bookkeeping (fake scores/claims/records).  Natural accounts get 3503 instead

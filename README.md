@@ -90,8 +90,18 @@ katmanı ile çalışır.
   takvimle açılır.
 - **Arena açılışı:** Doğal hesapta Arena, Fırın 8'de inşa edilebilen Arena binası (326)
   tamamlanınca açılır (`Guide_Arena_Build_1` / `build_levels 326`). Bina yokken tüm düzenli
-  `req_arena_*` istekleri 3503 döner ve arena state'ine dokunmaz; cross-server
-  `req_arena_slg_*` doğal modda 3503'tür. Legacy fixture'da Arena serbesttir.
+  `req_arena_*` istekleri 3503 döner ve arena state'ine dokunmaz. Legacy fixture'da Arena
+  serbesttir.
+- **Arena SLG (expedition arena):** Client `arena_slg_system_config[1].open_limit = [11, 64]`
+  → `BattleFieldDay` (UTC tabanlı sunucu açılış günü) >= 64. Doğal hesapta kapı öncesi
+  `notify_arena_slg_init` kapalı gelir (`arena_type=1`, sıfır base), 12 `req_arena_slg_*`
+  3503 döner, state/audit oluşmaz; gün 64'te `arena_type=3` ile açılır (online geçişte tek
+  `notify_arena_info_update` + `notify_arena_slg_init`). 141 gerçek robot config'i (5 fight
+  kademesi), 3 front + 2 back eşleştirme, formation doğrulaması (recruited hero + idle asker
+  + `troop_limit=500`), sıfır toplamlı ELO (K=20), `arena_explore_award` ödülleri, 5 ücretsiz
+  + 100..800 elmasla challenge, 3 ücretsiz + 5..50 elmasla refresh (2s aralık), günlük ödül
+  (5 challenge → `[109,100]+[560000,1]`), rank/rapor/battle_report, ledger/audit/restart
+  kalıcılığı. Haftalık sezon settlement ve cross-server (`arena_type=4`) henüz yoktur.
 - **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` takvimi: doğal hesap
   state 0 / başkansız başlar; etkinlik `UTC gece yarısı + 53 gün` açılır, 7 gün önce görünür
   olur; ilk savaş açılış sonrası ilk Cumartesi 12:00 UTC, sonrası haftalık 5 saatlik

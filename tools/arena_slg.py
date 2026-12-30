@@ -1,0 +1,1163 @@
+"""Arena SLG (client ArenaSlgCtrl, "expedition arena"): real config-driven
+state, formation validation, matchmaking, ELO score, fights, rewards, daily
+reset, ranking and audit/ledger persistence.
+
+Config: tools/arena_slg_config.json (tools/gen_arena_slg_config.py) from
+client v1.35.46 configs:
+  * arena_slg_system_config[1]:
+      free_challenge_times=5, opponent_front_count=3 / range 50,
+      opponent_back_count=2 / range 100, default_score=1000,
+      refresh_opponent_interval=2s, report_count_limit=50,
+      battle_time_limit=1500, reward_mail_id [10056..10059],
+      open_limit [11, 64]  -> LockConditionDefine BattleFieldDay=11, value 64
+  * arena_slg_robot_atb: 150 slots, 141 robot configs (slots 123/125/128/
+      131/133/134/142/145/148 empty), 5 fight tiers (1123/6302/19365/
+      114744/419436), point 1000, hero/soldier/buff groups
+  * arena_slg_expert: 7003/7004/7010
+  * shared ArenaRead configs (same values as arena_config.json):
+      daily reward: 5 challenges -> [109,100]+[560000,1] (mail 10425)
+      buy challenge prices: 100/200/400/600/800 diamonds (5 slots/day)
+      refresh prices: 0,0,0,5,10,20,30,40,50 diamonds
+      fight rewards: arena_explore_award victory/lose by furnace level,
+      800xxx drop_conf rolls
+  * soldiers config: soldier_type 1=infantry(shield), 2=cavalry(spear),
+      3=archer; free_weight used as per-soldier power weight
+  * systemconfig.world_march.default_troop_limit = 500 (base troop capacity)
+
+Natural gate: `open_limit = [11, 64]` is the client's real first-open
+condition (`ArenaMainView.OpenHelpClick` checks
+`LockConditionHelper.IsConditionCompleted(GRead.ArenaSlgRead.GetFirstOpenLimit())`;
+LockConditionDefine.CONDITION_TYPE.BattleFieldDay = 11, and
+`GetBattleFieldOpenDay() >= 64`).  With notify_game_init utc_offset=0 the
+battlefield open day is the 1-based UTC-midnight server day
+(unlock_module.server_day).  Natural accounts are locked (all 12
+`req_arena_slg_*` -> 3503 with zero state/audit mutation, closed init push
+with arena_type=1 so the regular explore arena UI stays active).  At server
+day >= 64 the init push switches to arena_type=3 (local SLG) with persisted
+base; tick pushes notify_arena_info_update + notify_arena_slg_init once.
+
+Implemented mechanics:
+  * state data["arena_slg"] (engine v2): base daily counters, score/score_time,
+    robot_scores (config point defaults, zero-sum ELO K=20 from
+    systemconfig.arena), players leaderboard (self + any future accounts),
+    opponents (3 front + 2 back robots matched by score ranges), reports
+    (limit 50), defence/attack formations, next_report, read_report_id.
+  * formation validation: hero_ids position -> recruited hero (unique, max 5),
+    soldier counts non-negative, <= owned idle soldiers per army type and
+    total <= troop_limit (base systemconfig.world_march.default_troop_limit),
+    capacity = sum counts.  Team power = sum(hero_level.power[effective level])
+    (shared arena_config.json, training_lev applied) + sum(count * max
+    free_weight of owned soldiers of that type).  No phantom heroes/soldiers.
+  * fight: requires challenge times (free 5/day, bought stored in left_times),
+    opponent must be in the current 5-opponent list (type 1 robot), validates
+    formation, win iff atk_power >= robot.fight, zero-sum ELO, victory/lose
+    reward from arena_explore_award by furnace level, ledger/audit, report
+    stored, push resource/backpack updates.
+  * buy/refresh challenge: exact config prices, diamond checks (51), audit,
+    ledger reason; 2s refresh interval returns current list without charge.
+  * daily reward: requires 5 completed challenges today, once/day, grants
+    config reward via shared drop/resource mapping, audit.
+  * rank_range: score desc / score_time asc / uid asc ranking; data row
+    value = [score, score_time, defence power]; list_data rows.
+  * get_defence_team_info: robot config hero_list/soldier_map/power; player
+    defence formation with real state heroes/soldiers; get_battle_data/
+    get_share_battle_data return a valid encoded battle_report binary.
+
+Documented limits (kept honest, not faked):
+  * single-account state: leaderboard has self (rank 1); other real players
+    are only supported if present in players map, no fake players are seeded.
+  * troop_limit uses the config base (500) only; attribute/research/alliance
+    bonuses to GetUpperLimitOfFight are not modelled yet.
+  * arena battles do not wound/consume soldiers (wound counts 0) - arena is a
+    formation contest; hero gear/star/skills and experts are not in the power
+    formula yet (same as regular arena's hero_level-only power).
+  * weekly season settlement/mail and cross-server SLG (arena_type 4) are not
+    implemented; local SLG (arena_type 3) is the active mode.
+  * battle_report binary contains overview/result metadata (not a full
+    client battle playback timeline).
+  * legacy non-natural fixtures delegate to the previous handlers unchanged.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import random
+import time
+from pathlib import Path
+
+import features
+import features_live  # noqa: F401  (keeps handler ownership patch order)
+import arena as _arena
+import live_state  # noqa: F401
+from features import ok, push
+
+MOCK_UID = int(features.MOCK_UID)
+E_COND = 3503
+E_ITEM = 51
+STATE_KEY = "arena_slg"
+
+REQ_NAMES = (
+    "req_arena_slg_buy_challenge_times",
+    "req_arena_slg_fight",
+    "req_arena_slg_get_battle_data",
+    "req_arena_slg_get_daily_reward",
+    "req_arena_slg_get_defence_team_info",
+    "req_arena_slg_get_formation_info",
+    "req_arena_slg_get_opponent",
+    "req_arena_slg_get_share_battle_data",
+    "req_arena_slg_rank_range",
+    "req_arena_slg_read_report",
+    "req_arena_slg_refresh_opponent",
+    "req_arena_slg_set_defence_formation",
+)
+# these five were previously intercepted by MockServer.on_req_* methods that
+# delegated to features_live.arena_dispatch (legacy path).  Legacy fixtures
+# keep that exact behaviour; natural accounts use this module.
+_PREV_ON_REQ = frozenset((
+    "req_arena_slg_refresh_opponent",
+    "req_arena_slg_get_opponent",
+    "req_arena_slg_get_formation_info",
+    "req_arena_slg_fight",
+    "req_arena_slg_get_battle_data",
+))
+_ORIG = {n: features.HANDLERS.get(n) for n in REQ_NAMES}
+_CFG = None
+_RNG = random.Random()
+
+
+def config() -> dict:
+    global _CFG
+    if _CFG is None:
+        p = Path(__file__).resolve().parent / "arena_slg_config.json"
+        try:
+            _CFG = json.loads(p.read_text("utf-8"))
+        except Exception as e:  # noqa: BLE001
+            print("[arena_slg] config load failed: %r" % (e,), flush=True)
+            _CFG = {"system": {}, "open_condition": {}, "robots": {},
+                    "experts": [], "daily_reward": {}, "buy_prices": [],
+                    "refresh_prices": [], "soldier_types": {},
+                    "empty_robot_ids": [], "troop_limit_base": 500}
+    return _CFG
+
+
+def _now() -> int:
+    return int(time.time())
+
+
+def _int(v, default: int = 0) -> int:
+    try:
+        if isinstance(v, bool):
+            return int(v)
+        return int(v)
+    except (TypeError, ValueError):
+        return int(default)
+
+
+def _day(ts) -> str:
+    return time.strftime("%Y%m%d", time.gmtime(_int(ts)))
+
+
+def _sys() -> dict:
+    return config().get("system") or {}
+
+
+def _arena_sys() -> dict:
+    return (_arena.config().get("system") or {})
+
+
+def _robots() -> dict:
+    return config().get("robots") or {}
+
+
+def _soldier_types() -> dict:
+    return config().get("soldier_types") or {}
+
+
+def server_day(data: dict, now: int | None = None) -> int:
+    """1-based server open day with UTC midnight anchor (utc_offset=0)."""
+    now = _now() if now is None else int(now)
+    created = _int(data.get("created") or data.get("new_player_seeded_ts"), now) or now
+    open_mid = created - (created % 86400)
+    return max(1, (now - open_mid) // 86400 + 1)
+
+
+def _furnace_lv(data: dict) -> int:
+    b = (data.get("buildings") or {}).get("301")
+    return _int(b.get("lv")) if isinstance(b, dict) else 0
+
+
+def natural_unlocked(data: dict, now: int | None = None) -> bool:
+    """Client `arena_slg_system_config[1].open_limit = [11, 64]`:
+    BattleFieldDay (condition type 11) >= 64 == server open day >= 64.
+    Legacy fixtures keep the previous always-available behaviour."""
+    if not data.get("natural_start"):
+        return True
+    oc = config().get("open_condition") or {}
+    lim = oc.get("open_limit") or _sys().get("open_limit") or []
+    ctype = _int(oc.get("condition_type"), _int(lim[0]) if len(lim) > 0 else -1)
+    val = _int(oc.get("value"), _int(lim[1]) if len(lim) > 1 else 0)
+    if ctype in (10, 11):  # OpenServerDay / BattleFieldDay (same UTC-day anchor)
+        return server_day(data, now) >= val
+    if ctype == 1:  # Stove (Furnace) fallback if config ever changes
+        return _furnace_lv(data) >= val
+    return False
+
+
+# ---------------------------------------------------------------------------
+# state
+# ---------------------------------------------------------------------------
+
+def _default_base(now: int) -> dict:
+    return {
+        "free_times_use": 0, "buy_times": 0, "left_times": 0,
+        "last_reset_ts": int(now), "read_report_id": 0,
+        "refresh_opponent_times": 0, "refresh_opponent_ts": 0,
+        "daily_reward": False,
+    }
+
+
+def _closed_payload(now: int) -> dict:
+    """Locked natural init: zeroed base and arena_type=1 so the client keeps
+    the explore-arena type until local SLG opens on server day 64."""
+    b = _default_base(now)
+    return {"base": b, "cross_groupid": 0, "arena_type": 1}
+
+
+def base_out(a: dict) -> dict:
+    b = copy.deepcopy(a.get("base") or {})
+    for k in ("free_times_use", "buy_times", "left_times", "last_reset_ts",
+              "read_report_id", "refresh_opponent_times", "refresh_opponent_ts"):
+        b[k] = _int(b.get(k))
+    b["daily_reward"] = bool(b.get("daily_reward") or False)
+    return b
+
+
+def _reset_daily(a: dict, now: int) -> None:
+    base = a.setdefault("base", {})
+    base["free_times_use"] = 0
+    base["buy_times"] = 0
+    base["left_times"] = 0
+    base["last_reset_ts"] = int(now)
+    base["refresh_opponent_times"] = 0
+    base["refresh_opponent_ts"] = 0
+    base["daily_reward"] = False
+
+
+def _sync_self_player(data: dict, a: dict, now: int) -> dict:
+    p = a.setdefault("players", {}).setdefault(str(MOCK_UID), {})
+    p["uid"] = MOCK_UID
+    p.setdefault("nickName", str(data.get("nickname") or "Governor"))
+    p["score"] = _int(a.get("score"), _int(_sys().get("default_score"), 1000))
+    p["score_time"] = _int(a.get("score_time"), now)
+    form = a.get("defence_formation")
+    if isinstance(form, dict) and form.get("hero_ids"):
+        p["power"] = _formation_power(data, form)
+    else:
+        p.setdefault("power", 0)
+    return p
+
+
+def ensure_state(st, now: int | None = None) -> bool:
+    """Create/migrate data['arena_slg'] (engine v2) and apply daily reset."""
+    now = _now() if now is None else int(now)
+    changed = False
+    with st.lock:
+        data = st.data
+        a = data.get(STATE_KEY)
+        created = not isinstance(a, dict)
+        if created:
+            a = {}
+            data[STATE_KEY] = a
+            changed = True
+        if a.get("engine") != "v2":
+            prev = {"engine": a.get("engine"), "score": a.get("score")}
+            base = a.get("base") if isinstance(a.get("base"), dict) else {}
+            a.clear()
+            a.update({
+                "engine": "v2",
+                "base": _default_base(now),
+                "score": int(_int(base.get("score"), _int(_sys().get("default_score"), 1000))),
+                "score_time": now,
+                "season_version": 0,
+                "opponents": [],
+                "reports": [],
+                "next_report": 781001,
+                "robot_scores": {},
+                "players": {},
+                "defence_formation": None,
+                "attack_formation": None,
+            })
+            changed = True
+            st.audit("arena_slg_init", category="arena_slg",
+                     before=prev, after={"engine": "v2", "score": a["score"]},
+                     detail={"open_day": server_day(data, now),
+                             "robots": len(_robots())})
+        base = a.get("base")
+        if not isinstance(base, dict):
+            base = _default_base(now)
+            a["base"] = base
+            changed = True
+        for k, v in _default_base(now).items():
+            if k not in base:
+                base[k] = v
+                changed = True
+        for k, v in (("score", _int(_sys().get("default_score"), 1000)),
+                     ("score_time", now), ("season_version", 0),
+                     ("opponents", []), ("reports", []), ("next_report", 781001),
+                     ("robot_scores", {}), ("players", {})):
+            if k not in a or (isinstance(v, (list, dict)) and not isinstance(a.get(k), type(v))):
+                a[k] = copy.deepcopy(v) if isinstance(v, (list, dict)) else v
+                changed = True
+        rs = a.setdefault("robot_scores", {})
+        default_point = _int(_sys().get("default_score"), 1000)
+        for rid, r in _robots().items():
+            if rid not in rs:
+                rs[rid] = _int(r.get("point"), default_point)
+                changed = True
+        if _day(base.get("last_reset_ts")) != _day(now):
+            _reset_daily(a, now)
+            changed = True
+            st.audit("arena_slg_daily_reset", category="arena_slg",
+                     before={"day": _day(base.get("last_reset_ts"))},
+                     after={"day": _day(now)}, detail={"score_kept": a.get("score")})
+        _sync_self_player(data, a, now)
+        if changed:
+            st.save()
+    return changed
+
+
+def _ensure(st, now: int) -> dict:
+    a = st.data.get(STATE_KEY)
+    if not isinstance(a, dict) or a.get("engine") != "v2":
+        ensure_state(st, now)
+        a = st.data[STATE_KEY]
+    elif _day((a.get("base") or {}).get("last_reset_ts")) != _day(now):
+        with st.lock:
+            _reset_daily(a, now)
+            st.save()
+            st.audit("arena_slg_daily_reset", category="arena_slg",
+                     before={"day": None}, after={"day": _day(now)})
+    _sync_self_player(st.data, a, now)
+    return a
+
+
+def init_payload(data: dict, now: int | None = None, state=None) -> dict | None:
+    """notify_arena_slg_init payload.  Returns None for legacy fixtures
+    (mock_server keeps the previous legacy payload for them)."""
+    if not data.get("natural_start"):
+        return None
+    now = _now() if now is None else int(now)
+    if not natural_unlocked(data, now):
+        return _closed_payload(now)
+    if state is not None:
+        try:
+            ensure_state(state, now)
+            a = state.data.get(STATE_KEY) or {}
+            if not a.get("_natural_announced_open"):
+                with state.lock:
+                    a["_natural_announced_open"] = True
+                    state.save()
+        except Exception as e:  # noqa: BLE001
+            print("[arena_slg init] failed: %r" % (e,), flush=True)
+    a = data.get(STATE_KEY)
+    base = base_out(a) if isinstance(a, dict) and a.get("engine") == "v2" else _default_base(now)
+    return {"base": base, "cross_groupid": 0, "arena_type": 3}
+
+
+def tick(srv, conn, now: int | None = None) -> bool:
+    """Natural unlock transition while online: push arena type 3 + init once."""
+    st = srv.state
+    if not st.data.get("natural_start"):
+        return False
+    now = _now() if now is None else int(now)
+    if not natural_unlocked(st.data, now):
+        return False
+    a = st.data.get(STATE_KEY)
+    if isinstance(a, dict) and a.get("_natural_announced_open"):
+        return False
+    ensure_state(st, now)
+    with st.lock:
+        a = st.data[STATE_KEY]
+        if a.get("_natural_announced_open"):
+            return False
+        a["_natural_announced_open"] = True
+        st.save()
+    payload = init_payload(st.data, now)
+    push(srv, conn, "notify_arena_info_update", {"cross_groupid": 0, "arena_type": 3})
+    push(srv, conn, "notify_arena_slg_init", payload)
+    return True
+
+
+def _rank_map(a: dict) -> dict[int, int]:
+    players = [p for p in (a.get("players") or {}).values() if isinstance(p, dict)]
+    players.sort(key=lambda p: (-_int(p.get("score")), _int(p.get("score_time")),
+                                _int(p.get("uid"))))
+    return {_int(p.get("uid")): i + 1 for i, p in enumerate(players)}
+
+
+def rank_of(a: dict, uid: int = MOCK_UID) -> int:
+    return int(_rank_map(a).get(int(uid), 0))
+
+
+# ---------------------------------------------------------------------------
+# formation / power
+# ---------------------------------------------------------------------------
+
+def _normalize_pairs(raw) -> tuple[list[list[int]], bool]:
+    """Decode pair_int_int request (pysproto map key->{k,v} or list). Returns
+    ([[k,v],...] sorted, duplicate_position_flag)."""
+    items: list[tuple[int, int]] = []
+    dup = False
+    seen_k = set()
+    if isinstance(raw, dict):
+        for k, val in raw.items():
+            if isinstance(val, dict):
+                kk = _int(val.get("k", k), -999)
+                vv = _int(val.get("v"), 0)
+            else:
+                kk = _int(k, -999)
+                vv = _int(val, 0)
+            if kk in seen_k:
+                dup = True
+            seen_k.add(kk)
+            items.append((kk, vv))
+    elif isinstance(raw, list):
+        for i, val in enumerate(raw, 1):
+            if isinstance(val, dict):
+                kk = _int(val.get("k", i), -999)
+                vv = _int(val.get("v"), 0)
+            elif isinstance(val, (list, tuple)) and len(val) >= 2:
+                kk = _int(val[0], -999)
+                vv = _int(val[1], 0)
+            else:
+                continue
+            if kk in seen_k:
+                dup = True
+            seen_k.add(kk)
+            items.append((kk, vv))
+    items.sort()
+    return [[int(k), int(v)] for k, v in items], dup
+
+
+def _hero_ids_wire(pairs) -> list[dict]:
+    return [{"k": _int(p[0]), "v": _int(p[1])} for p in (pairs or [])]
+
+
+def _troop_limit(data: dict) -> int:
+    return max(1, _int(config().get("troop_limit_base"), 500))
+
+
+def _owned_soldier_stats(data: dict) -> tuple[dict[int, int], dict[int, int]]:
+    """(owned counts by army type, max free_weight by army type)."""
+    counts = {1: 0, 2: 0, 3: 0}
+    weights = {1: 0, 2: 0, 3: 0}
+    idle = ((data.get("soldiers") or {}).get("idle") or {})
+    stypes = _soldier_types()
+    for sid, cnt in idle.items():
+        c = _int(cnt)
+        if c <= 0:
+            continue
+        info = stypes.get(str(_int(sid)))
+        if not isinstance(info, dict):
+            continue
+        t = _int(info.get("type"))
+        if t not in counts:
+            continue
+        counts[t] += c
+        w = _int(info.get("free_weight"))
+        if w > weights[t]:
+            weights[t] = w
+    return counts, weights
+
+
+def _validate_formation(data: dict, hero_raw, soldier_raw) -> dict:
+    pairs, dup = _normalize_pairs(hero_raw)
+    if dup:
+        return {"code": E_COND, "reason": "duplicate_hero_position"}
+    if len(pairs) > 5:
+        return {"code": E_COND, "reason": "too_many_heroes"}
+    hero_ids = []
+    positions = set()
+    recruited = set()
+    for k, h in (data.get("heroes") or {}).items():
+        if isinstance(h, dict):
+            recruited.add(_int(h.get("id") or k))
+    for k, hid in pairs:
+        if k < 0 or k > 5:
+            return {"code": E_COND, "reason": "bad_hero_position", "pos": k}
+        if k in positions:
+            return {"code": E_COND, "reason": "duplicate_hero_position"}
+        positions.add(k)
+        if hid <= 0 or hid not in recruited:
+            return {"code": E_COND, "reason": "hero_not_recruited", "hero": hid}
+        if hid in hero_ids:
+            return {"code": E_COND, "reason": "duplicate_hero", "hero": hid}
+        hero_ids.append(hid)
+    if not hero_ids:
+        return {"code": E_COND, "reason": "empty_heroes"}
+    sol = soldier_raw if isinstance(soldier_raw, dict) else {}
+    counts = {
+        "shield_count": _int(sol.get("shield_count")),
+        "spear_count": _int(sol.get("spear_count")),
+        "archer_count": _int(sol.get("archer_count")),
+    }
+    if any(v < 0 for v in counts.values()):
+        return {"code": E_COND, "reason": "negative_soldier_count"}
+    total = sum(counts.values())
+    limit = _troop_limit(data)
+    if total > limit:
+        return {"code": E_COND, "reason": "over_troop_limit", "total": total, "limit": limit}
+    owned, _weights = _owned_soldier_stats(data)
+    if counts["shield_count"] > owned[1] or counts["spear_count"] > owned[2] \
+            or counts["archer_count"] > owned[3]:
+        return {"code": E_COND, "reason": "soldier_not_enough", "owned": owned,
+                "requested": counts}
+    counts["capacity"] = total
+    form = {"hero_ids": pairs, "soldier_setting": counts}
+    return {"code": 0, "form": form}
+
+
+def _formation_power(data: dict, form: dict | None) -> int:
+    if not isinstance(form, dict):
+        return 0
+    pairs = form.get("hero_ids") or []
+    # canonical state stores [[k, heroId], ...]; accept {k:{k,v}} as well
+    if isinstance(pairs, dict):
+        norm, _ = _normalize_pairs(pairs)
+    else:
+        norm = pairs
+    power = 0
+    for p in norm or []:
+        try:
+            hid = _int(p[1])
+        except Exception:  # noqa: BLE001
+            continue
+        power += _arena.hero_power(data, hid)
+    sol = form.get("soldier_setting") or {}
+    _owned, weights = _owned_soldier_stats(data)
+    for key, typ in (("shield_count", 1), ("spear_count", 2), ("archer_count", 3)):
+        cnt = _int(sol.get(key))
+        if cnt > 0:
+            power += cnt * _int(weights.get(typ))
+    return int(power)
+
+
+def _formation_detail(data: dict, form: dict | None) -> dict:
+    if not isinstance(form, dict) or not form.get("hero_ids"):
+        return {}
+    sol = form.get("soldier_setting") or {}
+    counts = {"shield_count": _int(sol.get("shield_count")),
+              "spear_count": _int(sol.get("spear_count")),
+              "archer_count": _int(sol.get("archer_count"))}
+    counts["capacity"] = sum(counts.values())
+    return {"hero_ids": _hero_ids_wire(form.get("hero_ids") or []),
+            "soldier_setting": counts,
+            "power": _formation_power(data, form)}
+
+
+# ---------------------------------------------------------------------------
+# matchmaking / ELO
+# ---------------------------------------------------------------------------
+
+def _valid_robot_ids() -> list[int]:
+    return sorted(_int(k) for k in _robots().keys())
+
+
+def _robot_score(a: dict, rid: int) -> int:
+    rs = a.setdefault("robot_scores", {})
+    r = _robots().get(str(int(rid))) or {}
+    return _int(rs.get(str(int(rid))), _int(r.get("point"), _int(_sys().get("default_score"), 1000)))
+
+
+def _opponent_row(a: dict, rid: int) -> dict:
+    r = _robots().get(str(int(rid)))
+    if not isinstance(r, dict):
+        return {}
+    return {"type": 1, "id": int(rid), "scores": _robot_score(a, rid),
+            "defence_power": _int(r.get("fight")), "no_opponent_info": False}
+
+
+def _gen_opponents(a: dict, now: int, rng) -> list[dict]:
+    sysc = _sys()
+    ids = _valid_robot_ids()
+    if not ids:
+        return []
+    my = _int(a.get("score"), _int(sysc.get("default_score"), 1000))
+    front_n = max(0, _int(sysc.get("opponent_front_count"), 3))
+    back_n = max(0, _int(sysc.get("opponent_back_count"), 2))
+    front_r = max(0, _int(sysc.get("opponent_front_range"), 50))
+    back_r = max(0, _int(sysc.get("opponent_back_range"), 100))
+    scores = {rid: _robot_score(a, rid) for rid in ids}
+    front = [rid for rid in ids if my <= scores[rid] <= my + front_r]
+    picked: list[int] = []
+    if front:
+        k = min(front_n, len(front))
+        picked.extend(rng.sample(front, k))
+    back = [rid for rid in ids if rid not in picked and my - back_r <= scores[rid] <= my]
+    need_back = back_n
+    if back and need_back > 0:
+        k = min(need_back, len(back))
+        picked.extend(rng.sample(back, k))
+    total_need = front_n + back_n
+    if len(picked) < total_need:
+        rest = [rid for rid in ids if rid not in picked]
+        rest.sort(key=lambda r: (abs(scores[r] - my), r))
+        pool = rest[:max(total_need - len(picked), min(len(rest), total_need))] or rest
+        need = min(total_need - len(picked), len(pool))
+        if need > 0:
+            picked.extend(rng.sample(pool, need))
+    return [_opponent_row(a, rid) for rid in picked[:total_need] if rid in scores]
+
+
+def _get_opponents(st, a: dict, now: int, rng=None) -> list[dict]:
+    opp = a.get("opponents")
+    if not isinstance(opp, list) or not opp:
+        opp = _gen_opponents(a, now, rng or _RNG)
+        a["opponents"] = opp
+        st.save()
+    return [dict(x) for x in opp if isinstance(x, dict)]
+
+
+def _elo_delta(my_score: int, opp_score: int, win: bool) -> int:
+    k = _int(_arena_sys().get("elo_k_value"), 20)
+    expected = 1.0 / (1.0 + 10.0 ** ((int(opp_score) - int(my_score)) / 400.0))
+    val = k * ((1.0 if win else 0.0) - expected)
+    return int(val + 0.5) if val >= 0 else -int(-val + 0.5)
+
+
+# ---------------------------------------------------------------------------
+# actions
+# ---------------------------------------------------------------------------
+
+def buy_challenge(st, times: int = 1, now: int | None = None) -> dict:
+    now = _now() if now is None else int(now)
+    n = _int(times, 1)
+    prices = config().get("buy_prices") or []
+    with st.lock:
+        a = _ensure(st, now)
+        base = a["base"]
+        done = _int(base.get("buy_times"))
+        if n < 1:
+            return {"code": E_COND, "reason": "bad_times"}
+        if done + n > len(prices):
+            return {"code": E_COND, "reason": "max_buy", "buy_times": done,
+                    "max": len(prices)}
+        total = sum(_int(x) for x in prices[done:done + n])
+        if st.res(101) < total:
+            return {"code": E_ITEM, "reason": "not_enough_diamonds",
+                    "need": total, "have": st.res(101)}
+        before = {"buy_times": done, "left_times": _int(base.get("left_times"))}
+        st.spend(101, total)
+        st.note_resource_reason(101, "arena_slg_buy_challenge")
+        base["buy_times"] = done + n
+        base["left_times"] = _int(base.get("left_times")) + n
+        st.save()
+        st.audit("arena_slg_buy_challenge", category="arena_slg",
+                 before=before,
+                 after={"buy_times": base["buy_times"],
+                        "left_times": base["left_times"]},
+                 detail={"count": n, "cost_diamonds": total})
+        return {"code": 0, "base": base_out(a),
+                "spent_res": [{"id": 101, "count": total}]}
+
+
+def refresh_opponents(st, now: int | None = None, rng=None) -> dict:
+    now = _now() if now is None else int(now)
+    rng = rng if rng is not None else _RNG
+    prices = config().get("refresh_prices") or [0]
+    interval = _int(_sys().get("refresh_opponent_interval"), 2)
+    with st.lock:
+        a = _ensure(st, now)
+        base = a["base"]
+        if not a.get("opponents"):
+            a["opponents"] = _gen_opponents(a, now, rng)
+        count = _int(base.get("refresh_opponent_times"))
+        last_ts = _int(base.get("refresh_opponent_ts"))
+        if last_ts and now - last_ts < interval:
+            return {"code": 0, "opponents": [dict(x) for x in a["opponents"]],
+                    "refresh_opponent_times": count,
+                    "refresh_opponent_ts": last_ts, "too_frequent": True}
+        price = _int(prices[min(count, len(prices) - 1)]) if prices else 0
+        if price > 0 and st.res(101) < price:
+            return {"code": E_ITEM, "reason": "not_enough_diamonds",
+                    "need": price, "have": st.res(101)}
+        before = {"refresh_opponent_times": count, "refresh_opponent_ts": last_ts,
+                  "opponents": [o.get("id") for o in a.get("opponents") or []]}
+        if price > 0:
+            st.spend(101, price)
+            st.note_resource_reason(101, "arena_slg_refresh_opponent")
+        opp = _gen_opponents(a, now, rng)
+        a["opponents"] = opp
+        base["refresh_opponent_times"] = count + 1
+        base["refresh_opponent_ts"] = now
+        st.save()
+        st.audit("arena_slg_refresh_opponent", category="arena_slg",
+                 before=before,
+                 after={"refresh_opponent_times": count + 1,
+                        "refresh_opponent_ts": now,
+                        "opponents": [o.get("id") for o in opp]},
+                 detail={"cost_diamonds": price})
+        return {"code": 0, "opponents": [dict(x) for x in opp],
+                "refresh_opponent_times": count + 1,
+                "refresh_opponent_ts": now, "too_frequent": False,
+                "spent_res": ([{"id": 101, "count": price}] if price > 0 else [])}
+
+
+def set_defence(st, hero_raw, soldier_raw, now: int | None = None) -> dict:
+    now = _now() if now is None else int(now)
+    with st.lock:
+        a = _ensure(st, now)
+        res = _validate_formation(st.data, hero_raw, soldier_raw)
+        if res["code"] != 0:
+            return res
+        form = res["form"]
+        before = {"defence_formation": copy.deepcopy(a.get("defence_formation")),
+                  "power": _formation_power(st.data, a.get("defence_formation"))}
+        a["defence_formation"] = form
+        sp = a["players"].get(str(MOCK_UID))
+        power = _formation_power(st.data, form)
+        if isinstance(sp, dict):
+            sp["power"] = power
+        st.save()
+        st.audit("arena_slg_set_defence", category="arena_slg",
+                 before=before, after={"defence_formation": copy.deepcopy(form),
+                                       "power": power})
+        return {"code": 0, "troop_limit": _troop_limit(st.data), "power": power}
+
+
+def _report_battle_payload(st, report: dict) -> dict:
+    """Minimal valid battle_report body (client ProtoDecode('battle_report'))."""
+    rid = _int(report.get("id"))
+    win = bool(report.get("win"))
+    return {
+        "overview": {
+            "result": 1 if win else 2,
+            "kid": int(live_state.WORLD_KID),
+            "atk": {"count": _int(report.get("atk_total_soldier_count")),
+                    "kill_count": 0, "dead_count": 0, "wound_count": 0,
+                    "minor_wound_count": 0,
+                    "point": {"x": 1, "y": 1},
+                    "loss_power": 0},
+            "def": {"count": _int(report.get("def_total_soldier_count")),
+                    "kill_count": 0, "dead_count": 0, "wound_count": 0,
+                    "minor_wound_count": 0,
+                    "point": {"x": 1, "y": 1},
+                    "loss_power": 0},
+        },
+        "result_data": {
+            "battletype": 5,
+            "randomseed": rid,
+        },
+    }
+
+
+def get_battle_data_bytes(srv, report: dict) -> bytes:
+    payload = _report_battle_payload(srv.state, report)
+    try:
+        return bytes(srv.c2s.encode("battle_report", payload))
+    except Exception as e:  # noqa: BLE001
+        print("[arena_slg battle_report] encode failed: %r" % (e,), flush=True)
+        return b""
+
+
+def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
+    now = _now() if now is None else int(now)
+    rng = rng if rng is not None else _RNG
+    req = req or {}
+    otype = _int(req.get("opponent_type"))
+    oid = _int(req.get("opponent_id"))
+    with st.lock:
+        a = _ensure(st, now)
+        base = a["base"]
+        sysc = _sys()
+        free_used = _int(base.get("free_times_use"))
+        left = _int(base.get("left_times"))
+        free_max = _int(sysc.get("free_challenge_times"), 5)
+        if free_used >= free_max and left <= 0:
+            return {"code": E_COND, "reason": "no_challenge_times"}
+        fres = _validate_formation(st.data, req.get("hero_ids"),
+                                   req.get("soldier_setting"))
+        if fres["code"] != 0:
+            return fres
+        atk_form = fres["form"]
+        atk_power = _formation_power(st.data, atk_form)
+        if atk_power <= 0:
+            return {"code": E_COND, "reason": "zero_power"}
+        if not a.get("opponents"):
+            a["opponents"] = _gen_opponents(a, now, rng)
+        opp_list = a.get("opponents") or []
+        if otype == 1:
+            if str(oid) not in _robots():
+                return {"code": E_COND, "reason": "robot_not_found"}
+            if not any(_int(o.get("type"), 1) == 1 and _int(o.get("id")) == oid
+                       for o in opp_list if isinstance(o, dict)):
+                return {"code": E_COND, "reason": "not_in_opponent_list"}
+            robot = _robots()[str(oid)]
+            opp_score = _robot_score(a, oid)
+            def_power = _int(robot.get("fight"))
+            def_total = sum(_int(g[2]) for g in (robot.get("soldier_groups") or [])
+                            if isinstance(g, list) and len(g) >= 3)
+        elif otype == 0:
+            p = (a.get("players") or {}).get(str(oid))
+            if oid == MOCK_UID or not isinstance(p, dict) or not p.get("defence_formation"):
+                return {"code": E_COND, "reason": "opponent_not_found"}
+            opp_score = _int(p.get("score"), _int(sysc.get("default_score"), 1000))
+            def_form = p.get("defence_formation")
+            def_power = _formation_power(st.data, def_form)
+            sol = def_form.get("soldier_setting") or {}
+            def_total = sum(_int(sol.get(k)) for k in
+                            ("shield_count", "spear_count", "archer_count"))
+        else:
+            return {"code": E_COND, "reason": "bad_opponent_type"}
+        win = atk_power >= def_power
+        my_old = _int(a.get("score"), _int(sysc.get("default_score"), 1000))
+        delta = _elo_delta(my_old, opp_score, win)
+        my_new = max(0, my_old + delta)
+        opp_new = max(0, opp_score - delta)
+        rank_old = rank_of(a, MOCK_UID)
+        # consume challenge time
+        if free_used < free_max:
+            base["free_times_use"] = free_used + 1
+        else:
+            base["left_times"] = left - 1
+        # score + ELO
+        a["score"] = my_new
+        a["score_time"] = now
+        if otype == 1:
+            a.setdefault("robot_scores", {})[str(oid)] = opp_new
+            for o in opp_list:
+                if isinstance(o, dict) and _int(o.get("id")) == oid and _int(o.get("type"), 1) == 1:
+                    o["scores"] = opp_new
+        else:
+            p = a["players"][str(oid)]
+            p["score"] = opp_new
+            p["score_time"] = now
+        # reward from real arena_explore_award by furnace level
+        row = _arena.award_for_level(_furnace_lv(st.data))
+        pairs = row.get("victory_award" if win else "lose_award") or []
+        granted = _arena.grant_pairs(st, pairs, "arena_slg_fight_%s" % ("win" if win else "lose"), rng)
+        # report
+        rid = _int(a.get("next_report"), 781001)
+        a["next_report"] = rid + 1
+        revenged = False
+        req_rid = _int(req.get("report_id"))
+        if req_rid:
+            for rep in a.get("reports") or []:
+                if isinstance(rep, dict) and _int(rep.get("id")) == req_rid:
+                    rep["revenged"] = True
+                    revenged = True
+                    break
+        atk_sols = atk_form.get("soldier_setting") or {}
+        atk_total = sum(_int(atk_sols.get(k)) for k in
+                        ("shield_count", "spear_count", "archer_count"))
+        report = {
+            "id": rid, "atk_id": MOCK_UID, "atk_score_origin": my_old,
+            "atk_score_new": my_new, "def_type": otype, "def_id": oid,
+            "def_score_origin": opp_score, "def_score_new": opp_new,
+            "win": bool(win), "revenged": False,
+            "atk_attack_power": int(atk_power),
+            "atk_defence_power": _formation_power(st.data, a.get("defence_formation")),
+            "def_defence_power": int(def_power), "time": now, "is_slg": True,
+        }
+        a["attack_formation"] = copy.deepcopy(atk_form)
+        sp = a["players"].get(str(MOCK_UID))
+        if isinstance(sp, dict):
+            sp["score"] = my_new
+            sp["score_time"] = now
+        rank_new = rank_of(a, MOCK_UID)
+        reports = a.setdefault("reports", [])
+        reports.append(report)
+        limit = max(1, _int(sysc.get("report_count_limit"), 50))
+        if len(reports) > limit:
+            del reports[:-limit]
+        st.save()
+        st.audit("arena_slg_fight", category="arena_slg",
+                 before={"score": my_old, "rank": rank_old,
+                         "robot_score": opp_score if otype == 1 else None,
+                         "free_times_use": free_used, "left_times": left},
+                 after={"score": my_new, "rank": rank_new,
+                        "robot_score": opp_new if otype == 1 else None,
+                        "free_times_use": _int(base.get("free_times_use")),
+                        "left_times": _int(base.get("left_times")),
+                        "report_id": rid, "win": bool(win)},
+                 detail={"opponent_type": otype, "opponent_id": oid,
+                         "atk_power": atk_power, "def_power": def_power,
+                         "rewards": granted.get("rewards"),
+                         "revenge": revenged})
+        base_copy = base_out(a)
+        report_copy = copy.deepcopy(report)
+        fight_result = {
+            "win": bool(win),
+            "atk_total_soldier_count": atk_total,
+            "atk_wound_soldier_count": 0,
+            "def_total_soldier_count": def_total,
+            "def_wound_soldier_count": 0,
+            "atk_expression_info": [],
+            "def_expression_info": [],
+        }
+        return {"code": 0, "base": base_copy, "report": report_copy,
+                "rank_old": rank_old, "rank_new": rank_new,
+                "fight_result": fight_result,
+                "rewards": granted.get("rewards") or [],
+                "res_add": granted.get("res_add") or [],
+                "bag_add": granted.get("bag_add") or []}
+
+
+def get_daily_reward(st, now: int | None = None, rng=None) -> dict:
+    now = _now() if now is None else int(now)
+    rng = rng if rng is not None else _RNG
+    cfg = config().get("daily_reward") or {}
+    with st.lock:
+        a = _ensure(st, now)
+        base = a["base"]
+        need = _int(cfg.get("times"), 5)
+        done_times = (_int(base.get("free_times_use")) + _int(base.get("buy_times"))
+                      - _int(base.get("left_times")))
+        if base.get("daily_reward"):
+            return {"code": E_COND, "reason": "already_claimed", "base": base_out(a)}
+        if done_times < need:
+            return {"code": E_COND, "reason": "not_completed", "done": done_times,
+                    "need": need, "base": base_out(a)}
+        granted = _arena.grant_pairs(st, cfg.get("reward") or [], "arena_slg_daily_reward", rng)
+        base["daily_reward"] = True
+        st.save()
+        st.audit("arena_slg_daily_reward", category="arena_slg",
+                 before={"daily_reward": False, "done_times": done_times},
+                 after={"daily_reward": True, "done_times": done_times},
+                 detail={"rewards": granted.get("rewards"),
+                         "details": granted.get("details")})
+        return {"code": 0, "base": base_out(a), "rewards": granted.get("rewards") or [],
+                "res_add": granted.get("res_add") or [],
+                "bag_add": granted.get("bag_add") or []}
+
+
+def rank_range(st, now: int | None = None) -> dict:
+    now = _now() if now is None else int(now)
+    with st.lock:
+        a = _ensure(st, now)
+        rm = _rank_map(a)
+        players = sorted((p for p in (a.get("players") or {}).values() if isinstance(p, dict)),
+                         key=lambda p: rm.get(_int(p.get("uid")), 999999))
+        rows = []
+        for p in players:
+            rows.append({"key": _int(p.get("uid")),
+                         "value": [_int(p.get("score")), _int(p.get("score_time")),
+                                   _int(p.get("power"))]})
+        mine = next((r for r in rows if r["key"] == MOCK_UID),
+                    {"key": MOCK_UID,
+                     "value": [_int(a.get("score")), _int(a.get("score_time")), 0]})
+        return {"list_data": rows, "data": mine,
+                "rank": int(rm.get(MOCK_UID, 0)), "cross_groupid": 0}
+
+
+def formation_info(st, now: int | None = None) -> dict:
+    now = _now() if now is None else int(now)
+    with st.lock:
+        a = _ensure(st, now)
+        attack = _formation_detail(st.data, a.get("attack_formation"))
+        defence = _formation_detail(st.data, a.get("defence_formation"))
+        return {"attack_formation": attack, "defence_formation": defence,
+                "troop_limit": _troop_limit(st.data)}
+
+
+def _soldier_entries_for_type(data: dict, stype: int, count: int) -> list[dict]:
+    """Highest-tier owned idle soldier of `stype` (matches client
+    ArenaSlgHelper.GetSoldierDic -> max unlocked soldier of that type)."""
+    if count <= 0:
+        return []
+    idle = ((data.get("soldiers") or {}).get("idle") or {})
+    stypes = _soldier_types()
+    best = None
+    for sid, c in idle.items():
+        if _int(c) <= 0:
+            continue
+        info = stypes.get(str(_int(sid)))
+        if not isinstance(info, dict) or _int(info.get("type")) != int(stype):
+            continue
+        key = (_int(info.get("lv")), _int(info.get("quality")), _int(sid))
+        if best is None or key > best[0]:
+            best = (key, _int(sid))
+    if best is None:
+        return []
+    sid = best[1]
+    return [{"id": sid, "star": 0, "count": int(count)}]
+
+
+def defence_team(st, uid: int, now: int | None = None) -> dict:
+    uid = _int(uid)
+    now = _now() if now is None else int(now)
+    robots = _robots()
+    if str(uid) in robots:
+        r = robots[str(uid)]
+        hero_list = []
+        for i, g in enumerate(r.get("hero_groups") or [], 1):
+            if len(g) >= 3:
+                hero_list.append({"idx": i, "id": _int(g[0]), "star": _int(g[1]),
+                                  "lv": _int(g[2]), "training_lv": 0})
+        soldier_map = [{"id": _int(g[0]), "star": _int(g[1]), "count": _int(g[2])}
+                       for g in (r.get("soldier_groups") or [])
+                       if isinstance(g, list) and len(g) >= 3]
+        return {"code": 0, "hero_list": hero_list, "soldier_map": soldier_map,
+                "expert_list": [], "power": _int(r.get("fight"))}
+    with st.lock:
+        a = _ensure(st, now)
+        if uid == MOCK_UID:
+            form = a.get("defence_formation")
+            if not isinstance(form, dict):
+                return {"code": 0, "hero_list": [], "soldier_map": [],
+                        "expert_list": [], "power": 0}
+            hero_list = []
+            for pos, hid in form.get("hero_ids") or []:
+                h = (st.data.get("heroes") or {}).get(str(_int(hid)))
+                if not isinstance(h, dict):
+                    continue
+                hero_list.append({
+                    "idx": _int(pos), "id": _int(hid),
+                    "star": _int(h.get("star")), "lv": _int(h.get("lev"), 1),
+                    "training_lv": _int(h.get("training_lev")), "arr_skill_lv": [],
+                })
+            sol = form.get("soldier_setting") or {}
+            soldier_map = []
+            soldier_map += _soldier_entries_for_type(st.data, 1, _int(sol.get("shield_count")))
+            soldier_map += _soldier_entries_for_type(st.data, 2, _int(sol.get("spear_count")))
+            soldier_map += _soldier_entries_for_type(st.data, 3, _int(sol.get("archer_count")))
+            return {"code": 0, "hero_list": hero_list, "soldier_map": soldier_map,
+                    "expert_list": [], "power": _formation_power(st.data, form)}
+        p = (a.get("players") or {}).get(str(uid))
+        if not isinstance(p, dict):
+            return {"code": E_COND, "reason": "player_not_found"}
+        return {"code": E_COND, "reason": "player_not_found"}
+
+
+# ---------------------------------------------------------------------------
+# dispatch / handler registration
+# ---------------------------------------------------------------------------
+
+def dispatch(srv, conn, name: str, req: dict) -> dict:
+    st = srv.state
+    req = req or {}
+    now = _now()
+    if not st.data.get("natural_start"):
+        # legacy fixtures keep the previous handlers byte-for-byte
+        if name in _PREV_ON_REQ:
+            return _arena._LEGACY_DISPATCH(srv, conn, name, req)
+        orig = _ORIG.get(name)
+        return orig(srv, conn, req) if orig is not None else ok(code=E_COND)
+    if not natural_unlocked(st.data, now):
+        return ok(code=E_COND)
+    if name == "req_arena_slg_get_opponent":
+        with st.lock:
+            a = _ensure(st, now)
+            opp = _get_opponents(st, a, now)
+        return ok(opponents=opp)
+    if name == "req_arena_slg_refresh_opponent":
+        res = refresh_opponents(st, now)
+        if res["code"] != 0:
+            return ok(code=res["code"],
+                      refresh_opponent_times=_int((st.data.get(STATE_KEY) or {}).get("base", {}).get("refresh_opponent_times")),
+                      refresh_opponent_ts=_int((st.data.get(STATE_KEY) or {}).get("base", {}).get("refresh_opponent_ts")))
+        if res.get("spent_res"):
+            push(srv, conn, "notify_resource_update",
+                 {"type": "del", "data": res["spent_res"]})
+        return ok(opponents=res["opponents"],
+                  refresh_opponent_times=res["refresh_opponent_times"],
+                  refresh_opponent_ts=res["refresh_opponent_ts"])
+    if name == "req_arena_slg_get_formation_info":
+        res = formation_info(st, now)
+        return ok(attack_formation=res["attack_formation"],
+                  defence_formation=res["defence_formation"],
+                  troop_limit=res["troop_limit"])
+    if name == "req_arena_slg_set_defence_formation":
+        res = set_defence(st, req.get("hero_ids"), req.get("soldier_setting"), now)
+        if res["code"] != 0:
+            return ok(code=res["code"])
+        return ok(troop_limit=res["troop_limit"], power=res["power"])
+    if name == "req_arena_slg_get_defence_team_info":
+        res = defence_team(st, req.get("uid"), now)
+        if res["code"] != 0:
+            return ok(code=res["code"])
+        return ok(hero_list=res["hero_list"], soldier_map=res["soldier_map"],
+                  expert_list=res["expert_list"], power=res["power"])
+    if name == "req_arena_slg_fight":
+        res = fight(st, req, now)
+        if res["code"] != 0:
+            return ok(code=res["code"])
+        if res.get("res_add"):
+            push(srv, conn, "notify_resource_update",
+                 {"type": "add", "data": res["res_add"]})
+        if res.get("bag_add"):
+            push(srv, conn, "notify_backpack_update",
+                 {"type": "add", "data": res["bag_add"]})
+        return ok(base=res["base"], report=res["report"],
+                  rank_old=res["rank_old"], rank_new=res["rank_new"],
+                  fight_result=res["fight_result"], rewards=res["rewards"],
+                  reward_expert_effect_map=[])
+    if name == "req_arena_slg_get_battle_data":
+        rid = _int(req.get("report_id"))
+        with st.lock:
+            a = _ensure(st, now)
+            rep = next((r for r in a.get("reports") or []
+                        if isinstance(r, dict) and _int(r.get("id")) == rid), None)
+        if not isinstance(rep, dict):
+            return ok(code=E_COND)
+        return ok(battle_data=get_battle_data_bytes(srv, rep))
+    if name == "req_arena_slg_read_report":
+        rid = _int(req.get("report_id"))
+        with st.lock:
+            a = _ensure(st, now)
+            before = _int(a["base"].get("read_report_id"))
+            a["base"]["read_report_id"] = rid
+            st.save()
+            st.audit("arena_slg_read_report", category="arena_slg",
+                     before={"read_report_id": before},
+                     after={"read_report_id": rid})
+        return ok()
+    if name == "req_arena_slg_get_daily_reward":
+        res = get_daily_reward(st, now)
+        if res["code"] != 0:
+            return ok(code=res["code"], base=res.get("base") or {})
+        if res.get("res_add"):
+            push(srv, conn, "notify_resource_update",
+                 {"type": "add", "data": res["res_add"]})
+        if res.get("bag_add"):
+            push(srv, conn, "notify_backpack_update",
+                 {"type": "add", "data": res["bag_add"]})
+        return ok(base=res["base"])
+    if name == "req_arena_slg_get_share_battle_data":
+        key = req.get("share_key")
+        rid = _int(key)
+        with st.lock:
+            a = _ensure(st, now)
+            rep = next((r for r in a.get("reports") or []
+                        if isinstance(r, dict) and _int(r.get("id")) == rid), None)
+        if not isinstance(rep, dict):
+            return ok(code=E_COND)
+        return ok(battle_data=get_battle_data_bytes(srv, rep),
+                  atk_attack_power=_int(rep.get("atk_attack_power")),
+                  def_defence_power=_int(rep.get("def_defence_power")),
+                  battle_ts=_int(rep.get("time")))
+    if name == "req_arena_slg_buy_challenge_times":
+        res = buy_challenge(st, req.get("buy_times"), now)
+        if res["code"] != 0:
+            return ok(code=res["code"])
+        if res.get("spent_res"):
+            push(srv, conn, "notify_resource_update",
+                 {"type": "del", "data": res["spent_res"]})
+        return ok(base=res["base"])
+    if name == "req_arena_slg_rank_range":
+        # response schema has no `code` field; locked gate yields empty body
+        return rank_range(st, now)
+    return ok(code=E_COND)
+
+
+def _make_handler(name: str):
+    def h(srv, conn, req):
+        return dispatch(srv, conn, name, req)
+    h.__name__ = "h_" + name
+    h.__qualname__ = h.__name__
+    return h
+
+
+for _n in REQ_NAMES:
+    if _n in features.HANDLERS or _n in _ORIG:
+        features.HANDLERS[_n] = _make_handler(_n)
