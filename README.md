@@ -1,3 +1,389 @@
+[English](#whiteout-survival-private-server-13546) | [Türkçe](#whiteout-survival-özel-sunucu-13546)
+
+# Whiteout Survival Private Server (1.35.46)
+
+A **private game server** that implements the TCP/sproto protocol spoken by the
+Whiteout Survival **1.35.46** client, which a real mobile client can connect to.
+Instead of mock responses it runs on client config tables + persistent state +
+a SQLite record/audit layer.
+
+> **Note:** This project is unofficial; it has no connection to Century Games.
+> It is intended for education, research and personal testing. See the
+> [Legal Notice](#legal-notice) section for details.
+
+---
+
+## Features
+
+- **Real protocol:** 2-byte length prefix + sproto packing over TCP, XOR (type 1)
+  and RC4 (type 2) encryption, `loginauth` session key, a 56-part login push
+  package (including `notify_reward_info` + `notify_sevensign_info`; 58 with the
+  Garden Guide/Sign pushes once Daybreak Island unlocks).
+- **Persistent state:** Primary record is SQLite (`tools/mock_state.db`, WAL) +
+  an atomic JSON mirror (`tools/mock_state.json`). Resource changes are written
+  to `resource_ledger`, important operations to `audit_log`, and all requests to
+  `request_log`. If the same `(tag, session)` request is sent again, the cached
+  response is replayed (double-reward protection).
+- **City / economy:** Furnace, buildings, production and offline accrual,
+  kitchen, research tree, build/research queues, speed-ups, item usage.
+- **Heroes:** Recruitment, level, stars, skills, gear (hero + chief), blacksmith /
+  master crafting, Hero Training Camp.
+- **Army / hospital:** T1–T12 soldier training, dismissal, infirmary (wounds,
+  healing time/diamonds, Supremacy Champions' Eve healing buff integration),
+  ready troop presets (prefab).
+- **World map:** Resource gathering, wild beast/city/stronghold attacks,
+  scouting, march lifecycle, Sunfire Castle and Capital War.
+- **Capital War (Presidency):** Kingdom name/flag/proclamation, president
+  reward, gift (bounty) limits, 5 president skills (buff, war ban, city
+  teleport, city search, tribute) + appointment queue, office
+  assign/dismiss/queue/apply/buff, election and watch pushes — based on client
+  config (`capital_war_*`, `capital_flag`, `systemconfig.capital_war`).
+- **Alliance:** Create/join, help, science, facilities, chests, trap, alliance
+  technology, Alliance Duel, Alliance Showdown.
+- **Events / battles:** Supremacy War (guess, feast, king gift, shop, Champions'
+  Eve, battlefield endpoints), Arsenal War & Arsenal League (building, occupy,
+  embassy, clinic, wall, workshop, spectator), The Labyrinth (relic adventure),
+  Daybreak Island (homeland), Tundra/Frontier Trek (travel), Radar/Lighthouse,
+  VIP, pets, experts, arena.
+- **Natural new player (Furnace 1):** In a new/empty state the account starts
+  only with `build_Initialize` starting buildings (301/308/309/332),
+  `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
+  starting hero (50006); `--midgame-start` is used for the legacy Furnace-22
+  fixture.
+- **Furniture:** `req_create_furniture` / `req_upgrade_furniture` with real
+  costs driven by `furnitureinfo` + `build<bid>` caps (215 furniture items,
+  2195 levels).
+- **Natural alliance:** `systemconfig.alliance` rules (join at Furnace 7, free
+  creation at Furnace 10, 400 diamonds before that), application/settings/
+  name-abbr fees, real member state without NPCs.
+- **Heroes:** Client `hero_level.need_center_lv` Furnace caps, Hero EXP (107)
+  consumption, `req_recruit_hero` with real shard costs, 5 free + first epic
+  free hero search.
+- **Early-game loop:** Exploration + hang-up, survivor assignment/work
+  validation, raw resource production, barracks training, research, daily
+  quests, config-based online rewards, world march/gather with troop reservation
+  after Furnace 7, and item-cost teleports.
+- **Natural safety:** On natural accounts `req_cheat_*` / `*_cheat_*` and generic
+  `features_more` mock-event endpoints return 3503; pets (Furnace 18 + day 25),
+  hero training (Furnace 13), Daybreak Island (Furnace 19) and Supremacy rewards
+  are lock/condition gated.
+- **7-day sign-in:** `req_getaward_byday` / `req_seven_sign_one_click_award` with
+  client `sevendays_sign_in` rewards (101×500, 50012×1, ...) and a
+  `notify_sevensign_info` push.
+- **Daybreak Island & Garden:** Island unlocks at Furnace 19; `garden_guide` 3
+  stages × 24 hours and the 7-day Home Sign (7031/7025/7016 warehouse parts, 118
+  resources with ledger), single/multi/one-click collection, expiry and
+  duplicate-claim checks.
+- **Natural event seasons:** Supremacy War, Arsenal League/War and Alliance
+  Duel/Showdown cycles are anchored to local midnight of the natural account's
+  opening day (weekly / Arsenal League 21 days); legacy `--midgame-start` keeps
+  the fixed-day anchors.
+- **Natural guide/tutorial:** A new account starts empty with
+  `notify_guide_init`; `req_guide_set_step` advances by +1 based on the real max
+  steps of 137 guides, with idempotent repeats, audit and restart persistence;
+  `req_guide_come_survivor` (3 options, real 308/102 bed requirement,
+  healthy/sick survivor push) and `req_guide_dead_survivor` (Plot_StoryLine
+  step 8) run on the real client `guide.survivor` config.
+- **Early Snowstorm guide:** Client `snowstorm_comming` two waves
+  (SnowStormFirst guide step 1 → 3600s countdown; Furnace 6 → 86400s),
+  `snowstrom_task` missions (Furnace 5/8 + wood/coal stock),
+  `notify_snow_guide_info` / `notify_update_snowquest` / `notify_snow_end`,
+  `req_get_snow_guide_reward` real rewards, fail and auto-success flow;
+  SQLite/JSON persistence + audit. Once the event has started,
+  `notify_snow_guide_info` is added to the login init package (56 → 57).
+- **Module unlocks:** Client `unlock_module_config` 45 module rows;
+  `req_unlock_module` conditions (Furnace, building, guide step, server open day)
+  are verified against server state, `unlocked_modules` is persisted,
+  `module_unlock` is audited, and `notify_unlock_module_info` is added to the
+  login package only when there is a recorded unlock. The `BattleFieldDay`
+  condition is the 1-based server open day (UTC midnight anchor); modules such
+  as Expert/ExpertTravel (day 114 + F25), FirecrystalScience (F35 + day 225) and
+  RefineScience (F35 + day 701) unlock on this calendar.
+- **Arena unlock:** On natural accounts, the Arena unlocks when the Arena
+  building (326), buildable at Furnace 8, is completed (`Guide_Arena_Build_1` /
+  `build_levels 326`). While the building is missing, all regular `req_arena_*`
+  requests return 3503 and do not touch arena state. On the legacy fixture the
+  Arena is open.
+- **Arena SLG (expedition arena):** Client
+  `arena_slg_system_config[1].open_limit = [11, 64]` → `BattleFieldDay`
+  (UTC-based server open day) >= 64. On natural accounts, before the gate,
+  `notify_arena_slg_init` arrives closed (`arena_type=1`, zero base), 12
+  `req_arena_slg_*` return 3503 and no state/audit is created; on day 64 it
+  opens with `arena_type=3` (a single `notify_arena_info_update` +
+  `notify_arena_slg_init` on the online transition). 141 real robot configs
+  (5 fight tiers), 3 front + 2 back matchmaking, formation validation (recruited
+  hero + idle soldiers + `troop_limit=500`), zero-sum ELO (K=20),
+  `arena_explore_award` rewards, 5 free + 100..800 diamonds challenges, 3 free +
+  5..50 diamonds refresh (2s interval), daily reward (5 challenges →
+  `[109,100]+[560000,1]`), rank/report/battle_report, ledger/audit/restart
+  persistence. Weekly season settlement and cross-server (`arena_type=4`) are
+  not implemented yet.
+- **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` schedule:
+  a natural account starts at state 0 / without a president; the event opens at
+  `UTC midnight + 53 days` and becomes visible 7 days earlier; the first battle
+  is the first Saturday 12:00 UTC after opening, followed by weekly 5-hour
+  windows. Before opening / the real phase, all `req_capital_war_*` requests
+  return 3503 and do not touch state; the battle window begins with
+  `notify_capital_war_update_state` + a world map update, and the winner becomes
+  president through the existing Sunfire Castle flow.
+- **Alliance Duel:** Client `activity_prefab[2425001].open_condiftion = [1, 6]`
+  (Furnace >= 6) and the event is alliance-based. On natural accounts, before
+  Furnace 6 + a real `data.alliance` (alliance_core), all `req_alliance_duel_*`
+  return 12606 and state/audit do not change; init pushes arrive with closed
+  content (`activity.id=0`, empty `stage_ts`, `is_can=false`). Once the alliance
+  is created, active `notify_alliance_duel_info` +
+  `notify_alliance_duel_base_info` are announced once per cycle. On the legacy
+  fixture Duel is open.
+- **Tundra/Frontier Trek (Travel):** Client `unlock_module_config[44]`
+  (ExpertTravel) conditions: BattleFieldDay >= 114 (server day) + Furnace >= 25
+  and guide `ExpertTravel_Game_First` (400039) step >= 1. On natural accounts,
+  before this gate opens, all `req_*` endpoints of the travel module return 3503
+  and state/audit do not change. On the legacy fixture it is unrestricted.
+- **Arsenal League / Arsenal War:** Client `player_castlelv = 16` (Furnace >= 16)
+  + alliance requirement (`arsenalwar_config` / `arsenal_league match_config`).
+  On natural accounts, before this gate opens, all `req_*` endpoints of the
+  arsenal_league/arsenal_war modules return 3503, state/audit do not change and
+  tick does not run. After Furnace 16 + a real alliance, the normal flow runs.
+- **Alliance Showdown:** Client `showdown_config[1].player_level = 10` →
+  Furnace >= 10 + real alliance requirement. On natural accounts before the gate,
+  init pushes arrive closed (`activity.endtime=0`, `season=0`, `grade=0/0`), 23
+  `req_alliance_showdown_*` requests return 3503 and tick does not run; after
+  Furnace 10 + alliance, active Showdown is announced once per cycle. On the
+  legacy fixture Showdown is open.
+- **Natural mid-game (Hospital / training camp / pets):** Until Hospital
+  building 331 (Furnace 10, `103x80`, 2s) is completed, 4 `req_hospital_*`
+  return 3503; in natural world battles, per squad 10% (ceil, min 1; `estimated`)
+  become wounded and go to `soldiers.wounded`, announced via `hospital_wound`
+  audit + `notify_hospital_wound_soldiers` push, and the real treatment
+  queue/cost/ledger/tick flow runs. Hero Training Camp gate is Furnace 13; pet
+  gate is Furnace 18 + server day 25 (UTC anchor) — 3503 on day 24, and on day 25
+  starter pet food (115x500) + 55001 domestication/unlock/upgrade run with real
+  config and audit/ledger.
+- **Hero gear natural acquisition:** The `800038` drop in Arena
+  `arena_explore_award` city_level 15–20 rewards writes real hero gear eids
+  (36 eids, quality 3/4/5) into the `equipment.common_gear` bag instead of the
+  backpack and notifies via `notify_equipment_update`. Natural
+  `req_wear_equipment {uid:0,eid,...}` consumes 1 item from the bag and creates
+  an owned gear uid; `req_strengthen_equipment` consumes remaining common gear
+  for `material_exp` XP (`equip_common` delta push, audit, restart persistence).
+  `req_quick_wear_equipment` returns 3503 on natural accounts.
+- **Crystal sciences (Firecrystal/Spar + Refine Science) — research stage:**
+  Module 37 (Furnace 35 + day 225, T11) and module 45 (Furnace 35 + day 701, T12)
+  client configs have been extracted: 30 + 69 technologies, 264 + 1662 levels,
+  shared `FirecrystalScience` (type 8) queue, 8 `req_spar_science_*` /
+  `req_refine_science_*` endpoints, diamond/item speed-up and 50% stop-refund
+  rules. This repository only contains the draft config generator
+  (`tools/gen_refine_science_config.py`); because the runtime module
+  (`tools/refine_science.py`) has not been added yet, these endpoints return 3503
+  on natural accounts (the legacy fixture keeps the old generic behavior).
+  Details and roadmap: `PROJECT_STATUS.md` section 22.
+- **Reports:** `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
+  `docs/DURUM_RAPORU.md` (analysis + status report, in Turkish) are kept in the
+  repository.
+- **No dependencies:** Python standard library only.
+
+---
+
+## Requirements
+
+| Requirement | Description |
+|---|---|
+| **Python 3.10+** | Tested with 3.12. No extra `pip` packages needed. |
+| **Server files** | `tools/` and `research/` folders must be kept in the same layout. |
+| **Network** | The phone/emulator must be able to reach this server over TCP. |
+| **Client redirect** | The original client's traffic must be redirected to this server (see below). |
+
+If Windows Firewall asks for permission for Python on first run, click **Allow**.
+
+---
+
+## Installation and Running
+
+### Windows
+
+```bat
+start.bat
+```
+
+or directly:
+
+```powershell
+python tools\mock_server.py --host 0.0.0.0 --port 30101
+```
+
+### Linux / macOS
+
+```bash
+chmod +x start.sh
+./start.sh
+```
+
+or directly:
+
+```bash
+python3 tools/mock_server.py --host 0.0.0.0 --port 30101
+```
+
+On a successful start the console shows:
+
+```
+[server] listening on 0.0.0.0:30101 crypt=mirror
+```
+
+- `--host 0.0.0.0` → listens on all network interfaces so your phone or another
+  device can connect. If you only test from the same computer, the default
+  `127.0.0.1` is enough.
+- `--port 30101` → must match the client redirect port (default 19401).
+
+### Command-Line Options
+
+| Option | Default | Description |
+|---|---|---|
+| `--host` | `127.0.0.1` | Network interface to listen on. |
+| `--port` | `19401` | TCP port. |
+| `--crypt` | `mirror` | Response/push encryption: `mirror`, `plain`, `xor`, `rc4`. |
+| `--state` | `tools/mock_state.json` | Persistent state JSON path (SQLite companion `.db` file). Empty = memory only. |
+| `--fresh-state` | off | Deletes the state JSON file before starting. |
+| `--midgame-start` | off | Uses the legacy Furnace-22 fixture (legacy test compatibility); the default is the natural Furnace 1 start. |
+| `--secret-key` | `WOS_MOCK_SECRET!` | `loginauth` session key (text or hex). |
+| `--init-delay` | `0.35` | Delay between the login push package and the `req_loaddata` response. |
+| `--no-init-pushes` | off | Does not send the login push package (legacy behavior; for tests). |
+| `--no-push-base-info` | off | Disables the `notify_base_info` push after `req_loaddata`. |
+
+### Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `WOS_STATE` | `tools/mock_state.json` | State path used when `--state` is not given. |
+| `WOS_DB` | `1` | When `0`, SQLite is disabled and only JSON is used. |
+| `WOS_DB_PATH` | same name as state, `.db` | SQLite file path. |
+| `WOS_BACKUP_DIR` | `<state_dir>/backups_auto` | Automatic backup folder. |
+| `WOS_BACKUP_INTERVAL` | `600` | Automatic backup interval (seconds). |
+| `WOS_BACKUP_KEEP` | `30` | Number of backups to keep. |
+| `WOS_BUILD_TIME_SCALE` | `0.01` | Build/research duration scale. |
+| `WOS_BUILD_TIME_CAP` | `300` | Build/research maximum duration cap (seconds). |
+| `WOS_SOLDIER_INIT` | `1` | When `0`, soldier/barracks pushes are not sent at login. |
+
+---
+
+## File Structure
+
+```
+WOS-Private-Server/
+├─ tools/
+│  ├─ mock_server.py                # TCP server, protocol, login pushes, CLI, tick chain
+│  ├─ pysproto.py                   # Sproto encode/decode + sproto_pack + XOR/RC4
+│  ├─ game_state.py / game_db.py    # Persistent state (SQLite + JSON mirror), ledger/audit/request_log
+│  ├─ live_state.py                 # Init push package and state -> payload conversions
+│  ├─ features.py                   # City, research, heroes, army, alliance, mail, etc.
+│  ├─ features_more.py              # Event/reward families (939 protos, stateful engine)
+│  ├─ features_live.py              # Queues, world map, march, Sunfire, arena, shop
+│  ├─ features_gameplay.py          # Teleports, online reward, pets, item usage, suggestion box
+│  ├─ features_war.py               # SvS, Supremacy/Capital War base, event states
+│  ├─ capital_war.py                # Capital War presidency: skills/gifts/offices/election (config-driven)
+│  ├─ supremacy.py                  # Supremacy War: guess/feast/gift/shop/battlefield
+│  ├─ arsenal_war.py / arsenal_league.py / arsenal_battle.py / arsenal_battlefield_config.py
+│  ├─ alliance_*.py, daily.py, economy.py, experts.py, explore.py, hero*.py,
+│  │  heroes.py, homeland.py, hospital.py, labyrinth.py, pets.py, pet_adventure.py,
+│  │  radar.py, research.py, travel.py, travel_achievements.py, vip.py, arena.py,
+│  │  legacy_cleanup.py, alliance_chests.py
+│  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
+│  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
+│  ├─ gen_refine_science_config.py  # (draft) crystal sciences config generator
+│  └─ (created at runtime) mock_state.json, mock_state.db, backups_auto/
+├─ research/
+│  ├─ game_proto_game_proto_c2s.txt # Client -> server sproto schema
+│  ├─ game_proto_game_proto_s2c.txt # Server -> client sproto schema
+│  └─ endpoints_catalog.json        # Endpoint catalog (generic handlers)
+├─ docs/
+│  └─ DURUM_RAPORU.md               # Analysis and status report
+├─ PROJECT_STATUS.md                # Completed/remaining work, tests, roadmap
+├─ start.bat / start.sh
+├─ requirements.txt
+├─ LICENSE (Apache-2.0)
+└─ README.md
+```
+
+Runtime files (`tools/mock_state.json`, `tools/mock_state.db*`,
+`tools/backups_auto/`, `tools/fresh_state*.json`, `__pycache__/`) are excluded
+by `.gitignore`.
+
+---
+
+## State Management
+
+- Progress lives in `tools/mock_state.json` + `tools/mock_state.db`; they are
+  created automatically on first save.
+- **Full reset:** stop the server and delete `tools/mock_state.json`,
+  `tools/mock_state.db`, `tools/mock_state.db-wal`, `tools/mock_state.db-shm`
+  (or pass a new file with `--state C:\path\new.json`). Deleting only the JSON is
+  not enough; the SQLite snapshot restores it.
+- Different state file: `--state C:\path\state.json`
+- While the server is stopped the JSON can be edited by hand; if the JSON is
+  newer it is imported into SQLite on startup.
+- Audit: `request_log`, `audit_log`, `resource_ledger` tables inside
+  `tools/mock_state.db`; resource spends/rewards are tracked with a reason and
+  ref.
+
+---
+
+## Redirecting the Game Client
+
+This server works by redirecting the connection to the official server address
+to your own computer. Since the original client determines the target address
+internally, a simple TCP redirect (NAT) on the device side is enough:
+
+1. The phone and the computer should be on the same Wi-Fi network.
+2. Find your computer's local IP (e.g. `192.168.1.107`).
+3. Start the server on all interfaces with the port you redirect:
+   `python tools\mock_server.py --host 0.0.0.0 --port 30101`
+4. Redirect the client's port to your computer. Example used on a rooted Android
+   device (run inside the device's own NAT table):
+
+   ```sh
+   iptables -t nat -A OUTPUT -p tcp --dport 30101 -j DNAT --to-destination 192.168.1.107:30101
+   ```
+
+   (The same redirect can be done on Windows/emulators with a port proxy or
+   virtual network settings.)
+5. Open the game; the connection lands on the server on your computer. You will
+   see `accepted ...`, `loginauth ...`, `RESPONSE req_loaddata ...` lines in the
+   console.
+
+> A game update may change the protocol schema; this server is built for the
+> **1.35.46** client.
+
+---
+
+## Troubleshooting
+
+| Symptom | Solution |
+|---|---|
+| `Address already in use` | Stop the process using the same port, or choose another port with `--port`. |
+| Cannot connect from phone | Make sure you use `--host 0.0.0.0`, the firewall allows it, and the devices are on the same network. |
+| Missing module / `FileNotFoundError` | Make sure `tools/` and `research/` are copied completely; run the server from the repository root. |
+| Progress is not saved | Make sure the state folder is writable. |
+| Clean start after a broken attempt | Stop the server and delete `tools/mock_state.json` + `tools/mock_state.db*` (see State Management). |
+| Blank UI / stuck after login | Check the Python error in the console and `err.log`; if the state file is incompatible with the new version, do a clean start. |
+
+---
+
+## Legal Notice
+
+- This project is **unofficial**; it is not affiliated with or endorsed by
+  Century Games or any of its affiliates.
+- All game names, protocol schemas, in-game configs/data and related materials
+  belong to their respective owners.
+- The code and data in this repository are provided for **educational, security
+  research and personal testing** purposes only. Commercial use or abuse in
+  online services is not intended.
+- Any liability arising from use rests with the user.
+
+---
+---
+
+[English](#whiteout-survival-private-server-13546) | **Türkçe**
+
 # Whiteout Survival Özel Sunucu (1.35.46)
 
 Whiteout Survival **1.35.46** istemcisinin konuştuğu TCP/sproto protokolünü
