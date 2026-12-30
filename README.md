@@ -135,6 +135,13 @@ katmanı ile çalışır.
   Fırın 13; pet kapısı Fırın 18 + sunucu günü 25 (UTC çapası) — gün 24'te 3503, gün
   25'te starter pet food (115x500) + 55001 domestication/unlock/upgrade gerçek
   config ve audit/ledger ile çalışır.
+- **Hero gear doğal edinimi:** Arena `arena_explore_award` city_level 15–20
+  ödüllerindeki `800038` drop'u gerçek hero gear eid'lerini (36 eid, kalite 3/4/5)
+  backpack yerine `equipment.common_gear` çantasına yazar ve
+  `notify_equipment_update` ile bildirir. Doğal `req_wear_equipment {uid:0,eid,...}`
+  çantadan 1 eşya tüketip sahipli gear uid'i oluşturur; `req_strengthen_equipment`
+  kalan common gear'ı `material_exp` XP'si için tüketir (`equip_common` delta push,
+  audit, restart kalıcılığı). `req_quick_wear_equipment` doğal hesapta 3503'tür.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---

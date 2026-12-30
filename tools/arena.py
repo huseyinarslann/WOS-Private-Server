@@ -87,6 +87,24 @@ def _res_ids() -> set[int]:
     return set(int(x) for x in (config().get("resource_ids") or []))
 
 
+_GEAR_IDS = None
+
+
+def _gear_ids() -> set[int]:
+    """Hero gear eids from hero_gear_config.json (award drop 800038 grants
+    these; they belong to equipment.common_gear, not the backpack)."""
+    global _GEAR_IDS
+    if _GEAR_IDS is None:
+        try:
+            p = Path(__file__).resolve().parent / "hero_gear_config.json"
+            d = json.loads(p.read_text("utf-8"))
+            _GEAR_IDS = set(int(k) for k in (d.get("equipment") or {}).keys())
+        except Exception as e:  # noqa: BLE001
+            print("[arena] hero_gear_config load failed: %r" % (e,), flush=True)
+            _GEAR_IDS = set()
+    return _GEAR_IDS
+
+
 def _robots() -> dict:
     return config().get("robots") or {}
 
@@ -335,18 +353,28 @@ def _roll_drop(rates: list, rng) -> tuple[int, int]:
 
 
 def grant_pairs(st, pairs: list, reason: str, rng) -> dict:
-    """Grant arena reward pairs; 800xxx ids are drop_conf drops."""
+    """Grant arena reward pairs; 800xxx ids are drop_conf drops.
+    Hero gear eids (award 800038 drops) go to equipment.common_gear (wear
+    converts them to owned gear uids); resources by resource_conf; everything
+    else to the backpack."""
     drops = config().get("drops") or {}
     rid_set = _res_ids()
+    gear_ids = _gear_ids()
     totals: dict[int, int] = {}
     order: list[int] = []
-    res_add, bag_add = [], []
+    res_add, bag_add, equip_add = [], [], []
+    equip_totals: dict[int, int] = {}
     details = []
 
     def _mark(iid: int, cnt: int):
         if iid <= 0 or cnt <= 0:
             return
-        if iid in rid_set:
+        if iid in gear_ids:
+            cg = st.data.setdefault("equipment", {}).setdefault("common_gear", {})
+            cur = int(cg.get(str(iid), 0) or 0) + int(cnt)
+            cg[str(iid)] = cur
+            equip_totals[iid] = equip_totals.get(iid, 0) + int(cnt)
+        elif iid in rid_set:
             st.add_res(iid, cnt)
             st.note_resource_reason(iid, reason)
             res_add.append({"id": iid, "count": cnt})
@@ -374,7 +402,10 @@ def grant_pairs(st, pairs: list, reason: str, rng) -> dict:
             _mark(iid, cnt)
             details.append({"item": iid, "count": cnt})
     rewards = [{"id": i, "count": totals[i]} for i in order]
-    return {"rewards": rewards, "res_add": res_add, "bag_add": bag_add, "details": details}
+    equip_add = [{"eid": int(eid), "count": int(cnt)}
+                 for eid, cnt in sorted(equip_totals.items()) if cnt > 0]
+    return {"rewards": rewards, "res_add": res_add, "bag_add": bag_add,
+            "equip_add": equip_add, "details": details}
 
 
 def award_for_level(level: int) -> dict:
@@ -615,6 +646,7 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
         return {"code": 0, "base": base_out(a), "report": rep, "rank_old": rank_old,
                 "rank_new": rank_new, "rewards": granted["rewards"],
                 "res_add": granted["res_add"], "bag_add": granted["bag_add"],
+                "equip_add": granted.get("equip_add") or [],
                 "battle_data": battle, "pawn_status": pawn, "reward_expert_effect_map": []}
 
 
@@ -641,7 +673,8 @@ def get_daily_reward(st, now: int | None = None, rng=None) -> dict:
                  after={"daily_reward": True, "done_times": done_times},
                  detail={"rewards": granted["rewards"], "details": granted["details"]})
         return {"code": 0, "base": base_out(a), "rewards": granted["rewards"],
-                "res_add": granted["res_add"], "bag_add": granted["bag_add"]}
+                "res_add": granted["res_add"], "bag_add": granted["bag_add"],
+                "equip_add": granted.get("equip_add") or []}
 
 
 def rank_range(st, now: int | None = None) -> dict:
@@ -729,6 +762,9 @@ def dispatch(srv, conn, name: str, req: dict) -> dict:
             push(srv, conn, "notify_resource_update", {"type": "add", "data": res["res_add"]})
         if res.get("bag_add"):
             push(srv, conn, "notify_backpack_update", {"type": "add", "data": res["bag_add"]})
+        if res.get("equip_add"):
+            push(srv, conn, "notify_equipment_update",
+                 {"equip_common": res["equip_add"], "equip_detail_change": []})
         return ok(base=res["base"], report=res["report"], rank_old=res["rank_old"],
                   rank_new=res["rank_new"], rewards=res["rewards"], battle_data=res["battle_data"],
                   pawn_status=res["pawn_status"], reward_expert_effect_map=[])
@@ -764,6 +800,9 @@ def dispatch(srv, conn, name: str, req: dict) -> dict:
             push(srv, conn, "notify_resource_update", {"type": "add", "data": res["res_add"]})
         if res.get("bag_add"):
             push(srv, conn, "notify_backpack_update", {"type": "add", "data": res["bag_add"]})
+        if res.get("equip_add"):
+            push(srv, conn, "notify_equipment_update",
+                 {"equip_common": res["equip_add"], "equip_detail_change": []})
         return ok(base=res["base"])
     if name == "req_arena_report":
         with st.lock:

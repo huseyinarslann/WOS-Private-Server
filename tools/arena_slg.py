@@ -900,7 +900,8 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
                 "fight_result": fight_result,
                 "rewards": granted.get("rewards") or [],
                 "res_add": granted.get("res_add") or [],
-                "bag_add": granted.get("bag_add") or []}
+                "bag_add": granted.get("bag_add") or [],
+                "equip_add": granted.get("equip_add") or []}
 
 
 def get_daily_reward(st, now: int | None = None, rng=None) -> dict:
@@ -928,7 +929,8 @@ def get_daily_reward(st, now: int | None = None, rng=None) -> dict:
                          "details": granted.get("details")})
         return {"code": 0, "base": base_out(a), "rewards": granted.get("rewards") or [],
                 "res_add": granted.get("res_add") or [],
-                "bag_add": granted.get("bag_add") or []}
+                "bag_add": granted.get("bag_add") or [],
+                "equip_add": granted.get("equip_add") or []}
 
 
 def rank_range(st, now: int | None = None) -> dict:
@@ -1088,6 +1090,9 @@ def dispatch(srv, conn, name: str, req: dict) -> dict:
         if res.get("bag_add"):
             push(srv, conn, "notify_backpack_update",
                  {"type": "add", "data": res["bag_add"]})
+        if res.get("equip_add"):
+            push(srv, conn, "notify_equipment_update",
+                 {"equip_common": res["equip_add"], "equip_detail_change": []})
         return ok(base=res["base"], report=res["report"],
                   rank_old=res["rank_old"], rank_new=res["rank_new"],
                   fight_result=res["fight_result"], rewards=res["rewards"],
@@ -1122,6 +1127,9 @@ def dispatch(srv, conn, name: str, req: dict) -> dict:
         if res.get("bag_add"):
             push(srv, conn, "notify_backpack_update",
                  {"type": "add", "data": res["bag_add"]})
+        if res.get("equip_add"):
+            push(srv, conn, "notify_equipment_update",
+                 {"equip_common": res["equip_add"], "equip_detail_change": []})
         return ok(base=res["base"])
     if name == "req_arena_slg_get_share_battle_data":
         key = req.get("share_key")

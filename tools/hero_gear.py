@@ -107,7 +107,13 @@ def strengthen(st, uid: int, cost_item: dict | None) -> dict:
         uids = [int(u) for u in uids if int(u or 0) > 0 and int(u) != int(uid)]
         commons = ci.get("equip_common") or []
         if isinstance(commons, dict):
-            commons = list(commons.values())
+            raw_common = commons
+            commons = []
+            for k, c in raw_common.items():
+                if isinstance(c, dict):
+                    commons.append(c)
+                else:
+                    commons.append({"eid": int(k), "count": int(c or 0)})
         commons = [(int((c or {}).get("eid") or 0), int((c or {}).get("count") or 0))
                    for c in commons if int((c or {}).get("count") or 0) > 0]
         if not uids and not commons and not want_items:
@@ -162,7 +168,8 @@ def strengthen(st, uid: int, cost_item: dict | None) -> dict:
                  detail={"xp_gained": total_xp, "cost_uids": cost_uids,
                          "common": commons, "items": bag_del, "limit": limit})
         return {"code": 0, "uid": int(uid), "slv": new_lv, "exp": exp, "xp_gained": total_xp,
-                "limit": limit, "cost_uids": cost_uids, "bag_del": bag_del}
+                "limit": limit, "cost_uids": cost_uids, "bag_del": bag_del,
+                "commons": commons}
 
 
 @features.handler("req_strengthen_equipment")
@@ -180,7 +187,10 @@ def h_strengthen_equipment(srv, conn, req):
     dels = res.get("cost_uids") or []
     if dels:
         changes.append({"type": "del", "equip_detail": [{"uid": int(u)} for u in dels]})
-    push(srv, conn, "notify_equipment_update", {"equip_common": [], "equip_detail_change": changes})
+    common_delta = [{"eid": int(eid), "count": -int(cnt)}
+                    for eid, cnt in (res.get("commons") or []) if int(cnt) > 0]
+    push(srv, conn, "notify_equipment_update",
+         {"equip_common": common_delta, "equip_detail_change": changes})
     if res.get("bag_del"):
         push(srv, conn, "notify_backpack_update", {"type": "del", "data": res["bag_del"]})
     try:

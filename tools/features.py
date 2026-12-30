@@ -1356,13 +1356,54 @@ def h_wear_equipment(srv, conn, req):
     with st.lock:
         uid = int(info.get("uid") or 0)
         if natural:
-            # natural accounts may only equip/unequip an existing owned item;
-            # never create gear from a wear request
+            # natural accounts may only equip an existing owned item or convert
+            # one unowned gear item from equipment.common_gear (real inventory
+            # dropped by arena 800038/gear rewards) into an owned gear uid.
             eq = st.data.setdefault("equipment", {})
             gear = eq.setdefault("hero_gear", {})
             g = gear.get(str(uid)) if uid else None
             if not isinstance(g, dict):
-                return ok(code=3503)
+                eid = int(info.get("eid") or 0)
+                cg_raw = eq.get("common_gear")
+                cg = cg_raw if isinstance(cg_raw, dict) else {}
+                if uid or eid <= 0 or int(cg.get(str(eid), 0) or 0) <= 0:
+                    return ok(code=3503)
+                try:
+                    import hero_gear as _hg
+                    ecfg = (_hg.config().get("equipment") or {}).get(str(eid))
+                except Exception:  # noqa: BLE001
+                    ecfg = None
+                if not isinstance(ecfg, dict):
+                    return ok(code=3503)
+                hid = int(info.get("hid") or 0)
+                sid = int(info.get("sid") or 0)
+                if not hid or st.hero(hid) is None or sid not in (1, 2, 3, 4):
+                    return ok(code=3503)
+                before_count = int(cg.get(str(eid), 0) or 0)
+                if before_count <= 1:
+                    cg.pop(str(eid), None)
+                else:
+                    cg[str(eid)] = before_count - 1
+                uid = int(eq.get("next_uid") or 9001)
+                while str(uid) in gear:
+                    uid += 1
+                eq["next_uid"] = uid + 1
+                g = {"uid": uid, "eid": eid, "sid": sid, "hid": hid, "lv": 0,
+                     "slv": 0, "exp": 0, "rlv": 0, "chg": False, "slv_ts": 0,
+                     "rlv_ts": 0, "rstage": 0}
+                gear[str(uid)] = g
+                st.save()
+                st.audit("equipment_wear", category="equipment",
+                         before={"uid": 0, "eid": eid, "common_count": before_count},
+                         after={"uid": uid, "eid": eid, "hid": hid, "sid": sid,
+                                "common_count": before_count - 1},
+                         detail={"natural": True, "from_common_gear": True})
+                out = dict(g)
+                push(srv, conn, "notify_equipment_update", {
+                    "equip_common": [{"eid": eid, "count": -1}],
+                    "equip_detail_change": [{"type": "add", "equip_detail": [out]}],
+                })
+                return ok(uid=uid)
             hid = int(info.get("hid") if info.get("hid") is not None else g.get("hid") or 0)
             if hid and st.hero(hid) is None:
                 return ok(code=3503)
@@ -1406,6 +1447,9 @@ def h_takeoff_equipment(srv, conn, req):
 
 @handler("req_quick_wear_equipment")
 def h_quick_wear(srv, conn, req):
+    if srv.state.data.get("natural_start"):
+        # not implemented for natural accounts yet: never return a fake uid
+        return ok(code=3503)
     return ok(uid=9000)
 
 
