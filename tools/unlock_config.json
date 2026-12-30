@@ -1,0 +1,887 @@
+{
+ "meta": {
+  "source": "client v1.35.46 unlock_module_config + UnlockDefine.ModuleID + LockConditionDefine",
+  "generator": "tools/gen_unlock_config.py",
+  "condition_names": {
+   "1": "Stove",
+   "5": "BuildingUnlock",
+   "10": "OpenServerDay",
+   "11": "BattleFieldDay",
+   "31": "GuideStepCompleted"
+  },
+  "unsupported": {
+   "battlefield_day": "client TimeUtil.GetBattleFieldOpenDay calendar is not modelled; treated as locked"
+  }
+ },
+ "modules": {
+  "4": {
+   "module_id": 4,
+   "name": "Alliance",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||7",
+   "raw_condition": [
+    1,
+    7
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 7
+    }
+   ]
+  },
+  "5": {
+   "module_id": 5,
+   "name": "Opinion",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||1",
+   "raw_condition": [
+    1,
+    2
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 2
+    }
+   ]
+  },
+  "6": {
+   "module_id": 6,
+   "name": "",
+   "auto_unlock": false,
+   "module_name": "",
+   "des": "",
+   "raw_condition": [
+    1,
+    6
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 6
+    }
+   ]
+  },
+  "7": {
+   "module_id": 7,
+   "name": "",
+   "auto_unlock": false,
+   "module_name": "",
+   "des": "",
+   "raw_condition": [
+    1,
+    3
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 3
+    }
+   ]
+  },
+  "8": {
+   "module_id": 8,
+   "name": "",
+   "auto_unlock": false,
+   "module_name": "",
+   "des": "",
+   "raw_condition": [
+    1,
+    4
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 4
+    }
+   ]
+  },
+  "9": {
+   "module_id": 9,
+   "name": "Hero_Recruit",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_04||[builddes_name_318],1",
+   "raw_condition": [
+    5,
+    318,
+    1
+   ],
+   "conditions": [
+    {
+     "type": 5,
+     "kind": "building_unlock",
+     "bid": 318,
+     "lv": 1
+    }
+   ]
+  },
+  "10": {
+   "module_id": 10,
+   "name": "Menu_Battle",
+   "auto_unlock": true,
+   "module_name": "common_ui_01",
+   "des": "unlock_des_01||4",
+   "raw_condition": [
+    31,
+    200106,
+    1
+   ],
+   "conditions": [
+    {
+     "type": 31,
+     "kind": "guide_step",
+     "guide_id": 200106,
+     "step": 1
+    }
+   ]
+  },
+  "11": {
+   "module_id": 11,
+   "name": "Menu_Hero",
+   "auto_unlock": true,
+   "module_name": "hero_ui_01",
+   "des": "unlock_des_05||4",
+   "raw_condition": [
+    31,
+    200111,
+    2
+   ],
+   "conditions": [
+    {
+     "type": 31,
+     "kind": "guide_step",
+     "guide_id": 200111,
+     "step": 2
+    }
+   ]
+  },
+  "12": {
+   "module_id": 12,
+   "name": "Menu_Bag",
+   "auto_unlock": true,
+   "module_name": "bag_ui_10",
+   "des": "unlock_des_01||5",
+   "raw_condition": [
+    1,
+    5
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 5
+    }
+   ]
+  },
+  "13": {
+   "module_id": 13,
+   "name": "Menu_Alliance",
+   "auto_unlock": true,
+   "module_name": "chat_channel_name_03",
+   "des": "unlock_des_01||7",
+   "raw_condition": [
+    1,
+    7
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 7
+    }
+   ]
+  },
+  "14": {
+   "module_id": 14,
+   "name": "",
+   "auto_unlock": false,
+   "module_name": "",
+   "des": "",
+   "raw_condition": [
+    1,
+    9
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 9
+    }
+   ]
+  },
+  "15": {
+   "module_id": 15,
+   "name": "Menu_Growthquest",
+   "auto_unlock": true,
+   "module_name": "task_title_03",
+   "des": "",
+   "raw_condition": [
+    1,
+    5
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 5
+    }
+   ]
+  },
+  "16": {
+   "module_id": 16,
+   "name": "Menu_SevenSign",
+   "auto_unlock": true,
+   "module_name": "signin_7days_ui_08",
+   "des": "",
+   "raw_condition": [
+    31,
+    200111,
+    4
+   ],
+   "conditions": [
+    {
+     "type": 31,
+     "kind": "guide_step",
+     "guide_id": 200111,
+     "step": 4
+    }
+   ]
+  },
+  "17": {
+   "module_id": 17,
+   "name": "Online_Reward",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_04||[builddes_name_327],1",
+   "raw_condition": [
+    5,
+    327,
+    1
+   ],
+   "conditions": [
+    {
+     "type": 5,
+     "kind": "building_unlock",
+     "bid": 327,
+     "lv": 1
+    }
+   ]
+  },
+  "18": {
+   "module_id": 18,
+   "name": "Limit_Reward",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_04||[builddes_name_327],1",
+   "raw_condition": [
+    5,
+    327,
+    1
+   ],
+   "conditions": [
+    {
+     "type": 5,
+     "kind": "building_unlock",
+     "bid": 327,
+     "lv": 1
+    }
+   ]
+  },
+  "19": {
+   "module_id": 19,
+   "name": "Vip",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||5",
+   "raw_condition": [
+    1,
+    5
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 5
+    }
+   ]
+  },
+  "20": {
+   "module_id": 20,
+   "name": "",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_04||[builddes_name_329],1",
+   "raw_condition": [
+    5,
+    329,
+    1
+   ],
+   "conditions": [
+    {
+     "type": 5,
+     "kind": "building_unlock",
+     "bid": 329,
+     "lv": 1
+    }
+   ]
+  },
+  "21": {
+   "module_id": 21,
+   "name": "",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||7",
+   "raw_condition": [
+    1,
+    7
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 7
+    }
+   ]
+  },
+  "22": {
+   "module_id": 22,
+   "name": "Menu_Store",
+   "auto_unlock": true,
+   "module_name": "shop_name_btn_01",
+   "des": "unlock_des_01||5",
+   "raw_condition": [
+    1,
+    5
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 5
+    }
+   ]
+  },
+  "23": {
+   "module_id": 23,
+   "name": "Overview",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||9",
+   "raw_condition": [
+    1,
+    9
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 9
+    }
+   ]
+  },
+  "24": {
+   "module_id": 24,
+   "name": "",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||5",
+   "raw_condition": [
+    1,
+    5
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 5
+    }
+   ]
+  },
+  "25": {
+   "module_id": 25,
+   "name": "Dress",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||5",
+   "raw_condition": [
+    1,
+    5
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 5
+    }
+   ]
+  },
+  "26": {
+   "module_id": 26,
+   "name": "",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||5",
+   "raw_condition": [
+    1,
+    5
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 5
+    }
+   ]
+  },
+  "27": {
+   "module_id": 27,
+   "name": "BattlePass",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||7",
+   "raw_condition": [
+    1,
+    7
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 7
+    }
+   ]
+  },
+  "28": {
+   "module_id": 28,
+   "name": "",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||22",
+   "raw_condition": [
+    1,
+    22
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 22
+    }
+   ]
+  },
+  "29": {
+   "module_id": 29,
+   "name": "",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||25",
+   "raw_condition": [
+    1,
+    25
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 25
+    }
+   ]
+  },
+  "30": {
+   "module_id": 30,
+   "name": "FullServiceRank",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_30",
+   "raw_condition": [
+    10,
+    14
+   ],
+   "conditions": [
+    {
+     "type": 10,
+     "kind": "open_server_day",
+     "day": 14
+    }
+   ]
+  },
+  "31": {
+   "module_id": 31,
+   "name": "Crystal_1_To_3",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "",
+   "raw_condition": [
+    10,
+    70
+   ],
+   "conditions": [
+    {
+     "type": 10,
+     "kind": "open_server_day",
+     "day": 70
+    }
+   ]
+  },
+  "32": {
+   "module_id": 32,
+   "name": "Crystal_4_To_5",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "",
+   "raw_condition": [
+    11,
+    155
+   ],
+   "conditions": [
+    {
+     "type": 11,
+     "kind": "battlefield_day",
+     "day": 155,
+     "supported": false
+    }
+   ]
+  },
+  "33": {
+   "module_id": 33,
+   "name": "",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "",
+   "raw_condition": [
+    11,
+    323
+   ],
+   "conditions": [
+    {
+     "type": 11,
+     "kind": "battlefield_day",
+     "day": 323,
+     "supported": false
+    }
+   ]
+  },
+  "34": {
+   "module_id": 34,
+   "name": "Crystal_9_To_10",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "",
+   "raw_condition": [
+    11,
+    491
+   ],
+   "conditions": [
+    {
+     "type": 11,
+     "kind": "battlefield_day",
+     "day": 491,
+     "supported": false
+    }
+   ]
+  },
+  "35": {
+   "module_id": 35,
+   "name": "",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||12",
+   "raw_condition": [
+    1,
+    12
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 12
+    }
+   ]
+  },
+  "36": {
+   "module_id": 36,
+   "name": "Alliance_Res_Exchange",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_31||45",
+   "raw_condition": [
+    10,
+    45
+   ],
+   "conditions": [
+    {
+     "type": 10,
+     "kind": "open_server_day",
+     "day": 45
+    }
+   ]
+  },
+  "37": {
+   "module_id": 37,
+   "name": "FirecrystalScience",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_32||1",
+   "raw_condition": [
+    1,
+    35,
+    11,
+    225
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 35
+    },
+    {
+     "type": 11,
+     "kind": "battlefield_day",
+     "day": 225,
+     "supported": false
+    }
+   ]
+  },
+  "38": {
+   "module_id": 38,
+   "name": "WarZoneRank",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_30",
+   "raw_condition": [
+    10,
+    7
+   ],
+   "conditions": [
+    {
+     "type": 10,
+     "kind": "open_server_day",
+     "day": 7
+    }
+   ]
+  },
+  "39": {
+   "module_id": 39,
+   "name": "PlayerInfoFormation",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||7",
+   "raw_condition": [
+    1,
+    7
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 7
+    }
+   ]
+  },
+  "40": {
+   "module_id": 40,
+   "name": "Pet",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_05||18",
+   "raw_condition": [
+    1,
+    18,
+    10,
+    25
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 18
+    },
+    {
+     "type": 10,
+     "kind": "open_server_day",
+     "day": 25
+    }
+   ]
+  },
+  "41": {
+   "module_id": 41,
+   "name": "",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_32||5",
+   "raw_condition": [
+    1,
+    55
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 55
+    }
+   ]
+  },
+  "42": {
+   "module_id": 42,
+   "name": "",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_33",
+   "raw_condition": [
+    5,
+    339,
+    1
+   ],
+   "conditions": [
+    {
+     "type": 5,
+     "kind": "building_unlock",
+     "bid": 339,
+     "lv": 1
+    }
+   ]
+  },
+  "43": {
+   "module_id": 43,
+   "name": "Expert",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_43",
+   "raw_condition": [
+    11,
+    114,
+    1,
+    25
+   ],
+   "conditions": [
+    {
+     "type": 11,
+     "kind": "battlefield_day",
+     "day": 114,
+     "supported": false
+    },
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 25
+    }
+   ]
+  },
+  "44": {
+   "module_id": 44,
+   "name": "ExpertTravel",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_43",
+   "raw_condition": [
+    11,
+    114,
+    1,
+    25
+   ],
+   "conditions": [
+    {
+     "type": 11,
+     "kind": "battlefield_day",
+     "day": 114,
+     "supported": false
+    },
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 25
+    }
+   ]
+  },
+  "45": {
+   "module_id": 45,
+   "name": "RefineScience",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_32||1",
+   "raw_condition": [
+    11,
+    701,
+    1,
+    35
+   ],
+   "conditions": [
+    {
+     "type": 11,
+     "kind": "battlefield_day",
+     "day": 701,
+     "supported": false
+    },
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 35
+    }
+   ]
+  },
+  "46": {
+   "module_id": 46,
+   "name": "LordCollection",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "",
+   "raw_condition": [
+    1,
+    15
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 15
+    }
+   ]
+  },
+  "47": {
+   "module_id": 47,
+   "name": "BattleField",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "",
+   "raw_condition": [
+    11,
+    15
+   ],
+   "conditions": [
+    {
+     "type": 11,
+     "kind": "battlefield_day",
+     "day": 15,
+     "supported": false
+    }
+   ]
+  },
+  "48": {
+   "module_id": 48,
+   "name": "SocialGift",
+   "auto_unlock": true,
+   "module_name": "",
+   "des": "unlock_des_01||13",
+   "raw_condition": [
+    1,
+    13
+   ],
+   "conditions": [
+    {
+     "type": 1,
+     "kind": "stove",
+     "value": 13
+    }
+   ]
+  }
+ }
+}

@@ -81,6 +81,10 @@ katmanı ile çalışır.
   `notify_snow_end`, `req_get_snow_guide_reward` gerçek ödüller, fail ve otomatik
   başarı akışı; SQLite/JSON kalıcı + audit. Etkinlik başladıktan sonra login init
   paketine `notify_snow_guide_info` eklenir (56 → 57).
+- **Modül açılışları:** Client `unlock_module_config` 45 modül satırı; `req_unlock_module`
+  koşulları (Fırın, bina, guide adımı, sunucu açılış günü) sunucu state'inden doğrulanır,
+  `unlocked_modules` kalıcı saklanır, `module_unlock` audit yazılır ve `notify_unlock_module_info`
+  yalnız kayıtlı açılış varsa login paketine eklenir. `BattleFieldDay` koşulları kilitli.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---

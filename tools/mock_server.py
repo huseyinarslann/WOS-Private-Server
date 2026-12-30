@@ -92,6 +92,8 @@ import guide  # noqa: E402  (natural-start in-game guide/tutorial state)
 guide.install()
 import snow_guide  # noqa: E402  (natural-start early snowstorm guide waves)
 snow_guide.install()
+import unlock_module  # noqa: E402  (natural-start menu/module unlock protocol)
+unlock_module.install()
 import live_state  # noqa: E402
 from game_state import GameState  # noqa: E402
 
@@ -421,6 +423,16 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[snow guide init] failed: %r" % (_e,), flush=True)
         snow_pushes = []
+    # Module unlock protocol: notify_unlock_module_info only once the account
+    # has at least one persisted unlock (fresh natural init stays 56 pushes).
+    unlock_pushes = []
+    try:
+        _up = unlock_module.init_payload(data)
+        if _up:
+            unlock_pushes.append(("notify_unlock_module_info", _up))
+    except Exception as _e:  # noqa: BLE001
+        print("[unlock module init] failed: %r" % (_e,), flush=True)
+        unlock_pushes = []
     pushes = [
         # Guides MUST be the first init push: CityScene.InitManager (and
         # CityManager.OnCheckMistBubble) check GuideCtrl:CheckGuideStep(
@@ -445,6 +457,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         ("notify_reward_info", online_reward.init_push_payload(data, now)),
         ("notify_sevensign_info", seven_sign.push_payload(data, now)),
         *snow_pushes,
+        *unlock_pushes,
         ("notify_alliance_init", alliance_payload),
         ("notify_recover_resource_init", {"data": alliance_science.recover_list(data)}),
         ("notify_alliance_science_init", alliance_science.science_init_push(data, now)),
