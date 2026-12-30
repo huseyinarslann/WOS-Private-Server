@@ -1,0 +1,615 @@
+{
+ "meta": {
+  "source": "client v1.35.46 GuideDefine (GuideID/GuideConfig) + systemconfig.guide.survivor",
+  "generator": "tools/gen_guide_config.py"
+ },
+ "guides": {
+  "100101": {
+   "name": "Plot_StoryLine",
+   "max_step": 9
+  },
+  "200101": {
+   "name": "Construct_HunterCabin",
+   "max_step": 1
+  },
+  "200104": {
+   "name": "Survivors_Join",
+   "max_step": 1
+  },
+  "200105": {
+   "name": "Construct_Coal_Plants",
+   "max_step": 1
+  },
+  "200106": {
+   "name": "Animal_Attacks",
+   "max_step": 4
+  },
+  "200109": {
+   "name": "Battle_Cast_Xp",
+   "max_step": 1
+  },
+  "200111": {
+   "name": "First_Recruit_Hero",
+   "max_step": 4
+  },
+  "200112": {
+   "name": "Construct_IronWork",
+   "max_step": 1
+  },
+  "200115": {
+   "name": "LawsOffice_Enact",
+   "max_step": 1
+  },
+  "200117": {
+   "name": "Opinion_Introduce",
+   "max_step": 1
+  },
+  "200118": {
+   "name": "Arena_Build",
+   "max_step": 2
+  },
+  "200119": {
+   "name": "Construct_HunterTools",
+   "max_step": 1
+  },
+  "200120": {
+   "name": "Appoint_Hunter",
+   "max_step": 1
+  },
+  "200124": {
+   "name": "Stove_Overdrive",
+   "max_step": 1
+  },
+  "200125": {
+   "name": "Construct_Sawmill",
+   "max_step": 3
+  },
+  "200127": {
+   "name": "Survivor_Status",
+   "max_step": 1
+  },
+  "200128": {
+   "name": "Battle_Auto",
+   "max_step": 1
+  },
+  "200129": {
+   "name": "Battle_Speedup",
+   "max_step": 1
+  },
+  "200130": {
+   "name": "DoSnowThaw",
+   "max_step": 6
+  },
+  "200131": {
+   "name": "SnowStormFirst",
+   "max_step": 1
+  },
+  "200133": {
+   "name": "Arena_Cross_Server",
+   "max_step": 1
+  },
+  "300004": {
+   "name": "BuildingInfantryCamp",
+   "max_step": 2
+  },
+  "300007": {
+   "name": "WarIntelligence",
+   "max_step": 1
+  },
+  "300009": {
+   "name": "First_Treatment_Soldier",
+   "max_step": 1
+  },
+  "300010": {
+   "name": "First_Protective",
+   "max_step": 1
+  },
+  "300012": {
+   "name": "Construct_Furnace_Accelerate",
+   "max_step": 1
+  },
+  "300013": {
+   "name": "First_Hero_Train",
+   "max_step": 1
+  },
+  "400001": {
+   "name": "FireCrystal",
+   "max_step": 3
+  },
+  "400002": {
+   "name": "Construct_WarCollege",
+   "max_step": 2
+  },
+  "400003": {
+   "name": "Energy_Revolution",
+   "max_step": 3
+  },
+  "400004": {
+   "name": "Monopoly",
+   "max_step": 2
+  },
+  "400005": {
+   "name": "FireCrystal_Refine",
+   "max_step": 1
+  },
+  "400006": {
+   "name": "Pet_Catch",
+   "max_step": 6
+  },
+  "400007": {
+   "name": "Halloween_Pumpkin",
+   "max_step": 1
+  },
+  "400008": {
+   "name": "Halloween_TrickOrTreat",
+   "max_step": 1
+  },
+  "400009": {
+   "name": "Pet_Feed",
+   "max_step": 1
+  },
+  "400010": {
+   "name": "Pet_Feed_Finish",
+   "max_step": 1
+  },
+  "400011": {
+   "name": "Red_Equip_Unlock",
+   "max_step": 2
+  },
+  "400012": {
+   "name": "Gem_Unlock",
+   "max_step": 2
+  },
+  "400013": {
+   "name": "Gem_Upgrade",
+   "max_step": 1
+  },
+  "400016": {
+   "name": "Vip_Privilege_Unlock",
+   "max_step": 1
+  },
+  "400017": {
+   "name": "SportsMeet2024_Sandbag",
+   "max_step": 1
+  },
+  "400020": {
+   "name": "Triangle_War_Scenario",
+   "max_step": 1
+  },
+  "400025": {
+   "name": "Equipment_Strengthening",
+   "max_step": 1
+  },
+  "400026": {
+   "name": "Climbtower",
+   "max_step": 3
+  },
+  "400027": {
+   "name": "Pinball_Teach",
+   "max_step": 1
+  },
+  "400030": {
+   "name": "Garden_City",
+   "max_step": 6
+  },
+  "400031": {
+   "name": "SnowClean_Entrance",
+   "max_step": 1
+  },
+  "400032": {
+   "name": "SnowClean_Game_First",
+   "max_step": 1
+  },
+  "400033": {
+   "name": "Pinball_Teach_Children",
+   "max_step": 1
+  },
+  "400034": {
+   "name": "SnowClean_Game_FireLevelUp",
+   "max_step": 1
+  },
+  "400035": {
+   "name": "SnowClean_Game_FireLevelUpFinish",
+   "max_step": 1
+  },
+  "400036": {
+   "name": "SnowClean_Game_WeaponLevelUp",
+   "max_step": 1
+  },
+  "400037": {
+   "name": "SnowClean_WeaponLevelUp",
+   "max_step": 1
+  },
+  "400038": {
+   "name": "SnowClean_Game_Rocket",
+   "max_step": 1
+  },
+  "400039": {
+   "name": "ExpertTravel_Game_First",
+   "max_step": 3
+  },
+  "400041": {
+   "name": "ExpertTravel_Game_SpecialTravel",
+   "max_step": 3
+  },
+  "400042": {
+   "name": "SnowClean_Game_FirstMeetIceCarving",
+   "max_step": 1
+  },
+  "400043": {
+   "name": "Expert_City",
+   "max_step": 2
+  },
+  "400044": {
+   "name": "Expert_Send_Gift",
+   "max_step": 2
+  },
+  "400045": {
+   "name": "Expert_Skill_Learn",
+   "max_step": 1
+  },
+  "400046": {
+   "name": "ExpertTravel_Game_GoOnTravel",
+   "max_step": 1
+  },
+  "400047": {
+   "name": "Expert_Get",
+   "max_step": 1
+  },
+  "400048": {
+   "name": "City_Gate_Auto_Defense",
+   "max_step": 1
+  },
+  "400049": {
+   "name": "Vip_Unlock_Earth_Skin",
+   "max_step": 1
+  },
+  "400050": {
+   "name": "Vvip_Unlock_Earth_1_Skin",
+   "max_step": 1
+  },
+  "400051": {
+   "name": "Vvip_Unlock_Earth_2_Skin",
+   "max_step": 1
+  },
+  "400052": {
+   "name": "Vvip_Unlock_Earth_3_Skin",
+   "max_step": 1
+  },
+  "400053": {
+   "name": "Vvip_Unlock_Earth_4_Skin",
+   "max_step": 1
+  },
+  "400054": {
+   "name": "Vvip_Unlock_Earth_5_Skin",
+   "max_step": 1
+  },
+  "400055": {
+   "name": "Refine_Science_Unlock",
+   "max_step": 3
+  },
+  "400056": {
+   "name": "Equipment_Unlock_T",
+   "max_step": 2
+  },
+  "400057": {
+   "name": "Puzzle_Sys_City",
+   "max_step": 2
+  },
+  "400058": {
+   "name": "Balloon_Free",
+   "max_step": 2
+  },
+  "400059": {
+   "name": "PitchPot_Game_First",
+   "max_step": 1
+  },
+  "400060": {
+   "name": "Garden_Prosper_Tree",
+   "max_step": 1
+  },
+  "400061": {
+   "name": "FindingGame_Entrance_First",
+   "max_step": 1
+  },
+  "400062": {
+   "name": "FindingGame_Experience_First",
+   "max_step": 1
+  },
+  "400063": {
+   "name": "Duck_Market_Teach",
+   "max_step": 1
+  },
+  "400064": {
+   "name": "MagicPotion_FirstLevel",
+   "max_step": 1
+  },
+  "400065": {
+   "name": "MagicPotion_SpecialLevel",
+   "max_step": 1
+  },
+  "400066": {
+   "name": "MagicPotion_RepeatColor",
+   "max_step": 1
+  },
+  "400067": {
+   "name": "Lord_Collection_Teach",
+   "max_step": 1
+  },
+  "400068": {
+   "name": "MagicPotion_FirstOpen",
+   "max_step": 1
+  },
+  "400069": {
+   "name": "MagicPotion_LastRepeat",
+   "max_step": 1
+  },
+  "400070": {
+   "name": "FishingGame_Newbie",
+   "max_step": 1
+  },
+  "400071": {
+   "name": "FishingGame_Finger",
+   "max_step": 1
+  },
+  "400072": {
+   "name": "FishingGame_Collision",
+   "max_step": 1
+  },
+  "400073": {
+   "name": "FishingGame_Bottom",
+   "max_step": 1
+  },
+  "400074": {
+   "name": "FishingGame_Full",
+   "max_step": 1
+  },
+  "400075": {
+   "name": "MagicPotion_FirstRound",
+   "max_step": 1
+  },
+  "400076": {
+   "name": "MagicPotion_RepeatAgain",
+   "max_step": 1
+  },
+  "400077": {
+   "name": "BaseWar_Entrance",
+   "max_step": 1
+  },
+  "400078": {
+   "name": "BaseWar_Battlefield_Prepare",
+   "max_step": 1
+  },
+  "400079": {
+   "name": "BaseWar_Battlefield_Scout",
+   "max_step": 1
+  },
+  "400080": {
+   "name": "BaseWar_Battlefield_Doing",
+   "max_step": 1
+  },
+  "400081": {
+   "name": "LinkageMonopoly_PreviewStage",
+   "max_step": 1
+  },
+  "400082": {
+   "name": "LinkageMonopoly_GameStage",
+   "max_step": 1
+  },
+  "400086": {
+   "name": "CityFireCrystalDataCardHunterCabin",
+   "max_step": 1
+  },
+  "400088": {
+   "name": "CityFireCrystalDataCardExtend",
+   "max_step": 2
+  },
+  "400089": {
+   "name": "CityFireCrystalDataCardBakingWorkshop",
+   "max_step": 1
+  },
+  "400090": {
+   "name": "CityFireCrystalDataCardFarm",
+   "max_step": 1
+  },
+  "400091": {
+   "name": "CityFireCrystalDataCardUnlock",
+   "max_step": 9
+  },
+  "400093": {
+   "name": "FindingGame_FastMode_First",
+   "max_step": 1
+  },
+  "400094": {
+   "name": "RadarProtection",
+   "max_step": 3
+  },
+  "400096": {
+   "name": "MatchingPairs_FirstOpen",
+   "max_step": 2
+  },
+  "400097": {
+   "name": "CityFireCrystalDataCardSawmill",
+   "max_step": 1
+  },
+  "400098": {
+   "name": "CityFireCrystalDataCardCoalPlant",
+   "max_step": 1
+  },
+  "400099": {
+   "name": "CityFireCrystalDataCardIronWorks",
+   "max_step": 2
+  },
+  "400100": {
+   "name": "EndlessTrial_BeforeBoss",
+   "max_step": 1
+  },
+  "400101": {
+   "name": "EndlessTrial_AfterBoss",
+   "max_step": 1
+  },
+  "400102": {
+   "name": "MatchingPairs_Teach_LuckyColor",
+   "max_step": 1
+  },
+  "400103": {
+   "name": "MatchingPairs_Teach_Pair",
+   "max_step": 1
+  },
+  "400105": {
+   "name": "CityFireCrystalDataCardFurnitureEgg",
+   "max_step": 1
+  },
+  "400106": {
+   "name": "MergeGame_ActivityPlot",
+   "max_step": 1
+  },
+  "400107": {
+   "name": "MergeGame_GenerateAndMerge",
+   "max_step": 3
+  },
+  "400108": {
+   "name": "MergeGame_BranchGenerator",
+   "max_step": 2
+  },
+  "400109": {
+   "name": "MergeGame_FirstEfficiencyPiece",
+   "max_step": 1
+  },
+  "400110": {
+   "name": "MergeGame_MultipleUnlock",
+   "max_step": 1
+  },
+  "400111": {
+   "name": "MergeGame_FirstChestPiece",
+   "max_step": 1
+  },
+  "400112": {
+   "name": "Arena_Slg_Open",
+   "max_step": 1
+  },
+  "400113": {
+   "name": "Slg3LeagueCompetitionTeach",
+   "max_step": 1
+  },
+  "400114": {
+   "name": "Arena_Open",
+   "max_step": 1
+  },
+  "400115": {
+   "name": "CityFireCrystalDataCardParkingLot",
+   "max_step": 1
+  },
+  "400116": {
+   "name": "CityFireCrystalDataCardParkingLotBuilded",
+   "max_step": 2
+  },
+  "400117": {
+   "name": "CityFireCrystalDataCardGameBuilded",
+   "max_step": 1
+  },
+  "400118": {
+   "name": "CityFireCrystalDataCardGameRemould",
+   "max_step": 1
+  },
+  "400119": {
+   "name": "CityFireCrystalDataCardGameSecondRemould",
+   "max_step": 1
+  },
+  "400120": {
+   "name": "CityFireCrystalDataCardSkiResort",
+   "max_step": 2
+  },
+  "400121": {
+   "name": "FireCrystalBounceMerge_First",
+   "max_step": 2
+  },
+  "400122": {
+   "name": "FireCrystal2048_First",
+   "max_step": 2
+  },
+  "500001": {
+   "name": "Mine_War_Teach",
+   "max_step": 1
+  },
+  "500100": {
+   "name": "Explorer_Return",
+   "max_step": 1
+  },
+  "500101": {
+   "name": "Halloween_TrickOrTreat_Local",
+   "max_step": 1
+  },
+  "500102": {
+   "name": "DigTreasure_Play",
+   "max_step": 1
+  },
+  "999999": {
+   "name": "Test",
+   "max_step": 1
+  },
+  "4000015": {
+   "name": "Anniversary2024_Pumpkin",
+   "max_step": 1
+  }
+ },
+ "guide_ids": {
+  "Plot_StoryLine": 100101,
+  "Survivors_Join": 200104,
+  "DoSnowThaw": 200130
+ },
+ "survivor": {
+  "dead_survivor_index": 4,
+  "guide_reward_hero": 50006,
+  "guide_sick_cure_time": 360,
+  "guide_bed_survivor_arise_cd": 720,
+  "init": [
+   {
+    "img_id": 104,
+    "name_id": 64,
+    "bid": 308,
+    "fid": 101
+   },
+   {
+    "img_id": 105,
+    "name_id": 65,
+    "bid": 308,
+    "fid": 101
+   },
+   {
+    "img_id": 106,
+    "name_id": 66,
+    "bid": 309,
+    "fid": 101
+   },
+   {
+    "img_id": 107,
+    "name_id": 67,
+    "bid": 309,
+    "fid": 101
+   }
+  ],
+  "come_health": [
+   {
+    "img_id": 102,
+    "name_id": 62,
+    "bid": 308,
+    "fid": 102
+   },
+   {
+    "img_id": 103,
+    "name_id": 63,
+    "bid": 308,
+    "fid": 102
+   }
+  ],
+  "come_sick": [
+   {
+    "img_id": 101,
+    "name_id": 61,
+    "bid": 309,
+    "fid": 101
+   }
+  ]
+ }
+}

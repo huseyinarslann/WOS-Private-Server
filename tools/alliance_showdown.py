@@ -114,7 +114,19 @@ def _vp() -> list:
     return [_int(x) for x in (config().get("victory_points") or [1, 2, 2, 2, 2, 4])]
 
 
-def anchor_ts() -> int:
+def _natural_anchor(data) -> int | None:
+    if isinstance(data, dict) and data.get("natural_start"):
+        created = _int(data.get("created") or data.get("new_player_seeded_ts"), 0)
+        if created > 0:
+            lt = time.localtime(created)
+            return int(time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1)))
+    return None
+
+
+def anchor_ts(data=None) -> int:
+    na = _natural_anchor(data)
+    if na is not None:
+        return na
     global ANCHOR
     if ANCHOR is None:
         # Wednesday 2026-01-07 00:00 local: weekly season, apply opens Wednesday 00:00
@@ -122,13 +134,13 @@ def anchor_ts() -> int:
     return ANCHOR
 
 
-def cycle_start_for(now: int) -> int:
-    a = anchor_ts()
+def cycle_start_for(now: int, data=None) -> int:
+    a = anchor_ts(data)
     return a + ((int(now) - a) // CYCLE_SEC) * CYCLE_SEC
 
 
-def season_for(cs: int) -> int:
-    return (int(cs) - anchor_ts()) // CYCLE_SEC + 1
+def season_for(cs: int, data=None) -> int:
+    return (int(cs) - anchor_ts(data)) // CYCLE_SEC + 1
 
 
 def phase_for(off: int) -> tuple:
@@ -319,7 +331,7 @@ def _start_season(s: dict, data: dict, cs: int, now: int) -> None:
         "settled_season": s.get("settled_season"), "settlement": s.get("settlement"),
         "last_group": s.get("last_group"),
     }
-    season = season_for(cs)
+    season = season_for(cs, data)
     stage, rnd, end_off = phase_for(int(now) - int(cs))
     s.clear()
     s.update({
@@ -333,6 +345,9 @@ def _start_season(s: dict, data: dict, cs: int, now: int) -> None:
         **{k: v for k, v in keep.items() if k != "last_group"},
     })
     s["last_group"] = keep.get("last_group")
+    na = _natural_anchor(data)
+    if na is not None:
+        s["_anchor"] = int(na)
 
 
 def ensure_state(st, now: int | None = None) -> bool:
@@ -342,7 +357,7 @@ def ensure_state(st, now: int | None = None) -> bool:
         if not isinstance(s, dict) or not s.get("season"):
             s = {}
             st.data["alliance_showdown"] = s
-            _start_season(s, st.data, cycle_start_for(now), now)
+            _start_season(s, st.data, cycle_start_for(now, st.data), now)
             st.save()
         return True
 
@@ -689,10 +704,10 @@ def sync(st, now: int | None = None) -> list:
         if not isinstance(s, dict) or not s.get("season"):
             s = {}
             data["alliance_showdown"] = s
-            _start_season(s, data, cycle_start_for(now), now)
+            _start_season(s, data, cycle_start_for(now, data), now)
             st.save()
             return []
-        cs = cycle_start_for(now)
+        cs = cycle_start_for(now, data)
         old_cs = _int(s.get("cycle_start"), 0)
         if cs > old_cs:
             pushes += _finish_season(st, s, data, now)

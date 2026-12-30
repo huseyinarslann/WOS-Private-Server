@@ -112,15 +112,28 @@ def _h(*vals) -> int:
     return x
 
 
-def anchor_ts() -> int:
+def _natural_anchor(data) -> int | None:
+    """Natural-start servers anchor event cycles at local midnight of server open."""
+    if isinstance(data, dict) and data.get("natural_start"):
+        created = _int(data.get("created") or data.get("new_player_seeded_ts"), 0)
+        if created > 0:
+            lt = time.localtime(created)
+            return int(time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1)))
+    return None
+
+
+def anchor_ts(data=None) -> int:
+    na = _natural_anchor(data)
+    if na is not None:
+        return na
     global ANCHOR
     if ANCHOR is None:
         ANCHOR = int(time.mktime((2026, 1, 7, 0, 0, 0, 0, 0, -1)))
     return ANCHOR
 
 
-def cycle_start_for(now: int) -> int:
-    a = anchor_ts()
+def cycle_start_for(now: int, data=None) -> int:
+    a = anchor_ts(data)
     return a + ((int(now) - a) // CYCLE_SEC) * CYCLE_SEC
 
 
@@ -158,7 +171,7 @@ def _start_season(sw: dict, data: dict, cs: int, now: int) -> None:
         hist = ([{"season": prev_season,
                   "value": {"abbr": "MOCK", "nickName": "Chief", "ts": int(sw.get("cycle_start") or cs) + CYCLE_SEC,
                             "image": 1001, "uid": pres, "kid": live_state.WORLD_KID}}] + hist)[:20]
-    season = (int(cs) - anchor_ts()) // CYCLE_SEC + 1
+    season = (int(cs) - anchor_ts(data)) // CYCLE_SEC + 1
     created = _int(data.get("created"), int(now)) or int(now)
     wd = max(1, (int(now) - created) // 86400 + 1)
     phase, end_off = phase_for(int(now) - int(cs))
@@ -200,7 +213,7 @@ def ensure_state(st, now: int | None = None) -> bool:
     now = _now() if now is None else int(now)
     with st.lock:
         sw = _state(st)
-        cs = cycle_start_for(now)
+        cs = cycle_start_for(now, st.data)
         if not sw.get("season") or (sw.get("cycle_start") != cs and not sw.get("_cheat")):
             if not sw.get("season"):
                 _start_season(sw, st.data, cs, now)
@@ -911,7 +924,7 @@ def h_enter(srv, conn, req):
     st = srv.state
     with st.lock:
         sw = _state(st)
-        cs = cycle_start_for(now)
+        cs = cycle_start_for(now, st.data)
         if int(sw.get("cycle_start") or 0) != cs and not sw.get("_cheat"):
             _start_season(sw, st.data, cs, now)
         phase = _int(sw.get("phase"), 1)
@@ -1810,7 +1823,7 @@ def h_spec_enter(srv, conn, req):
         sw = _state(st)
         sw["watch_count"] = _int(sw.get("watch_count"), 0) + 1
         st.save()
-        cs = _int(sw.get("cycle_start"), cycle_start_for(now))
+        cs = _int(sw.get("cycle_start"), cycle_start_for(now, st.data))
         begin = cs + PREP_END
         over = cs + BATTLE_END
     return ok(code=0, begin_time=begin, over_time=over)
@@ -3495,7 +3508,7 @@ def h_cheat_open(srv, conn, req):
     with st.lock:
         sw = _state(st)
         if not sw.get("season"):
-            _start_season(sw, st.data, cycle_start_for(now), now)
+            _start_season(sw, st.data, cycle_start_for(now, st.data), now)
         sw["_cheat"] = True
         sw["phase"] = 2
         sw["phase_end"] = now + 3600
@@ -3514,7 +3527,7 @@ def h_cheat_close(srv, conn, req):
         sw = _state(st)
         sw["_cheat"] = None
         sw["in_war"] = False
-        _start_season(sw, st.data, cycle_start_for(now), now)
+        _start_season(sw, st.data, cycle_start_for(now, st.data), now)
         st.save()
     return ok(code=0)
 
@@ -3530,7 +3543,7 @@ def h_cheat_enter(srv, conn, req):
             sw["battle_t0"] = now - 3600
         st.save()
         pt = st.city_point()
-        cs = _int(sw.get("cycle_start"), cycle_start_for(now))
+        cs = _int(sw.get("cycle_start"), cycle_start_for(now, st.data))
     return ok(code=0, city_point={"x": _int(pt.get("x")), "y": _int(pt.get("y"))}, march_info={},
               mass_master_marchs=[], chat_room_id=0, chat_alliance_room_id=0, begin_time=now,
               over_time=cs + BATTLE_END, burn_down_flag=False, crystal={}, skills=[], skill_stop_move_time=0)

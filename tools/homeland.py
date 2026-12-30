@@ -80,6 +80,7 @@ import experts
 from features import ok, push
 
 _CFG = None
+_GARDEN_CFG = None
 MOCK_UID = 200217707
 MOCK_AID = 10001
 E_COND = 3503
@@ -101,6 +102,51 @@ def config() -> dict:
             print("[homeland] config load failed: %r" % (e,), flush=True)
             _CFG = {}
     return _CFG
+
+
+def garden_config() -> dict:
+    """garden_activity_config.json: unlock condition + guide + sign-in rewards."""
+    global _GARDEN_CFG
+    if _GARDEN_CFG is None:
+        p = Path(__file__).resolve().parent / "garden_activity_config.json"
+        try:
+            _GARDEN_CFG = json.loads(p.read_text("utf-8"))
+        except Exception as e:  # noqa: BLE001
+            print("[homeland] garden config load failed: %r" % (e,), flush=True)
+            _GARDEN_CFG = {}
+    return _GARDEN_CFG
+
+
+def _furnace_lv(data: dict) -> int:
+    return _int(((data.get("buildings") or {}).get("301") or {}).get("lv"), 0)
+
+
+def garden_unlock_met(data: dict) -> bool:
+    cond = (garden_config() or {}).get("unlock_condition") or {}
+    if _int(cond.get("type")) == 1:
+        return _furnace_lv(data) >= _int(cond.get("value"), 19)
+    return False
+
+
+def _init_garden_activity_fields(hm: dict, now: int) -> bool:
+    changed = False
+    if _int(hm.get("garden_start_ts"), 0) <= 0:
+        hm["garden_start_ts"] = int(now)
+        changed = True
+    if _int(hm.get("home_sign_start_ts"), 0) <= 0:
+        hm["home_sign_start_ts"] = int(now)
+        changed = True
+    if _int(hm.get("home_sign_end_ts"), 0) <= 0:
+        days = _int((garden_config().get("sign") or {}).get("duration_days"), 7) or 7
+        hm["home_sign_end_ts"] = _int(hm["home_sign_start_ts"]) + days * 86400
+        changed = True
+    if not isinstance(hm.get("garden_claimed"), list):
+        hm["garden_claimed"] = []
+        changed = True
+    if not isinstance(hm.get("home_sign_claimed"), list):
+        hm["home_sign_claimed"] = []
+        changed = True
+    return changed
 
 
 def _now() -> int:
@@ -269,6 +315,19 @@ def ensure_state(st, now: int | None = None) -> bool:
                      before={"skin_id": sid, "level": old_lv},
                      after={"skin_id": sid, "level": new_lv},
                      detail={"ts": now, "finalized_by": "ensure_state"})
+        # Garden Guide unlock (client garden_guide[1].unlock_lv = [1, 19]):
+        # Daybreak Island unlocks when the Furnace reaches level 19.
+        if not hm.get("unlocked") and garden_unlock_met(st.data):
+            hm["unlocked"] = True
+            _init_garden_activity_fields(hm, now)
+            changed = True
+            st.audit("homeland_unlock", category="homeland",
+                     before={"unlocked": False, "furnace_lv": _furnace_lv(st.data)},
+                     after={"unlocked": True, "garden_start_ts": hm["garden_start_ts"],
+                            "home_sign_start_ts": hm["home_sign_start_ts"],
+                            "home_sign_end_ts": hm["home_sign_end_ts"]},
+                     detail={"source": "garden_guide.unlock_lv=[1,19]",
+                             "natural": bool(st.data.get("natural_start"))})
         cur_pros = prosperity(hm)
         if cur_pros > _int(hm.get("max_prosperity"), 0):
             hm["max_prosperity"] = cur_pros
@@ -1255,6 +1314,214 @@ def full_info_payload(st, now: int | None = None) -> dict:
         if dirty:
             st.save()
         return info
+
+
+def maybe_unlock(st, now: int | None = None) -> bool:
+    """Unlock Daybreak Island when the Furnace reaches the config level.
+
+    Returns True only on the locked -> unlocked transition.
+    """
+    now = _now() if now is None else int(now)
+    with st.lock:
+        hm = _hm(st)
+        if hm.get("unlocked") or not garden_unlock_met(st.data):
+            return False
+        ensure_state(st, now)
+        return bool(_hm(st).get("unlocked"))
+
+
+def garden_activity_ensure(st, now: int | None = None) -> dict | None:
+    """Ensure Garden Guide + 7-day Home Sign activity fields for an unlocked island."""
+    now = _now() if now is None else int(now)
+    with st.lock:
+        ensure_state(st, now)
+        hm = _hm(st)
+        if not hm.get("unlocked"):
+            return None
+        if _init_garden_activity_fields(hm, now):
+            st.save()
+        return hm
+
+
+def _home_sign_days(hm: dict, now: int) -> int:
+    start = _int(hm.get("home_sign_start_ts"), 0)
+    if start <= 0 or now < start:
+        return 0
+    days = _int((garden_config().get("sign") or {}).get("duration_days"), 7) or 7
+    return min(days, 1 + (int(now) - start) // 86400)
+
+
+def home_guide_info(st, now: int | None = None) -> dict | None:
+    """Payload for notify_home_guide_info (None while the island is locked)."""
+    now = _now() if now is None else int(now)
+    hm = garden_activity_ensure(st, now)
+    if hm is None:
+        return None
+    claimed = sorted({_int(x) for x in (hm.get("garden_claimed") or []) if _int(x) > 0})
+    return {
+        "info": {
+            "start_ts": _int(hm.get("garden_start_ts"), now),
+            "collect_reward": [{"k": stage, "v": True} for stage in claimed],
+        }
+    }
+
+
+def home_sign_info(st, now: int | None = None) -> dict | None:
+    """Payload for notify_home_sign_info (None while the island is locked)."""
+    now = _now() if now is None else int(now)
+    hm = garden_activity_ensure(st, now)
+    if hm is None:
+        return None
+    claimed = sorted({_int(x) for x in (hm.get("home_sign_claimed") or [])
+                      if 1 <= _int(x) <= 7})
+    return {
+        "info": {
+            "start_ts": _int(hm.get("home_sign_start_ts"), now),
+            "end_ts": _int(hm.get("home_sign_end_ts"), now + 7 * 86400),
+            "last_sign_ts": _int(hm.get("last_sign_ts"), 0),
+            "sign_days": _home_sign_days(hm, now),
+            "free_award_record": claimed,
+        }
+    }
+
+
+def home_guide_claim(st, stage: int, now: int | None = None) -> dict:
+    """Claim one Garden Guide stage reward when its real-time gate elapsed."""
+    now = _now() if now is None else int(now)
+    stage = _int(stage)
+    gcfg = garden_config().get("guide") or {}
+    stages = _int(gcfg.get("stage"), 3) or 3
+    award_time = _int(gcfg.get("award_time"), 86400) or 86400
+    awards = gcfg.get("awards") or []
+    with st.lock:
+        hm = garden_activity_ensure(st, now)
+        if hm is None:
+            return {"code": E_COND, "reason": "homeland_locked"}
+        if stage < 1 or stage > stages:
+            return {"code": E_COND, "reason": "bad_stage"}
+        claimed = [_int(x) for x in (hm.get("garden_claimed") or [])]
+        if stage in claimed:
+            return {"code": E_COND, "reason": "already_claimed"}
+        start = _int(hm.get("garden_start_ts"), now)
+        if int(now) - start < award_time * stage:
+            return {"code": E_COND, "reason": "time_not_reached",
+                    "remain_ts": start + award_time * stage}
+        pairs = awards[stage - 1] if stage - 1 < len(awards) else []
+        out, res_add, bag_add = _grant(st, pairs, "garden_guide_reward") if pairs else ([], [], [])
+        claimed.append(stage)
+        hm["garden_claimed"] = sorted(set(claimed))
+        st.save()
+        st.audit("garden_guide_reward", category="homeland",
+                 before={"stage": stage, "claimed": False},
+                 after={"stage": stage, "claimed": True,
+                        "start_ts": start, "elapsed": int(now) - start},
+                 detail={"reward": pairs, "award_time": award_time})
+        return {"code": 0, "stage": stage, "reward": [{"id": a, "count": b} for a, b in pairs],
+                "res_add": res_add, "bag_add": bag_add}
+
+
+def _grant_home_sign_day(st, hm: dict, day: int, now: int) -> tuple[list, list, list, list]:
+    """Grant one Home Sign day reward. Returns (rewards, res_add, bag_add, pieces)."""
+    rows = {_int(r.get("day")): r for r in ((garden_config().get("sign") or {}).get("days") or [])}
+    row = rows.get(day)
+    if not row:
+        return [], [], [], []
+    iid, cnt = _int(row.get("item_id")), _int(row.get("count"))
+    rewards = [{"id": iid, "count": cnt}]
+    if str(iid) in (config().get("buildings") or {}):
+        pieces = hm.setdefault("pieces", {})
+        pieces[str(iid)] = _int(pieces.get(str(iid)), 0) + cnt
+        return rewards, [], [], [{"bid": iid, "level": 1,
+                                  "count": _int(pieces.get(str(iid)), 0)}]
+    out, res_add, bag_add = _grant(st, [(iid, cnt)], "home_sign_reward")
+    return rewards, res_add, bag_add, []
+
+
+def home_sign_claim(st, day: int, now: int | None = None) -> dict:
+    """Claim one day of the 7-day Home Sign event."""
+    now = _now() if now is None else int(now)
+    day = _int(day)
+    with st.lock:
+        hm = garden_activity_ensure(st, now)
+        if hm is None:
+            return {"code": E_COND, "reason": "homeland_locked"}
+        start = _int(hm.get("home_sign_start_ts"), 0)
+        end = _int(hm.get("home_sign_end_ts"), 0)
+        if not (start <= int(now) < end):
+            return {"code": E_COND, "reason": "activity_closed"}
+        if day < 1 or day > 7:
+            return {"code": E_COND, "reason": "bad_day"}
+        if day > _home_sign_days(hm, now):
+            return {"code": E_COND, "reason": "day_locked"}
+        claimed = [_int(x) for x in (hm.get("home_sign_claimed") or [])]
+        if day in claimed:
+            return {"code": E_COND, "reason": "already_claimed"}
+        rewards, res_add, bag_add, pieces = _grant_home_sign_day(st, hm, day, now)
+        if not rewards:
+            return {"code": E_COND, "reason": "no_reward_config"}
+        claimed.append(day)
+        hm["home_sign_claimed"] = sorted(set(claimed))
+        hm["last_sign_ts"] = now
+        st.save()
+        st.audit("home_sign_reward", category="homeland",
+                 before={"day": day, "claimed": False},
+                 after={"day": day, "claimed": True, "last_sign_ts": now},
+                 detail={"reward": rewards, "sign_days": _home_sign_days(hm, now)})
+        return {"code": 0, "rewards": rewards, "res_add": res_add, "bag_add": bag_add,
+                "pieces": pieces, "sign_days": _home_sign_days(hm, now)}
+
+
+def home_sign_claim_all(st, now: int | None = None) -> dict:
+    """Claim every unlocked unclaimed Home Sign day in one request."""
+    now = _now() if now is None else int(now)
+    with st.lock:
+        hm = garden_activity_ensure(st, now)
+        if hm is None:
+            return {"code": E_COND, "reason": "homeland_locked"}
+        start = _int(hm.get("home_sign_start_ts"), 0)
+        end = _int(hm.get("home_sign_end_ts"), 0)
+        if not (start <= int(now) < end):
+            return {"code": E_COND, "reason": "activity_closed"}
+        claimed = [_int(x) for x in (hm.get("home_sign_claimed") or [])]
+        days = _home_sign_days(hm, now)
+        reward_map, res_map, bag_map, piece_map = {}, {}, {}, {}
+        granted_days = []
+        for day in range(1, days + 1):
+            if day in claimed:
+                continue
+            rw, ra, ba, pc = _grant_home_sign_day(st, hm, day, now)
+            if not rw:
+                continue
+            granted_days.append(day)
+            claimed.append(day)
+            for it in rw:
+                iid = _int(it.get("id"))
+                reward_map[iid] = reward_map.get(iid, 0) + _int(it.get("count"))
+            for it in ra:
+                iid = _int(it.get("id"))
+                res_map[iid] = res_map.get(iid, 0) + _int(it.get("count"))
+            for it in ba:
+                iid = _int(it.get("id"))
+                bag_map[iid] = bag_map.get(iid, 0) + _int(it.get("count"))
+            for it in pc:
+                bid = _int(it.get("bid"))
+                piece_map[bid] = {"bid": bid, "level": _int(it.get("level"), 1),
+                                  "count": _int(it.get("count"))}
+        if not granted_days:
+            return {"code": 0, "rewards": [], "days": [],
+                    "res_add": [], "bag_add": [], "pieces": []}
+        all_rewards = [{"id": k, "count": v} for k, v in reward_map.items()]
+        res_add = [{"id": k, "count": v} for k, v in res_map.items()]
+        bag_add = [{"id": k, "count": v} for k, v in bag_map.items()]
+        pieces = list(piece_map.values())
+        hm["home_sign_claimed"] = sorted(set(claimed))
+        hm["last_sign_ts"] = now
+        st.save()
+        st.audit("home_sign_reward_all", category="homeland", before={},
+                 after={"days": granted_days, "last_sign_ts": now},
+                 detail={"rewards": all_rewards, "sign_days": days})
+        return {"code": 0, "rewards": all_rewards, "days": granted_days,
+                "res_add": res_add, "bag_add": bag_add, "pieces": pieces}
 
 
 def _maybe_unlock_skin(st, hm: dict, item_id: int, now: int) -> dict | None:

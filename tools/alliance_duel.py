@@ -101,15 +101,27 @@ def cycle_sec() -> int:
     return sum(_dur())
 
 
-def anchor_ts() -> int:
+def _natural_anchor(data) -> int | None:
+    if isinstance(data, dict) and data.get("natural_start"):
+        created = _int(data.get("created") or data.get("new_player_seeded_ts"), 0)
+        if created > 0:
+            lt = time.localtime(created)
+            return int(time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1)))
+    return None
+
+
+def anchor_ts(data=None) -> int:
+    na = _natural_anchor(data)
+    if na is not None:
+        return na
     global _ANCHOR
     if _ANCHOR is None:
         _ANCHOR = int(time.mktime((2026, 1, 5, 0, 0, 0, 0, 0, -1)))
     return _ANCHOR
 
 
-def cycle_start_for(now: int) -> int:
-    a = anchor_ts()
+def cycle_start_for(now: int, data=None) -> int:
+    a = anchor_ts(data)
     cs = cycle_sec()
     return a + ((int(now) - a) // cs) * cs
 
@@ -280,6 +292,9 @@ def _start_cycle(s: dict, data: dict, cs: int, now: int) -> None:
         "settlements": {}, "stage_rewards": [], "settlement": None,
         "history": hist, "likes": {}, "last_tick": int(now), "_dirty": False,
     })
+    na = _natural_anchor(data)
+    if na is not None:
+        s["_anchor"] = int(na)
 
 
 def _reset_player_stage(s: dict, data: dict, now: int) -> None:
@@ -295,7 +310,7 @@ def ensure_state(st, now: int | None = None) -> bool:
         if not isinstance(s, dict) or not s.get("cycle_start"):
             s = {}
             st.data["alliance_duel"] = s
-            _start_cycle(s, st.data, cycle_start_for(now), now)
+            _start_cycle(s, st.data, cycle_start_for(now, st.data), now)
             st.save()
         return True
 
@@ -477,10 +492,10 @@ def sync(st, now: int | None = None) -> list:
         if not isinstance(s, dict) or not s.get("cycle_start"):
             s = {}
             st.data["alliance_duel"] = s
-            _start_cycle(s, st.data, cycle_start_for(now), now)
+            _start_cycle(s, st.data, cycle_start_for(now, st.data), now)
             st.save()
             return []
-        cs = cycle_start_for(now)
+        cs = cycle_start_for(now, st.data)
         old_cs = _int(s["cycle_start"])
         cur = stage_for(now, stage_ts(cs))
         changed = False

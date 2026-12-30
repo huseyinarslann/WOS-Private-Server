@@ -106,20 +106,32 @@ def _dicts(v) -> list[dict]:
     return [x for x in (v or []) if isinstance(x, dict)]
 
 
-def anchor_ts() -> int:
+def _natural_anchor(data) -> int | None:
+    if isinstance(data, dict) and data.get("natural_start"):
+        created = _int(data.get("created") or data.get("new_player_seeded_ts"), 0)
+        if created > 0:
+            lt = time.localtime(created)
+            return int(time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1)))
+    return None
+
+
+def anchor_ts(data=None) -> int:
+    na = _natural_anchor(data)
+    if na is not None:
+        return na
     global ANCHOR
     if ANCHOR is None:
         ANCHOR = int(time.mktime((2026, 1, 7, 0, 0, 0, 0, 0, -1)))
     return ANCHOR
 
 
-def cycle_start_for(now: int) -> int:
-    a = anchor_ts()
+def cycle_start_for(now: int, data=None) -> int:
+    a = anchor_ts(data)
     return a + ((int(now) - a) // CYCLE_SEC) * CYCLE_SEC
 
 
-def season_for(cs: int) -> int:
-    return (int(cs) - anchor_ts()) // CYCLE_SEC + 1
+def season_for(cs: int, data=None) -> int:
+    return (int(cs) - anchor_ts(data)) // CYCLE_SEC + 1
 
 
 def _match_arrays() -> tuple[list[int], list[int], list[int], int]:
@@ -185,7 +197,9 @@ def _info(sw: dict, now: int) -> dict:
         base["signup_open"] = day <= 6
         base["vote_open"] = day <= 6
         return base
-    cs = cycle_start_for(now)
+    sw_anchor = _int(sw.get("_anchor"), 0)
+    cs = (sw_anchor + ((int(now) - sw_anchor) // CYCLE_SEC) * CYCLE_SEC
+          if sw_anchor > 0 else cycle_start_for(now))
     off = max(0, int(now) - cs)
     day = min(CYCLE_DAYS, off // 86400 + 1)
     return _day_info(day, cs + (day - 1) * 86400, now)
@@ -357,6 +371,9 @@ def _start_season(sw: dict, season: int, cs: int, now: int, data: dict) -> None:
     sw["reward_group"] = _reward_group_for(data, now)
     sw["legion_id"] = _own_legion(season, sw["group_id"])
     sw["power_strike"] = {str(MOCK_UID): 0}
+    na = _natural_anchor(data)
+    if na is not None:
+        sw["_anchor"] = int(na)
 
 
 def _iso_week(now: int) -> str:
@@ -396,8 +413,8 @@ def ensure_state(st, now: int | None = None) -> bool:
     with st.lock:
         sw = _state(st)
         before = json.dumps(sw, sort_keys=True, ensure_ascii=False)
-        cs = cycle_start_for(now)
-        season = season_for(cs)
+        cs = cycle_start_for(now, st.data)
+        season = season_for(cs, st.data)
         prev_season = _int(sw.get("season"), 0)
         for _k, _dv in (("match_results", {}), ("battle_claims", []), ("champion_claimed", []),
                         ("season_rewards", [])):

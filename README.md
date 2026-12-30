@@ -15,7 +15,8 @@ katmanı ile çalışır.
 
 - **Gerçek protokol:** TCP üzerinden 2 baytlık uzunluk öneki + sproto paketleme,
   XOR (tip 1) ve RC4 (tip 2) şifreleme, `loginauth` oturum anahtarı, 56 parçalı
-  giriş push paketi (`notify_reward_info` + `notify_sevensign_info` dahil).
+  giriş push paketi (`notify_reward_info` + `notify_sevensign_info` dahil; Daybreak
+  Island açıldığında Garden Guide/Sign push'larıyla 58).
 - **Kalıcı state:** Birincil kayıt SQLite (`tools/mock_state.db`, WAL) + atomik
   JSON aynası (`tools/mock_state.json`). Kaynak değişimleri `resource_ledger`,
   önemli işlemler `audit_log`, tüm istekler `request_log` tablolarına yazılır.
@@ -59,10 +60,21 @@ katmanı ile çalışır.
   teleportlar.
 - **Doğal güvenlik:** Doğal hesapta `req_cheat_*` / `*_cheat_*` ve generic
   `features_more` mock-event uçları 3503; pet (Fırın 18 + gün 25), hero training
-  (Fırın 13), homeland ve Supremacy ödülleri kilit/şart kontrollü.
+  (Fırın 13), Daybreak Island (Fırın 19) ve Supremacy ödülleri kilit/şart kontrollü.
 - **7 günlük giriş:** `req_getaward_byday` / `req_seven_sign_one_click_award`
   client `sevendays_sign_in` ödülleriyle (101×500, 50012×1, ...), `notify_sevensign_info`
   push'u ile.
+- **Daybreak Island & Garden:** Fırın 19'da ada açılışı; `garden_guide` 3 aşama ×
+  24 saat ve 7 günlük Home Sign (7031/7025/7016 warehouse parçaları, 118 kaynağı
+  ledger ile), tek/çoklu/tek-tık toplama, süre sonu ve çift talep kontrolleri.
+- **Doğal etkinlik sezonları:** Supremacy War, Arsenal League/War ve Alliance
+  Duel/Showdown döngüleri doğal hesapta açılış günü yerel gece yarısına çapalıdır
+  (haftalık / Arsenal League 21 gün); legacy `--midgame-start` sabit gün çapalarını korur.
+- **Doğal guide/tutorial:** Yeni hesap `notify_guide_init` ile boş başlar; 
+  `req_guide_set_step` 137 guide'ın gerçek max adımlarına göre +1 ilerleme, idempotent
+  tekrar, audit ve restart kalıcılığı sağlar; `req_guide_come_survivor` (3 seçenek,
+  gerçek yatak 308/102 şartı, sağlıklı/hasta survivor push'u) ve `req_guide_dead_survivor`
+  (Plot_StoryLine step 8) gerçek client `guide.survivor` config'iyle çalışır.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---

@@ -101,17 +101,29 @@ def _mc() -> dict:
     return config().get("match_config") or {}
 
 
-def anchor_ts() -> int:
+def _natural_anchor(data) -> int | None:
+    if isinstance(data, dict) and data.get("natural_start"):
+        created = _int(data.get("created") or data.get("new_player_seeded_ts"), 0)
+        if created > 0:
+            lt = time.localtime(created)
+            return int(time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1)))
+    return None
+
+
+def anchor_ts(data=None) -> int:
+    na = _natural_anchor(data)
+    if na is not None:
+        return na
     return int(time.mktime((2026, 1, 7, 0, 0, 0, 0, 0, -1)))
 
 
-def cycle_start_for(now: int) -> int:
-    a = anchor_ts()
+def cycle_start_for(now: int, data=None) -> int:
+    a = anchor_ts(data)
     return a + ((int(now) - a) // CYCLE_SEC) * CYCLE_SEC
 
 
-def season_for(cs: int) -> int:
-    return (int(cs) - anchor_ts()) // CYCLE_SEC + 1
+def season_for(cs: int, data=None) -> int:
+    return (int(cs) - anchor_ts(data)) // CYCLE_SEC + 1
 
 
 def _reward_group_for(data: dict, now: int) -> int:
@@ -146,7 +158,9 @@ def _info(sw: dict, now: int) -> dict:
                 "battle_start": cs0 + 259200, "battle_end": cs0 + 432000,
                 "signup_open": bool(cheat.get("signup")), "vote_open": bool(cheat.get("vote")),
                 "stage": 2, "round": 4, "match_ts": 0}
-    cs = cycle_start_for(now)
+    sw_anchor = _int(sw.get("_anchor"), 0)
+    cs = (sw_anchor + ((int(now) - sw_anchor) // CYCLE_SEC) * CYCLE_SEC
+          if sw_anchor > 0 else cycle_start_for(now))
     off = max(0, int(now) - cs)
     su = _int(mc.get("sign_up_time"), 172800)
     vt = _int(mc.get("vote_time"), 172800)
@@ -206,6 +220,9 @@ def _start_season(sw: dict, season: int, cs: int, now: int, data: dict) -> None:
     sw["group_id"] = 1 + ((int(season) - 1) % 4)
     sw["reward_group"] = _reward_group_for(data, now)
     sw["legion_id"] = _own_legion(season, sw["group_id"])
+    na = _natural_anchor(data)
+    if na is not None:
+        sw["_anchor"] = int(na)
 
 
 def _sync(st, sw: dict, now: int) -> dict:
@@ -230,8 +247,8 @@ def ensure_state(st, now: int | None = None) -> bool:
     with st.lock:
         sw = _state(st)
         before = json.dumps(sw, sort_keys=True, ensure_ascii=False)
-        cs = cycle_start_for(now)
-        season = season_for(cs)
+        cs = cycle_start_for(now, st.data)
+        season = season_for(cs, st.data)
         prev = _int(sw.get("season"), 0)
         for _k, _dv in (("match_results", {}), ("battle_claims", []),
                         ("count_claimed", []), ("mvp_likes", {})):

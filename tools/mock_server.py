@@ -87,6 +87,9 @@ import online_reward  # noqa: E402
 online_reward.install(features.HANDLERS.get("req_receive_online_reward"))
 import seven_sign  # noqa: E402
 seven_sign.install()
+import garden_activity  # noqa: E402,F401  (Garden Guide + 7-day Home Sign real handlers)
+import guide  # noqa: E402  (natural-start in-game guide/tutorial state)
+guide.install()
 import live_state  # noqa: E402
 from game_state import GameState  # noqa: E402
 
@@ -275,15 +278,21 @@ def make_heroes(now: int) -> list[dict]:
     return [make_hero(hid, now) for hid in (50000, 50001, 50002, 50003)]
 
 
-def make_guide_init() -> dict:
-    """All client guides marked as completed (step = max step).
+def make_guide_init(state=None) -> dict:
+    """GuideCtrl.OnInitGuide payload.
 
-    GuideCtrl.OnInitGuide fills _guideData[id] = step for each guide in
-    notify_guide_init.data; CheckGuideStep(id, step) is true only when
-    _guideData[id] >= step.  Sending every guide from GConfig.GuideConfig
-    at its max step skips the new-player tutorial (DoSnowThaw etc.) and the
-    city renders normally instead of the snow tutorial scene.
+    Natural-start accounts (data["natural_start"]) receive only the guide
+    steps persisted on the server (empty on a fresh account), so the client's
+    own GuideBTreeModule runs the real tutorial trees and syncs every step
+    through req_guide_set_step (tools/guide.py).
+
+    Legacy mid-game fixture: every guide from GConfig.GuideConfig is marked
+    completed at its max step so the old city renders without the snow
+    tutorial scene (kept for backwards compatibility with existing states).
     """
+    if state is not None and state.data.get("natural_start"):
+        import guide as guide_mod
+        return guide_mod.init_push(state)
     path = ROOT / "tools" / "mock_guides.json"
     cfg = json.loads(path.read_text("utf-8"))
     return {"data": [{"id": int(gid), "step": int(step)} for gid, step in sorted(cfg.items(), key=lambda kv: int(kv[0]))]}
@@ -385,6 +394,21 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     adv = data.get("adventure", {})
     arena = data.get("arena", {})
     arena_base = arena.get("base") or make_arena_base(now)
+    # Daybreak Island unlock (Furnace 19) + Garden Guide / 7-day Home Sign
+    # init pushes are sent only when the island is unlocked.
+    garden_pushes = []
+    try:
+        homeland.maybe_unlock(state, now)
+        if (state.data.get("homeland") or {}).get("unlocked"):
+            _gi = homeland.home_guide_info(state, now)
+            _si = homeland.home_sign_info(state, now)
+            if _gi:
+                garden_pushes.append(("notify_home_guide_info", _gi))
+            if _si:
+                garden_pushes.append(("notify_home_sign_info", _si))
+    except Exception as _e:  # noqa: BLE001
+        print("[garden init] failed: %r" % (_e,), flush=True)
+        garden_pushes = []
     pushes = [
         # Guides MUST be the first init push: CityScene.InitManager (and
         # CityManager.OnCheckMistBubble) check GuideCtrl:CheckGuideStep(
@@ -392,7 +416,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         # survivor + law + schedule pushes).  When guide_init arrived after
         # those, the city initialized with the snow/mist tutorial state and
         # replayed the DoSnowThaw ("snow melts") cutscene on every login.
-        ("notify_guide_init", make_guide_init()),
+        ("notify_guide_init", make_guide_init(state)),
         ("notify_base_info", make_base_info(now, state)),
         # PlayerCtrl:UpdateData (base_info) does not broadcast
         # NOTIFY_PLAYER_POWER_UPDATE, so the HUD power label only refreshes on
@@ -420,6 +444,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         ("notify_alliance_showdown_global_activity", {"activity": alliance_showdown.activity_payload(state.data["alliance_showdown"], now)}),
         ("notify_relic_adventure_info", {"info": labyrinth.info_payload(state, now)}),
         ("notify_homeland_info", {"homeland_info": homeland.full_info_payload(state, now)}),
+        *garden_pushes,
         ("notify_alliance_showdown_grade", {"grade": int(state.data["alliance_showdown"].get("stars") or 0), "max_grade": int(state.data["alliance_showdown"].get("max_stars") or 100)}),
         ("notify_shelter_info", live_state.shelter_info(data)),
         ("notify_stove_info", {
@@ -1220,6 +1245,19 @@ class MockServer:
                 capital_war.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[capital_war tick] failed: %r" % (e,))
+
+            try:
+                if homeland.maybe_unlock(self.state, now):
+                    self.send_push(conn, "notify_homeland_info", {
+                        "homeland_info": homeland.full_info_payload(self.state, now)})
+                    _gi = homeland.home_guide_info(self.state, now)
+                    _si = homeland.home_sign_info(self.state, now)
+                    if _gi:
+                        self.send_push(conn, "notify_home_guide_info", _gi)
+                    if _si:
+                        self.send_push(conn, "notify_home_sign_info", _si)
+            except Exception as e:  # noqa: BLE001
+                self.log("[garden unlock] failed: %r" % (e,))
 
             natural = bool(self.state.data.get("natural_start"))
             if natural and (proto.name.startswith("req_cheat_") or "_cheat_" in proto.name):
