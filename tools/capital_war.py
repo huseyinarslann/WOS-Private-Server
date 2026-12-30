@@ -140,6 +140,178 @@ def _same_day(a: int, b: int) -> bool:
     return time.localtime(int(a))[:3] == time.localtime(int(b))[:3]
 
 
+# ---------------------------------------------------------------------------
+# Natural-start Capital War calendar (real client config: systemconfig.capital_war
+# + capital_war_config[1].war_fight_time).
+#   first_open_day=53, first_show_day=604800 (7d lead), first_start_hour=12,
+#   start_week_day=6 (Mon=1..Sun=7 -> Saturday), start_hour=12,
+#   war_fight_time=18000 (5h).
+# Client formulas (CapitalWarHelper):
+#   open_ts  = ZeroTime(serverOpen) + first_open_day*86400
+#   show_ts  = open_ts - first_show_day
+#   GetAdvanceOpenTime = open_ts - now
+# ZeroTime uses UTC midnight with utc_offset=0 (notify_game_init).
+# Natural accounts stay idle (state 0, no president/occupation) until the first
+# weekly battle window; each window runs through the existing Sunfire Castle
+# world battle flow (features_live capture/finalize: winner becomes president).
+# Legacy mid-game fixtures keep the previous state model untouched.
+# ---------------------------------------------------------------------------
+
+def _utc_midnight(ts: int) -> int:
+    return int(ts) - (int(ts) % 86400)
+
+
+def natural_timeline(data: dict, now: int | None = None) -> dict:
+    now = _now() if now is None else int(now)
+    created = _int(data.get("created") or data.get("new_player_seeded_ts"), now) or now
+    open_day0 = _utc_midnight(created)
+    first_open_day = _int(_sys("first_open_day", 53))
+    show_lead = _int(_sys("first_show_day", 604800))
+    open_ts = open_day0 + first_open_day * 86400
+    show_ts = open_ts - show_lead
+    wd = _int(_sys("start_week_day", 6))
+    wd = max(1, min(7, wd))  # 1=Monday .. 7=Sunday (Python tm_wday+1)
+    first_hour = _int(_sys("first_start_hour", 12))
+    later_hour = _int(_sys("start_hour", 12))
+    war_dur = _int((config().get("config") or {}).get("war_fight_time"), 18000) or 18000
+    cur_wd = time.gmtime(open_ts).tm_wday + 1
+    days = (wd - cur_wd) % 7
+    first_war_ts = open_ts + days * 86400 + first_hour * 3600
+    if first_war_ts < open_ts:
+        first_war_ts += 7 * 86400
+    round_idx = None
+    round_start = None
+    round_end = None
+    in_war = False
+    if now >= first_war_ts:
+        diff = later_hour - first_hour
+        if diff == 0:
+            k = (now - first_war_ts) // (7 * 86400)
+            rs = first_war_ts + k * 7 * 86400
+        else:
+            base = first_war_ts + 7 * 86400 + diff * 3600
+            if now < base:
+                k, rs = 0, first_war_ts
+            else:
+                k = 1 + (now - base) // (7 * 86400)
+                rs = base + (k - 1) * 7 * 86400
+        round_idx = int(k)
+        round_start = int(rs)
+        round_end = int(rs + war_dur)
+        in_war = bool(rs <= now < round_end)
+    return {
+        "created": int(created), "open_day0": int(open_day0),
+        "open_ts": int(open_ts), "show_ts": int(show_ts),
+        "first_war_ts": int(first_war_ts), "war_duration": int(war_dur),
+        "round_idx": round_idx, "round_start": round_start,
+        "round_end": round_end, "in_war": in_war,
+        "weekday": int(wd), "first_start_hour": int(first_hour),
+        "start_hour": int(later_hour),
+    }
+
+
+def seed_natural_idle(data: dict) -> None:
+    """Reset the legacy mid-game capital_war preset for a natural account.
+
+    A fresh natural account has no president, no occupation and idle state 0
+    until the first Saturday battle window (day 53+).  Idempotent via
+    data["capital_war_natural_seed"] checked by live_state.ensure_seed.
+    """
+    cw = data.get("capital_war")
+    if not isinstance(cw, dict):
+        cw = {}
+        data["capital_war"] = cw
+    cw.clear()
+    cw.update({
+        "state": 0, "show_state": 0, "endtime": 0, "show_endtime": 0,
+        "president_uid": 0, "president_name": "", "manifesto": "",
+        "manifesto_ts": 0, "manifesto_like_id": 0, "dominance": 0,
+        "goal_points": 0, "is_winner": False, "term": 1,
+        "term_start_ts": 0, "term_end_ts": 0, "elect_endtime": 0,
+        "war_log": [], "natural_war_round_ts": 0, "natural_war_round": -1,
+    })
+    data["capital_war_natural_seed"] = True
+
+
+def natural_requests_open(data: dict, now: int | None = None) -> bool:
+    """Natural Capital War requests are allowed only after the activity opens
+    and a real phase (warning/prepare/fight/protected/cross) is active."""
+    if not data.get("natural_start"):
+        return True
+    now = _now() if now is None else int(now)
+    tl = natural_timeline(data, now)
+    if now < tl["open_ts"]:
+        return False
+    cw = data.get("capital_war") or {}
+    state = _int(cw.get("state"), 0)
+    if state == 3:
+        # fight requests are only valid inside a real battle window
+        return bool(tl["in_war"])
+    return state in (1, 2, 4, 5)
+
+
+def sync_natural_state(st, now: int | None = None) -> list:
+    """Start a natural weekly Sunfire Castle battle window when due.
+
+    Returns (event_name, payload) pushes.  features_live.tick finalizes the
+    battle at endtime through the existing world battle flow (winner becomes
+    president, state 4 protected).  Idempotent per round (natural_war_round_ts).
+    """
+    now = _now() if now is None else int(now)
+    data = st.data
+    if not data.get("natural_start"):
+        return []
+    tl = natural_timeline(data, now)
+    if not tl["in_war"] or tl["round_start"] is None:
+        return []
+    if now < tl["open_ts"]:
+        return []
+    cw = _cw(st)
+    if _int(cw.get("natural_war_round_ts")) == int(tl["round_start"]):
+        return []
+    # Do not override an already running fight with a different window.
+    if _int(cw.get("state")) == 3 and _int(cw.get("endtime")) > now:
+        with st.lock:
+            cw["natural_war_round_ts"] = int(tl["round_start"])
+            cw["natural_war_round"] = int(tl["round_idx"])
+            cw["endtime"] = int(tl["round_end"])
+            cw["show_endtime"] = int(tl["round_end"])
+            st.save()
+        return []
+    with st.lock:
+        cw["state"] = 3
+        cw["show_state"] = 3
+        cw["endtime"] = int(tl["round_end"])
+        cw["show_endtime"] = int(tl["round_end"])
+        cw["term_end_ts"] = int(tl["round_end"])
+        cw["is_winner"] = False
+        cw["natural_war_round_ts"] = int(tl["round_start"])
+        cw["natural_war_round"] = int(tl["round_idx"])
+        cw["goal_points"] = 0
+        cw["occupant"] = dict(live_state.ENEMY_OCCUPANT)
+        cw["occupied_at"] = int(now)
+        cw["war_log"] = []
+        st.save()
+        st.audit("capital_war_natural_start", category="capital_war", before={},
+                 after={"state": 3, "round_start": int(tl["round_start"]),
+                        "round_end": int(tl["round_end"]), "round": int(tl["round_idx"])},
+                 detail={"open_ts": tl["open_ts"], "first_war_ts": tl["first_war_ts"],
+                         "war_duration": tl["war_duration"],
+                         "schedule": "Sat 12:00 UTC weekly (start_week_day=6, start_hour=12)"})
+    import features_live as _fl
+    return [
+        ("notify_capital_war_update_state", {
+            "state": 3, "endtime": int(tl["round_end"]),
+            "show_state": 3, "show_endtime": int(tl["round_end"]),
+            "is_first": int(tl["round_idx"]) == 0, "is_occupy": True, "group": 1}),
+        ("notify_world_mapobj_update", {
+            "point": {"x": _fl.CAPITAL_POINT[0], "y": _fl.CAPITAL_POINT[1]},
+            "change": _fl._capital_war_obj(st, now), "kid": live_state.WORLD_KID,
+            "type": 20, "lod": 0}),
+        ("notify_capital_war_watch_info", _fl._capital_war_watch_info(st, now)),
+    ]
+
+
 _CW_DEFAULTS = {
     "appointments": {},
     "applications": {},
@@ -1771,6 +1943,16 @@ def h_rsp_watch_president_data(srv, conn, req):
 
 def tick(srv, conn, now):
     st = srv.state
+    # Natural account: open the weekly Sunfire Castle battle window when due.
+    if st.data.get("natural_start"):
+        try:
+            for name, payload in sync_natural_state(st, now):
+                features.push(srv, conn, name, payload)
+        except Exception as e:  # noqa: BLE001
+            try:
+                srv.log("[capital_war natural] failed: %r" % (e,))
+            except Exception:  # noqa: BLE001
+                pass
     if not isinstance(st.data.get("capital_war"), dict):
         return
     cw = st.data.get("capital_war") or {}

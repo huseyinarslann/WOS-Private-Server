@@ -287,6 +287,14 @@ def ensure_seed(state) -> None:
         except Exception as e:  # noqa: BLE001
             print("[new_player_seed] failed: %r" % (e,), flush=True)
         natural = bool(d.get("natural_start"))
+        if natural and not d.get("capital_war_natural_seed"):
+            # Natural accounts start with no president/occupation; Capital War
+            # opens on server day 53 (client systemconfig.capital_war).
+            try:
+                import capital_war as _cap_nat
+                _cap_nat.seed_natural_idle(d)
+            except Exception as e:  # noqa: BLE001
+                print("[capital_war natural seed] failed: %r" % (e,), flush=True)
         if not natural and not state.alliance():
             d["alliance"] = default_alliance(now)
         if not natural:
@@ -987,9 +995,40 @@ def capital_president_data(data: dict, now: int | None = None) -> dict:
     }
 
 
+def capital_pre_open_push(data: dict, now: int | None = None) -> dict:
+    """Natural account before Capital War opens (state 0, no president).
+
+    Client notification fields are kept schema-complete; office/skill/gift maps
+    are empty and buff_office=1 avoids the client GetOfficeConfig(0) crash.
+    """
+    return {
+        "state": 0, "endtime": 0,
+        "president_data": {
+            "office_map": {}, "dominance": 0,
+            "skill_info_map": _capital_skill_map({}),
+            "gift_data": {"uid_set": {}, "gift_map": {}},
+            "uid": 0, "abbr": "", "nickName": "",
+            "image": DEFAULT_IMAGE, "aid": 0, "manifesto": "", "term": 1,
+            "kingdom_name": "", "kingdom_flag": 1, "modify_manifesto_ts": 0,
+            "modify_name_ts": 0, "kid": WORLD_KID, "vassal_kid": 0, "aname": "",
+            "modify_name_count": 0, "manifesto_like_id": 0,
+            "office_mode": 0, "office_mode_ts": 0, "is_cross_mode": False,
+        },
+        "is_winner": False, "elect_endtime": 0,
+        "show_state": 0, "show_endtime": 0, "is_first": True,
+        "buff_map": {}, "president": 0, "is_cross_mode": False,
+        "vassal_kid": 0, "buff_office": 1, "buff_change_ts": 0, "group": 1,
+        "ban_office_apply": [], "ban_apply": False,
+        "office_mode": 0, "office_mode_ts": 0, "apply_slot": [],
+        "term_info": {"term_start_ts": 0, "term_end_ts": 0},
+    }
+
+
 def capital_init_push(data: dict, now: int | None = None) -> dict:
     now = now or _now()
     cw = data.get("capital_war") or {}
+    if data.get("natural_start") and int(cw.get("state") if cw.get("state") is not None else 0) == 0:
+        return capital_pre_open_push(data, now)
     a = data.get("alliance") or default_alliance(now)
     state = int(cw.get("state") if cw.get("state") is not None else 4)
     endtime = int(cw.get("endtime") or 0) or (now + 7 * 86400)

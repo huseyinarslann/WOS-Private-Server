@@ -89,6 +89,12 @@ katmanı ile çalışır.
   tamamlanınca açılır (`Guide_Arena_Build_1` / `build_levels 326`). Bina yokken tüm düzenli
   `req_arena_*` istekleri 3503 döner ve arena state'ine dokunmaz; cross-server
   `req_arena_slg_*` doğal modda 3503'tür. Legacy fixture'da Arena serbesttir.
+- **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` takvimi: doğal hesap
+  state 0 / başkansız başlar; etkinlik `UTC gece yarısı + 53 gün` açılır, 7 gün önce görünür
+  olur; ilk savaş açılış sonrası ilk Cumartesi 12:00 UTC, sonrası haftalık 5 saatlik
+  pencerelerdir. Açılış/gerçek faz öncesi tüm `req_capital_war_*` istekleri 3503 döner ve
+  state'e dokunmaz; savaş penceresi `notify_capital_war_update_state` + dünya haritası
+  güncellemesiyle başlar, kazanan mevcut Sunfire Castle akışıyla başkan olur.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---

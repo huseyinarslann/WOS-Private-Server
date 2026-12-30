@@ -264,6 +264,35 @@ _wrap("req_world_wormhole_jumping_random", _wormhole_teleport)
 _wrap("req_world_wormhole_jumping_to_point", _wormhole_teleport)
 _wrap("req_world_gohome_to_point", _gohome_teleport)
 
+
+# ---------------------------------------------------------------------------
+# Capital War (Sunfire Castle): client config systemconfig.capital_war
+#   first_open_day=53, first_show_day=604800, first_start_hour=12,
+#   start_week_day=6 (Saturday, Mon=1..Sun=7), start_hour=12, war_fight_time=18000.
+# Natural accounts are gated until the activity opens (server day 53) and a
+# real phase exists (idle state 0 before the first battle / no president);
+# capital_war.tick() starts the weekly fight window and the existing world
+# battle flow finalizes it.  Legacy fixtures are untouched.
+# ---------------------------------------------------------------------------
+def _capital_war_open(st) -> bool:
+    try:
+        import capital_war as _cap
+        return _cap.natural_requests_open(st.data, int(time.time()))
+    except Exception as e:  # noqa: BLE001
+        print("[capital_war gate] failed: %r" % (e,), flush=True)
+        return False
+
+
+def _gate_capital_war(srv, conn, req, orig):
+    if not _capital_war_open(srv.state):
+        return ok(code=E_COND)
+    return orig(srv, conn, req)
+
+
+for _name in list(features.HANDLERS):
+    if _name.startswith("req_capital_war_"):
+        _wrap(_name, _gate_capital_war)
+
 # --- generic features_more mock-event handlers are not real mechanics ------
 # All handlers still owned by features_more are legacy generic family
 # bookkeeping (fake scores/claims/records).  Natural accounts get 3503 instead
