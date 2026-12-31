@@ -64,8 +64,10 @@ a SQLite record/audit layer.
   7 server-day groups, 5 daily packs, grand prize choice pool, daily free
   drop 800601, reissue mail) and Balloon / Dead Shot (activity 2965001,
   permanent 12-target board, 5 groups x 14-day sign cycle, Free/Normal/Boss
-  stages, weighted chests, exchange milestones) and Souvenir / Birthday Card
-  (20 backpack cards, 3 one-time reward boxes, birthday wish records).
+  stages, weighted chests, exchange milestones), Souvenir / Birthday Card
+  (20 backpack cards, 3 one-time reward boxes, birthday wish records) and
+  research-based troop_limit (research techs 3014/3037/3057/3080/3100/3123,
+  buff 10506).
 - **Natural new player (Furnace 1):** In a new/empty state the account starts
   only with `build_Initialize` starting buildings (301/308/309/332),
   `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
@@ -342,6 +344,23 @@ a SQLite record/audit layer.
   `req_use_item` guard rejects card items with 52 without consuming them
   (chains after the red packet guard). Legacy fixtures delegate to
   `features_more`. `test_natural_souvenir.py` **61** (section 46).
+- **Research-based troop_limit (AttributeHelper buff 10506):**
+  `tools/research.py` + `tools/research_config.json` (`tools/gen_research_config.py`):
+  `systemconfig.world_march.default_troop_limit=500`; technology rows
+  3014/3037/3057/3080/3100/3123 carry `add_type_vaule=10506` ->
+  `troop_limit_increase.value` with current researched level values (3014
+  320/640/1000; 3037 320/640/1400; 3057 620/1200/1800/2800; 3080
+  990/1900/2900/3900/5600; 3100 1200/2400/3600/4800/6000/8000; 3123
+  2000/4000/6000/8000/10000/13400; replace not cumulative). Generator now
+  reads `technology_config` `slot1` (was empty), adds `add_type_vaule` and
+  meta `troop_limit_tech_ids` (191 techs, 720 levels). `troop_limit_bonus()` /
+  `troop_limit()` (base 500 + bonus) wired into `arena_slg._troop_limit`
+  (`over_troop_limit` 3503), `frostfire_war._troop_capacity` (+skill 3),
+  `truck_escort._auto_soldiers`, and `features_live._natural_march_check`
+  (natural march capacity -> 3503, no march/troop deduction). SLG 3 League
+  special capacity 100500 is unchanged. Only research flat bonus is wired;
+  hero/alliance/pet/item/reduce/boost sources are not fabricated.
+  `test_natural_troop_limit.py` **26** (section 47).
 - **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` schedule:
   a natural account starts at state 0 / without a president; the event opens at
   `UTC midnight + 53 days` and becomes visible 7 days earlier; the first battle
@@ -1135,8 +1154,9 @@ katmanı ile çalışır.
   seçim havuzu, günlük ücretsiz drop 800601, reissue postası) ve Balloon /
   Dead Shot (activity 2965001, kalıcı 12 hedefli board, 5 grup × 14 günlük
   giriş döngüsü, Free/Normal/Boss sahneleri, ağırlıklı sandık drop'ları,
-  exchange kademeleri) ve Souvenir / Birthday Card (20 backpack kartı,
-  kart başına 3 tek seferlik ödül kutusu, doğum günü dilek kayıtları).
+  exchange kademeleri), Souvenir / Birthday Card (20 backpack kartı, kart
+  başına 3 tek seferlik ödül kutusu, doğum günü dilek kayıtları) ve araştırma
+  tabanlı troop_limit (3014/3037/3057/3080/3100/3123, buff 10506).
 - **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
   başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
   4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
@@ -1382,6 +1402,22 @@ katmanı ile çalışır.
   `req_use_item` kart item’larını 52 ile reddeder, tüketmez (red packet
   guard’ı üzerine zincirlenir). Legacy `features_more` delegasyonu.
   `test_natural_souvenir.py` **61** (bölüm 46).
+- **Araştırma tabanlı troop_limit (AttributeHelper buff 10506):**
+  `tools/research.py` + `tools/research_config.json`
+  (`tools/gen_research_config.py`): `world_march.default_troop_limit=500`;
+  `add_type_vaule=10506` teknolojileri 3014/3037/3057/3080/3100/3123,
+  tamamlanmış mevcut seviye `value`’ları (3014 320/640/1000; 3037
+  320/640/1400; 3057 620/1200/1800/2800; 3080 990/1900/2900/3900/5600; 3100
+  1200/2400/3600/4800/6000/8000; 3123 2000/4000/6000/8000/10000/13400; önceki
+  seviyeler toplanmaz). Üretici `technology_config` `slot1`’i okur (önceden
+  boştu), `add_type_vaule` + `meta.troop_limit_tech_ids` ekler (191 tech, 720
+  level). `troop_limit_bonus()`/`troop_limit()` (taban 500 + bonus):
+  `arena_slg._troop_limit` (`over_troop_limit` 3503),
+  `frostfire_war._troop_capacity` (+skill 3), `truck_escort._auto_soldiers`
+  ve `features_live._natural_march_check` (doğal march kapasitesi → 3503,
+  march/asker düşmez). SLG 3 League özel 100500 kapasitesi değişmedi. Yalnız
+  araştırma sabit bonusu bağlandı; hero/ittifak/pet/eşya/reduce/boost
+  kaynakları uydurulmadı. `test_natural_troop_limit.py` **26** (bölüm 47).
 - **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` takvimi: doğal hesap
   state 0 / başkansız başlar; etkinlik `UTC gece yarısı + 53 gün` açılır, 7 gün önce görünür
   olur; ilk savaş açılış sonrası ilk Cumartesi 12:00 UTC, sonrası haftalık 5 saatlik

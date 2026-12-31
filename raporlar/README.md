@@ -225,6 +225,20 @@ dosyasının ilk bölümüne bakın.
     legacy delegasyon; `test_natural_souvenir.py` 61 check. Sınır: doğum günü
     dilekleri gerçek başka oyuncu claim’i ister (solo boş); kart elde etme
     kaynağı dış akış (sahte grant yok).
+  - Araştırma tabanlı troop_limit (AttributeHelper buff 10506) (`research.py` +
+    `research_config.json` + `gen_research_config.py`): `default_troop_limit=500`;
+    `technology_config.add_type_vaule=10506` olan 6 teknoloji (3014, 3037, 3057,
+    3080, 3100, 3123) tamamlanmış mevcut seviye `value`’sıyla katkı verir (3014
+    320/640/1000; 3037 320/640/1400; 3057 620/1200/1800/2800; 3080
+    990/1900/2900/3900/5600; 3100 1200/2400/3600/4800/6000/8000; 3123
+    2000/4000/6000/8000/10000/13400; önceki seviyeler toplanmaz). Üretici
+    `technology_config` `slot1` okuma düzeltmesi + `add_type_vaule` + meta
+    `troop_limit_tech_ids` (191 tech, 720 level). `troop_limit_bonus()` /
+    `troop_limit()` → `arena_slg._troop_limit` (3503 `over_troop_limit`),
+    `frostfire_war._troop_capacity` (+skill3), `truck_escort._auto_soldiers`,
+    `features_live._natural_march_check` (doğal march 3503); SLG3 özel 100500
+    korunur. Sınır: yalnız araştırma sabit bonusu; hero/ittifak/pet/eşya/reduce/
+    boost bağlanmadı. `test_natural_troop_limit.py` 26 check.
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -297,8 +311,8 @@ dosyasının ilk bölümüne bakın.
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
 - Açık ana başlıklar: kalan küçük etkinlik aileleri (Puzzle,
-  Thanksgiving, Find Goods vb.), araştırma tabanlı
-  `troop_limit` ve tam `battle_report` yaygınlaştırması, Truck Escort expert
+  Thanksgiving, Find Goods vb.), tam `battle_report`
+  yaygınlaştırması, Truck Escort expert
   40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal Fırın 1 E2E
   doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
   Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune,
@@ -307,5 +321,6 @@ dosyasının ilk bölümüne bakın.
   Mine / Frostfire War, SLG 3 League, Arena SLG cross-server (`arena_type=4`),
   regular explore Arena cross-server (`arena_type=2`), Infinite Box (2510001),
   Red Packet / Lucky Pouch, Lost Treasurebox / FiveDaysRecharge (2706),
-  Balloon / Dead Shot (2965001) ve Souvenir / Birthday Card (630001..630020) dahil
+  Balloon / Dead Shot (2965001), Souvenir / Birthday Card (630001..630020) ve
+  araştırma tabanlı troop_limit (bölüm 47) dahil
   yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
