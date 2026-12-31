@@ -2466,6 +2466,14 @@ def _shop_natural_locked(st, store_id: int, now: int) -> bool:
             return not _mob.store_open(st.data, now)
         except Exception:  # noqa: BLE001
             return True
+    if int(store_id) == 2401:
+        # Brawl War shop (Brawl Coin 620288): open only while the weekly
+        # Brawl War Fight/Show stage runs and the account is eligible.
+        try:
+            import brawl_war as _bw
+            return not _bw.store_open(st.data, now)
+        except Exception:  # noqa: BLE001
+            return True
     day = _SHOP_NATURAL_OPEN_DAY.get(int(store_id))
     if not day:
         return False

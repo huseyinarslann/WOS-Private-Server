@@ -45,7 +45,7 @@ a SQLite record/audit layer.
   embassy, clinic, wall, workshop, spectator), The Labyrinth (relic adventure),
   Daybreak Island (homeland), Tundra/Frontier Trek (travel), Radar/Lighthouse,
   VIP, pets, experts, arena, Polar Expedition, Tundra Trade Route / Truck
-  Escort, Alliance Mobilization.
+  Escort, Alliance Mobilization, Brawl War / Wild Brawl.
 - **Natural new player (Furnace 1):** In a new/empty state the account starts
   only with `build_Initialize` starting buildings (301/308/309/332),
   `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
@@ -349,6 +349,36 @@ a SQLite record/audit layer.
   joins with a real alliance aid (estimated; 15-member rule relaxed) and
   the 20-alliance league bracket is filled with 19 deterministic NPC
   alliances (estimated). Details: `raporlar/PROJECT_STATUS.md` section 30.
+- **Brawl War / Wild Brawl (activity 2438001, type 2438):**
+  `tools/brawl_war.py` + `tools/brawl_war_config.json` (activity 2438001
+  duration [172800, 86400] = 2 Fight days + 1 Show day; brawl_war_config:
+  Furnace 25, 10 matches, 10 players, 600 s battle, 30 s preparation, 30 s
+  ready time, 10 s building control, burn 1800 s / 533 per s, outfire 100
+  diamonds, fix 240 / 600 s, crates 60 s / 10 per wave, airdrops 120 s,
+  match windows [2,4,9,11,14,16,19,21]; 4 buildings 601 centre (37,37)
+  7000/35 and 602..604 (43,18)/(18,43)/(53,53) 2000/10, 4 airdrop items,
+  14 tasks and 28 achievements in 3 chains, store 2401 currency 620288
+  Brawl Coin, 72 brawl error names). Schedule (estimated; official cadence
+  4 weeks): weekly Monday 00:00 UTC Fight 48 h -> Show 24 h -> closed;
+  match windows 02-04, 09-11, 14-16, 19-21 UTC on the two Fight days.
+  Natural gate: Furnace >= 25 + Hero Generation >= 3 (server day 113);
+  init pushes `notify_brawl_war_init` + `notify_brawl_war_player_init`
+  only in Fight/Show (fresh accounts keep the 56-push baseline). 28 request
+  + 10 cheat endpoints (natural cheat 3503, legacy delegates to
+  features_more). Single-player accommodation (estimated): 10-slot room =
+  player + 9 deterministic NPC chiefs, NPCs become ready inside ready_time,
+  ready at expiry starts the battle else the room dissolves; 80x80 map with
+  10 cities, 4 buildings (10 s occupy, first-control bonus, 35/10 points per
+  second, defender 1.15x), crates 150 units @5/s (partial recall), airdrop
+  marches 1405/25 (one active at a time), NPC marches/raids simulated in
+  real time; FireworkBullet (burn 1800 s), FrozenBullet (10 s freeze + 20 s
+  cooldown), FirstAidKit (30% wounded), SmokeBomb (20 s hidden); wall
+  outfire/fix/cooldown; brawl hospital heal queue, speedups, cancel, free
+  and gem instant heals; score rank, 4 MVPs, mvp_like, 50-record history
+  with pagination, task/achievement claims via `experts._grant_pairs`
+  (backpack + audit + ledger for gem spends), store 2401 open only in
+  Fight/Show for natural accounts, weekly rollover keeps career/achievements
+  /records. Details: `raporlar/PROJECT_STATUS.md` section 31.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -475,6 +505,8 @@ WOS-Private-Server/
 │  ├─ truck_escort_config.json      # qualities, rewards, drops, 820 routes, errors
 │  ├─ mobilization.py               # Alliance Mobilization 2300001
 │  ├─ mobilization_config.json      # 2310 tasks, 456 milestones, ranks, shop/drop tables
+│  ├─ brawl_war.py                  # Brawl War / Wild Brawl 2438001
+│  ├─ brawl_war_config.json         # 4 buildings, 4 airdrop items, 14 tasks, 28 achievements, store 2401
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
@@ -482,6 +514,7 @@ WOS-Private-Server/
 │  ├─ gen_firecrystal_week_config.py # firecrystal week config generator
 │  ├─ gen_polar_expedition_config.py # polar expedition config generator
 │  ├─ gen_truck_escort_config.py    # truck escort config generator
+│  ├─ gen_brawl_war_config.py       # brawl war config generator (client chunks)
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition patch
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
@@ -624,7 +657,8 @@ katmanı ile çalışır.
   occupy, embassy, clinic, wall, workshop, spectator), The Labyrinth (relic
   adventure), Daybreak Island (homeland), Tundra/Frontier Trek (travel),
   Radar/Lighthouse, VIP, evcil hayvanlar, uzmanlar, arena, Polar Expedition,
-  Tundra Trade Route / Truck Escort, Alliance Mobilization.
+  Tundra Trade Route / Truck Escort, Alliance Mobilization, Brawl War / Wild
+  Brawl.
 - **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
   başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
   4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
@@ -898,6 +932,34 @@ katmanı ile çalışır.
   aid ile katılır (estimated; 15 üye kuralı esnetildi), 20'lik lig fıravunu
   19 deterministik NPC ittifakla doldurulur (estimated). Ayrıntı:
   `raporlar/PROJECT_STATUS.md` bölüm 30.
+- **Brawl War / Wild Brawl (activity 2438001, tip 2438):**
+  `tools/brawl_war.py` + `tools/brawl_war_config.json` (activity 2438001
+  duration [172800, 86400] = 2 gün Fight + 1 gün Show; brawl_war_config:
+  Fırın 25, 10 maç, 10 oyuncu, 600s savaş, 30s hazırlık, 30s hazır olma,
+  10s bina işgali, yanma 1800s / 533/sn, outfire 100 elmas, fix 240 / 600s,
+  kasa 60s'de 10, airdrop 120s, eşleşme pencereleri [2,4,9,11,14,16,19,21];
+  4 bina 601 merkez (37,37) 7000/35 ve 602..604 (43,18)/(18,43)/(53,53)
+  2000/10, 4 airdrop eşyası, 14 görev ve 3 zincirde 28 başarım, mağaza 2401
+  para birimi 620288 Brawl Coin, 72 brawl hata adı). Çizelge (estimated;
+  resmi kadans 4 hafta): haftalık Pazartesi 00:00 UTC Fight 48s -> Show 24s
+  -> kapalı; Fight günlerinde 02-04, 09-11, 14-16, 19-21 UTC pencereleri.
+  Doğal kapı: Fırın >= 25 + Hero Generation >= 3 (sunucu günü 113); init
+  `notify_brawl_war_init` + `notify_brawl_war_player_init` yalnız
+  Fight/Show'da (taze hesapta 56 push korunur). 28 req + 10 cheat ucu (doğal
+  cheat 3503, legacy features_more delegasyonu). Tek oyunculu uyarlama
+  (estimated): 10 kişilik oda = oyuncu + 9 deterministik NPC; NPC'ler
+  ready_time içinde hazır olur, süre dolunca oyuncu hazırsa savaş başlar,
+  değilse oda dağılır; 80x80 harita, 10 şehir, 4 bina (10s işgal, ilk
+  kontrol bonusu, 35/10 puan/sn, savunucu 1.15x), kasa 150 birim @5/s
+  (kısmi recall), airdrop march 1405/25 (tek aktif), NPC march/baskın
+  simülasyonu; FireworkBullet (1800s yanma), FrozenBullet (10s dondurma +
+  20s soğuma), FirstAidKit (%30 yaralı), SmokeBomb (20s gizlenme); duvar
+  outfire/fix/cooldown; brawl hastanesi tedavi kuyruğu, hızlandırma, iptal,
+  ücretsiz/elmaslı anında iyileştirme; score_rank, 4 MVP, mvp_like, 50
+  kayıtlı geçmiş + sayfalama, görev/başarım ödülleri `experts._grant_pairs`
+  (backpack + audit, elmas harcamaları ledger), mağaza 2401 doğalda yalnız
+  Fight/Show açık, haftalık rollover kariyer/başarımları/kayıtları korur.
+  Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 31.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -1025,6 +1087,8 @@ WOS-Private-Server/
 │  ├─ truck_escort_config.json      # kaliteler, ödüller, droplar, 820 rota, hatalar
 │  ├─ mobilization.py               # Alliance Mobilization 2300001
 │  ├─ mobilization_config.json      # 2310 görev, 456 milestone, sıralar, mağaza/drop tabloları
+│  ├─ brawl_war.py                  # Brawl War / Wild Brawl 2438001
+│  ├─ brawl_war_config.json         # 4 bina, 4 airdrop eşyası, 14 görev, 28 başarım, mağaza 2401
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
@@ -1032,6 +1096,7 @@ WOS-Private-Server/
 │  ├─ gen_firecrystal_week_config.py # firecrystal week config üreticisi
 │  ├─ gen_polar_expedition_config.py # polar expedition config üreticisi
 │  ├─ gen_truck_escort_config.py    # truck escort config üreticisi
+│  ├─ gen_brawl_war_config.py       # brawl war config üreticisi (client chunk)
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition eki
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json

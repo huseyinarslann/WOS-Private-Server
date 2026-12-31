@@ -57,19 +57,34 @@ dosyasının ilk bölümüne bakın.
     22 uç + 6 notify, gerçek `battle_report` binary, end-stage/cycle oto-claim,
     `req_world_march_detail`, audit/ledger, legacy delegasyon; test 122).
   - Alliance Mobilization (`mobilization.py`: activity 2300001 tip 2300, 16 req + 4 cheat
-    ucu, 9 notify; 2310 g?rev, 456 milestone (4 grup ? 5 lig), 5 lig, 27 skor seviyesi,
-    30/28 rank sat?r?, 18 hediye, ma?aza 3401 (630300 coin), expert 7006/70061 ?? skor
-    sand??? 1500/3000/5000, drop 801211; haftal?k estimated ?izelge (Pzt-Cmt aktif + Pazar
-    settlement), 2 ki?isel slot (200%/120%, 510028 se?imi, 120/300s bekleme, 500 elmas
-    an?nda), 9+10 kabul hakk? (0/50/50/50/200/200/200/1000/1000/1000 elmas), a??k pano
-    (14/17/20, 1800s), milestone tekli/toplu + s?n?rs?z sand?k, Pazar settlement
-    promotion/demotion + rank ?d?lleri, 122/133/139/150/151/156/158/166/167/275/282
-    g?rev kancalar?, `GameState.add_item`/`spend` + features_live + pets + features_gameplay
+    ucu, 9 notify; 2310 görev, 456 milestone (4 grup × 5 lig), 5 lig, 27 skor seviyesi,
+    30/28 rank satırı, 18 hediye, mağaza 3401 (630300 coin), expert 7006/70061 üç skor
+    sandığı 1500/3000/5000, drop 801211; haftalık estimated çizelge (Pzt-Cmt aktif + Pazar
+    settlement), 2 kişisel slot (200%/120%, 510028 seçimi, 120/300s bekleme, 500 elmas
+    anında), 9+10 kabul hakkı (0/50/50/50/200/200/200/1000/1000/1000 elmas), açık pano
+    (14/17/20, 1800s), milestone tekli/toplu + sınırsız sandık, Pazar settlement
+    promotion/demotion + rank ödülleri, 122/133/135/139/150/151/156/157/158/166/167/275/282
+    görev kancaları, `GameState.add_item`/`spend` + features_live + pets + features_gameplay
     entegrasyonu, legacy delegasyon; test 102).
+  - Brawl War / Wild Brawl (`brawl_war.py`: activity 2438001 tip 2438, 28 req + 10 cheat
+    ucu, 10 notify; 20.1 KB client config: 4 puan binası 7000/35 ve 2000/10, 3 kasa bölgesi
+    150 birim/speed 5, 4 airdrop eşyası, 1800s/533 yanma, outfire 100 elmas, fix 240/600s,
+    hospital 10000, 10 görünür görev + 3 başarım zinciri (28 satır), mağaza 2401 (620288
+    Brawl Coin), 72 hata adı; haftalık estimated çizelge: Pzt 00:00 UTC Fight 48s + Show 24s,
+    4×2 saatlik pencere; 10 kişilik oda = oyuncu + 9 deterministik NPC, 600s savaş
+    (30s hazırlık), 80×80 harita, bina işgali/ilk bonus/saniye puanı, kasa toplama + kısmi
+    recall, airdrop march (tek aktif), NPC bina/kasa/airdrop/şehir baskını simülasyonu,
+    Firework/Frozen/FirstAidKit/SmokeBomb + soğuma + ücretsiz dolum, duvar yanma/outfire/fix,
+    brawl hastanesi (normal/hızlandırma/iptal/anında), `mvp_like`, 50 kayıt + sayfalama,
+    görev/başarım ödülleri `experts._grant_pairs` + audit, `player_init/battlefield_result`,
+    mağaza 2401 doğal kilidi, haftalık rollover (kariyer/başarımlar korunur), legacy
+    delegasyon; `test_natural_brawl_war.py` 145 check; smoke 2084/2084).
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Brawl War, Triangle War,
-  Frostfire War, Fort War, SLG 3 League vb.), Arena SLG haftalık sezon/cross-server, Truck Escort
-  expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal Fırın 1 E2E
-  doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
+- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Triangle War,
+  Frostfire War, Fort War, SLG 3 League, küçük etkinlikler), Arena SLG haftalık
+  sezon/cross-server, Truck Escort expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama,
+  Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
+  Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War dahil yeni modüller
+  diskte/repoda olup yeniden başlatmada yüklenir.
