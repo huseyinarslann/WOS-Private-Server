@@ -166,7 +166,7 @@ a SQLite record/audit layer.
   server cutoff) receive the reward mail; higher ranks are archived without
   mail. Single-server limit: no rival kingdoms/players are invented; regular
   explore cross-server (`arena_type=2`) is handled by the regular Arena module
-  above (bölüm 41).
+  above (section 41).
 - **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` schedule:
   a natural account starts at state 0 / without a president; the event opens at
   `UTC midnight + 53 days` and becomes visible 7 days earlier; the first battle
