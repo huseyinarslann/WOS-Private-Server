@@ -135,6 +135,24 @@ dosyasının ilk bölümüne bakın.
     ödeme sağlayıcısı olmadığından doğal oyunda açılmaz (iç `apply_paid_order`
     hook'u test edildi, sahte satın alma yok); `test_natural_infinite_box.py` 35
     check.
+  - Red Packet / Lucky Pouch (8 gerçek client protokolü) (`red_packet.py` +
+    `red_packet_config.json` + `gen_red_packet_config.py`): red_packet_config
+    (28 karakter, refresh 1s, save_time 7g, gift_limit Normal10/Vvip200/Furnace5/
+    Birthday10/VipMonthly10, collect_limit Fırın>=10); red_packet_reward 25 satır
+    (Normal/Vvip/Furnace×20/Birthday×2/VipMonthly; satır 1 620209 20000/10
+    [500,5000] world, satır 3 620262 5000/10 [50,1250] world kapalı, satır 22
+    620285 20000/20 [200,2000], satır 24 620303 20000/10 [500,5000]); use_type=39
+    25 item→config eşlemesi; 16871..16888 + 51/52. `check_content`, `send`
+    (ittifak 16873, item tüketimi, alliance index + opsiyonel world_index, gönderene
+    günlük sayılmayan bonus pay, `red_packet_sender_reward` ledger, audit, push),
+    `refresh` (kanal cooldown 16877, tip filtresi, aid), `get_brief`, `get_detail`,
+    `exist`, `get` (kendi 16887, süre 16880, bitmiş 16881, tekrar 16879, limit
+    16876, dünya Fırın<10 3503, aid 16882; pay [min,max], son hak kalan, toplam
+    `reward`; `red_packet_get` ledger, audit, finish push); UTC gün reset + 7 gün
+    arşiv tick; `req_use_item` red packet item guard 52; legacy delegasyon;
+    `test_natural_red_packet.py` 47 check. Sınır: tek hesap kendi paketini alamaz
+    (inbound claim fixture), `guarant/original` bonus %50 formülü ve küfür filtresi
+    bağlı değil, dünya paylaşımı deterministik.
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -206,7 +224,7 @@ dosyasının ilk bölümüne bakın.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan küçük etkinlik aileleri (Red Packet, Balloon, Puzzle,
+- Açık ana başlıklar: kalan küçük etkinlik aileleri (Balloon, Puzzle,
   Souvenir, Lost Treasurebox, Thanksgiving, Find Goods vb.), araştırma tabanlı
   `troop_limit` ve tam `battle_report` yaygınlaştırması, Truck Escort expert
   40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal Fırın 1 E2E
@@ -215,5 +233,6 @@ dosyasının ilk bölümüne bakın.
   Başkomutan Ekipmanı/Tılsımı, Arena SLG haftalık sezon settlement, Fortress /
   Fort War, Triangle War aktivite katmanı + solo warzone harita katmanı, Frostfire
   Mine / Frostfire War, SLG 3 League, Arena SLG cross-server (`arena_type=4`),
-  regular explore Arena cross-server (`arena_type=2`) ve Infinite Box (2510001)
-  dahil yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
+  regular explore Arena cross-server (`arena_type=2`), Infinite Box (2510001) ve
+  Red Packet / Lucky Pouch dahil yeni modüller diskte/repoda olup yeniden
+  başlatmada yüklenir.

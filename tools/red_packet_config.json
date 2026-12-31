@@ -1,0 +1,1075 @@
+{
+  "meta": {
+    "source": "client red_packet_config + red_packet_reward + item_config(use_type=39) + red_packet_chat + red_packet_desc + game_proto_errcode (v1.35.46)",
+    "schedule_estimated": false,
+    "rules": [
+      "25 config rows across types 1 Normal / 2 Vvip / 3 Furnace / 4 Birthday / 5 VipMonthly (6 BestZoneNew is blocked client-side, no reward row exists)",
+      "send consumes 1 item (item_config.result_condition[1] -> config id), publishes alliance packet (index) and, when limit_send_world==0 and is_send_world, a world alias (world_index)",
+      "sender direct pouch reward: random in single_reward_limit, resource reward_resource, NOT counted toward daily receive limit",
+      "claim pool: reward split across times slots, each claim in single_reward_limit, last claim gets exact remainder; sum == reward",
+      "daily receive limit per red_packet_type from gift_limit, shared by alliance + world, UTC midnight reset; sender bonus excluded",
+      "world channel claim requires Furnace >= collect_limit[1] (10); packet valid_time=86400s claim window, save_time=604800s retention",
+      "refresh cooldown = refresh seconds per channel; text max = text_limit (28) Unicode code points (special-language limit 15 is client locale specific; server enforces the general 28)",
+      "estimated: profanity filter has no client table -> control characters rejected as illegal; guarant/original raw fields are not wired (bonus-pouch 50% formula is not recoverable from client config)"
+    ]
+  },
+  "global": {
+    "compensate_mail": 10333,
+    "auto_reward_mail": 10331,
+    "without_alliance_mail": 10332,
+    "text_limit": 28,
+    "text_limit_02": 15,
+    "text_limit_02_language": [
+      "zh_cn",
+      "zh_tw",
+      "ko",
+      "ja"
+    ],
+    "refresh": 1,
+    "save_time": 604800,
+    "refresh_lst_max": 10,
+    "gift_limit": {
+      "1": 10,
+      "2": 200,
+      "3": 5,
+      "4": 10,
+      "5": 10
+    },
+    "collect_limit": [
+      1,
+      10
+    ]
+  },
+  "types": {
+    "Normal": 1,
+    "Vvip": 2,
+    "Furnace": 3,
+    "Birthday": 4,
+    "VipMonthly": 5,
+    "BestZoneNew": 6
+  },
+  "blocked_types": [
+    6
+  ],
+  "records": {
+    "record_expire_time": 172800,
+    "world_channel_red_packet_expire_time": 60,
+    "like_from_uid": 111
+  },
+  "rewards": {
+    "1": {
+      "id": 1,
+      "red_packet_type": 1,
+      "type": 1,
+      "item": 620209,
+      "reward": 20000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        500,
+        5000
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 0,
+      "order": 501,
+      "desc": 195,
+      "desc_group": 1,
+      "default_blessing": "red_packet_desc_01",
+      "cover_blessing": "",
+      "chat_tips": [],
+      "guarant": 3,
+      "original": 2
+    },
+    "2": {
+      "id": 2,
+      "red_packet_type": 2,
+      "type": 1,
+      "item": 620260,
+      "reward": 300000,
+      "reward_resource": 101,
+      "times": 100,
+      "single_reward_limit": [
+        800,
+        8000
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 0,
+      "order": 999,
+      "desc": 241,
+      "desc_group": 2,
+      "default_blessing": "red_packet_desc_01",
+      "cover_blessing": "",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "3": {
+      "id": 3,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620262,
+      "reward": 5000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        50,
+        1250
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 86,
+      "desc": 248,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_35||16",
+      "cover_blessing": "red_packet_desc_49||16",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "4": {
+      "id": 4,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620263,
+      "reward": 5000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        50,
+        1250
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 87,
+      "desc": 248,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_35||19",
+      "cover_blessing": "red_packet_desc_49||19",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "5": {
+      "id": 5,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620264,
+      "reward": 5000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        50,
+        1250
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 88,
+      "desc": 248,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_35||22",
+      "cover_blessing": "red_packet_desc_49||22",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "6": {
+      "id": 6,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620265,
+      "reward": 5000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        50,
+        1250
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 90,
+      "desc": 248,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_35||26",
+      "cover_blessing": "red_packet_desc_49||26",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "7": {
+      "id": 7,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620266,
+      "reward": 5000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        50,
+        1250
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 91,
+      "desc": 248,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_35||28",
+      "cover_blessing": "red_packet_desc_49||28",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "8": {
+      "id": 8,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620267,
+      "reward": 5000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        50,
+        1250
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 92,
+      "desc": 248,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_35||30",
+      "cover_blessing": "red_packet_desc_49||30",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "9": {
+      "id": 9,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620268,
+      "reward": 8000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        80,
+        2000
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 93,
+      "desc": 249,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_48||1",
+      "cover_blessing": "red_packet_desc_50||1",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "10": {
+      "id": 10,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620269,
+      "reward": 8000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        80,
+        2000
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 94,
+      "desc": 249,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_48||2",
+      "cover_blessing": "red_packet_desc_50||2",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "11": {
+      "id": 11,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620270,
+      "reward": 8000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        80,
+        2000
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 95,
+      "desc": 249,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_48||3",
+      "cover_blessing": "red_packet_desc_50||3",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "12": {
+      "id": 12,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620271,
+      "reward": 8000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        80,
+        2000
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 96,
+      "desc": 250,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_48||4",
+      "cover_blessing": "red_packet_desc_50||4",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "13": {
+      "id": 13,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620272,
+      "reward": 8000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        80,
+        2000
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 97,
+      "desc": 250,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_48||5",
+      "cover_blessing": "red_packet_desc_50||5",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "14": {
+      "id": 14,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620273,
+      "reward": 10000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        100,
+        2500
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 98,
+      "desc": 251,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_48||6",
+      "cover_blessing": "red_packet_desc_50||6",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "15": {
+      "id": 15,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620274,
+      "reward": 10000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        100,
+        2500
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 99,
+      "desc": 251,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_48||7",
+      "cover_blessing": "red_packet_desc_50||7",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "16": {
+      "id": 16,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620275,
+      "reward": 10000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        100,
+        2500
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 100,
+      "desc": 251,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_48||8",
+      "cover_blessing": "red_packet_desc_50||8",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "17": {
+      "id": 17,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620276,
+      "reward": 10000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        100,
+        2500
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 101,
+      "desc": 252,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_48||9",
+      "cover_blessing": "red_packet_desc_50||9",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "18": {
+      "id": 18,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620277,
+      "reward": 10000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        100,
+        2500
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 102,
+      "desc": 252,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_48||10",
+      "cover_blessing": "red_packet_desc_50||10",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "19": {
+      "id": 19,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620278,
+      "reward": 5000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        50,
+        1250
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 82,
+      "desc": 253,
+      "desc_group": 4,
+      "default_blessing": "red_packet_desc_01",
+      "cover_blessing": "",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "20": {
+      "id": 20,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620279,
+      "reward": 8000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        80,
+        2000
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 83,
+      "desc": 254,
+      "desc_group": 5,
+      "default_blessing": "red_packet_desc_01",
+      "cover_blessing": "",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "21": {
+      "id": 21,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620280,
+      "reward": 10000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        100,
+        2500
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 84,
+      "desc": 255,
+      "desc_group": 6,
+      "default_blessing": "red_packet_desc_01",
+      "cover_blessing": "",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "22": {
+      "id": 22,
+      "red_packet_type": 4,
+      "type": 1,
+      "item": 620285,
+      "reward": 20000,
+      "reward_resource": 101,
+      "times": 20,
+      "single_reward_limit": [
+        200,
+        2000
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 85,
+      "desc": 256,
+      "desc_group": 7,
+      "default_blessing": "red_packet_desc_52",
+      "cover_blessing": "",
+      "chat_tips": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "guarant": 0,
+      "original": 0
+    },
+    "23": {
+      "id": 23,
+      "red_packet_type": 3,
+      "type": 1,
+      "item": 620294,
+      "reward": 5000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        50,
+        1250
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 89,
+      "desc": 248,
+      "desc_group": 3,
+      "default_blessing": "red_packet_desc_35||24",
+      "cover_blessing": "red_packet_desc_49||24",
+      "chat_tips": [],
+      "guarant": 0,
+      "original": 0
+    },
+    "24": {
+      "id": 24,
+      "red_packet_type": 5,
+      "type": 1,
+      "item": 620303,
+      "reward": 20000,
+      "reward_resource": 101,
+      "times": 10,
+      "single_reward_limit": [
+        500,
+        5000
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 0,
+      "order": 800,
+      "desc": 306,
+      "desc_group": 8,
+      "default_blessing": "red_packet_desc_01",
+      "cover_blessing": "",
+      "chat_tips": [],
+      "guarant": 3,
+      "original": 2
+    },
+    "25": {
+      "id": 25,
+      "red_packet_type": 4,
+      "type": 1,
+      "item": 620306,
+      "reward": 20000,
+      "reward_resource": 101,
+      "times": 20,
+      "single_reward_limit": [
+        200,
+        2000
+      ],
+      "valid_time": 86400,
+      "limit_send_world": 1,
+      "order": 85,
+      "desc": 256,
+      "desc_group": 7,
+      "default_blessing": "red_packet_desc_52",
+      "cover_blessing": "",
+      "chat_tips": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "guarant": 0,
+      "original": 0
+    }
+  },
+  "items": {
+    "620209": {
+      "id": 620209,
+      "config_id": 1,
+      "name": "item_name_620209",
+      "desc": "item_desc_620209",
+      "icon": "item_icon_620209",
+      "quality": 5,
+      "order": 403378,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620260": {
+      "id": 620260,
+      "config_id": 2,
+      "name": "item_name_620260",
+      "desc": "item_desc_620260",
+      "icon": "item_icon_620260",
+      "quality": 5,
+      "order": 403375,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620262": {
+      "id": 620262,
+      "config_id": 3,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403382,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620263": {
+      "id": 620263,
+      "config_id": 4,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403383,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620264": {
+      "id": 620264,
+      "config_id": 5,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403384,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620265": {
+      "id": 620265,
+      "config_id": 6,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403385,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620266": {
+      "id": 620266,
+      "config_id": 7,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403386,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620267": {
+      "id": 620267,
+      "config_id": 8,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403387,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620268": {
+      "id": 620268,
+      "config_id": 9,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403388,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620269": {
+      "id": 620269,
+      "config_id": 10,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403389,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620270": {
+      "id": 620270,
+      "config_id": 11,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403390,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620271": {
+      "id": 620271,
+      "config_id": 12,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403391,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620272": {
+      "id": 620272,
+      "config_id": 13,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403392,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620273": {
+      "id": 620273,
+      "config_id": 14,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403393,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620274": {
+      "id": 620274,
+      "config_id": 15,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403394,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620275": {
+      "id": 620275,
+      "config_id": 16,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403395,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620276": {
+      "id": 620276,
+      "config_id": 17,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403396,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620277": {
+      "id": 620277,
+      "config_id": 18,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403397,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620278": {
+      "id": 620278,
+      "config_id": 19,
+      "name": "item_name_620278",
+      "desc": "item_desc_620278",
+      "icon": "item_icon_620262",
+      "quality": 3,
+      "order": 403379,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620279": {
+      "id": 620279,
+      "config_id": 20,
+      "name": "item_name_620279",
+      "desc": "item_desc_620278",
+      "icon": "item_icon_620262",
+      "quality": 4,
+      "order": 403380,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620280": {
+      "id": 620280,
+      "config_id": 21,
+      "name": "item_name_620280",
+      "desc": "item_desc_620278",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403381,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620285": {
+      "id": 620285,
+      "config_id": 22,
+      "name": "item_name_620285",
+      "desc": "item_desc_620285",
+      "icon": "item_icon_620285",
+      "quality": 5,
+      "order": 403377,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620294": {
+      "id": 620294,
+      "config_id": 23,
+      "name": "red_packet_ui_13",
+      "desc": "item_desc_620262",
+      "icon": "item_icon_620262",
+      "quality": 5,
+      "order": 403398,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620303": {
+      "id": 620303,
+      "config_id": 24,
+      "name": "item_name_620303",
+      "desc": "item_desc_620303",
+      "icon": "item_icon_620303",
+      "quality": 5,
+      "order": 403404,
+      "use_type": 39,
+      "use_limit": 1
+    },
+    "620306": {
+      "id": 620306,
+      "config_id": 25,
+      "name": "item_name_620285",
+      "desc": "item_desc_620285",
+      "icon": "item_icon_620285",
+      "quality": 5,
+      "order": 403377,
+      "use_type": 39,
+      "use_limit": 1
+    }
+  },
+  "chat": [
+    {
+      "chat_desc": "souvenir_chat_01"
+    },
+    {
+      "chat_desc": "souvenir_chat_02"
+    },
+    {
+      "chat_desc": "souvenir_chat_03"
+    },
+    {
+      "chat_desc": "souvenir_chat_04"
+    },
+    {
+      "chat_desc": "souvenir_chat_05"
+    },
+    {
+      "chat_desc": "souvenir_chat_06"
+    },
+    {
+      "chat_desc": "souvenir_chat_07"
+    },
+    {
+      "chat_desc": "souvenir_chat_08"
+    },
+    {
+      "chat_desc": "souvenir_chat_09"
+    },
+    {
+      "chat_desc": "souvenir_chat_10"
+    },
+    {
+      "chat_desc": "souvenir_chat_11"
+    },
+    {
+      "chat_desc": "souvenir_chat_12"
+    },
+    {
+      "chat_desc": "souvenir_chat_13"
+    },
+    {
+      "chat_desc": "souvenir_chat_14"
+    },
+    {
+      "chat_desc": "souvenir_chat_15"
+    }
+  ],
+  "desc": [
+    {
+      "desc_group": 1,
+      "desc": 195
+    },
+    {
+      "desc_group": 2,
+      "desc": 241
+    },
+    {
+      "desc": 248
+    },
+    {
+      "desc": 249,
+      "condition": [
+        10,
+        70
+      ]
+    },
+    {
+      "desc": 250,
+      "condition": [
+        11,
+        155
+      ]
+    },
+    {
+      "desc": 251,
+      "condition": [
+        11,
+        323
+      ]
+    },
+    {
+      "desc": 252,
+      "condition": [
+        11,
+        491
+      ]
+    },
+    {
+      "desc_group": 4,
+      "desc": 253
+    },
+    {
+      "desc_group": 5,
+      "desc": 254
+    },
+    {
+      "desc_group": 6,
+      "desc": 255
+    },
+    {
+      "desc_group": 7,
+      "desc": 256
+    },
+    {
+      "desc_group": 8,
+      "desc": 306
+    }
+  ],
+  "errors": {
+    "err_red_packet_content_length_error": 16871,
+    "err_red_packet_content_illegal": 16872,
+    "err_red_packet_no_alliance": 16873,
+    "err_red_packet_jump_not_send_world": 16874,
+    "err_red_packet_conf_not_exist": 16875,
+    "err_red_packet_get_limit": 16876,
+    "err_red_packet_refresh_cd_limit": 16877,
+    "err_red_packet_not_exist": 16878,
+    "err_red_packet_already_get": 16879,
+    "err_red_packet_is_expire": 16880,
+    "err_red_packet_already_get_finish": 16881,
+    "err_red_packet_aid_error": 16882,
+    "err_red_packet_no_send_world": 16883,
+    "err_red_packet_generate_fail": 16884,
+    "err_red_packet_create_fail": 16885,
+    "err_red_packet_repeat_index": 16886,
+    "err_red_packet_not_get_self": 16887,
+    "err_red_packet_limit_send_world": 16888,
+    "err_item_not_enough": 51,
+    "err_item_can_not_use": 52
+  }
+}

@@ -82,6 +82,7 @@ import mobilization  # noqa: E402,F401  (Alliance Mobilization 2300001)
 import brawl_war  # noqa: E402,F401  (Brawl War / Wild Brawl 2438001)
 import fortune_card  # noqa: E402,F401  (Mia's Fortune / Divination Room 2703001)
 import infinite_box  # noqa: E402,F401  (Infinite Box activity 2510001, type 2510)
+import red_packet  # noqa: E402,F401  (Red Packet / Lucky Pouch: 8 real reqs, config-driven)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
 import frostfire_war  # noqa: E402,F401  (Frostfire Mine / MineWar 2417001)
@@ -1531,6 +1532,11 @@ class MockServer:
                 infinite_box.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[infinite_box tick] failed: %r" % (e,))
+
+            try:
+                red_packet.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[red_packet tick] failed: %r" % (e,))
 
             try:
                 fort_war.tick(self, conn, now)
