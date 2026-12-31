@@ -1201,8 +1201,14 @@ def _collect_speed(fw: dict, wz: dict, data: dict, rid: int, t: int) -> int:
 def _troop_capacity(data: dict, fw: dict) -> int:
     world = ((config().get("system") or {}).get("world_march") or {})
     cap = _int(world.get("default_troop_limit"), 500)
-    # account troop limit is tech/unlock driven; natural state has no research
-    # wired here so the config fallback is used (documented, estimated).
+    # base 500 + completed research troop_limit_increase (tech 10506) and the
+    # Frostfire War tier-3 skill capacity bonus; other buff sources are not
+    # fabricated.
+    try:
+        import research
+        cap = research.troop_limit(data, base=cap)
+    except Exception:  # noqa: BLE001
+        pass
     if _skill_learned(fw, 3):
         eff = (_skill(3) or {}).get("effects") or [12000]
         cap += _int(eff[0], 12000)

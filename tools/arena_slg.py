@@ -913,7 +913,14 @@ def _hero_ids_wire(pairs) -> list[dict]:
 
 
 def _troop_limit(data: dict) -> int:
-    return max(1, _int(config().get("troop_limit_base"), 500))
+    # base world_march.default_troop_limit (500) + completed research
+    # troop_limit_increase (technology add_type_vaule 10506, see research.py)
+    base = max(1, _int(config().get("troop_limit_base"), 500))
+    try:
+        import research
+        return research.troop_limit(data, base=base)
+    except Exception:  # noqa: BLE001
+        return base
 
 
 def _owned_soldier_stats(data: dict) -> tuple[dict[int, int], dict[int, int]]:

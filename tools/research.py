@@ -75,6 +75,71 @@ def _level_cfg(tid_lev: int) -> dict | None:
     return (config().get("levels") or {}).get(str(int(tid_lev)))
 
 
+DEFAULT_TROOP_LIMIT = 500      # systemconfig.world_march.default_troop_limit
+TROOP_LIMIT_BUFF_TYPE = 10506  # AttributeHelper: [10506] troop_limit_increase.value
+
+
+def troop_limit_bonus(data: dict) -> int:
+    """Flat troop_limit_increase granted by completed research.
+
+    Client evidence:
+      * game_helper_AttributeHelper maps buff type 10506 to
+        {troop_limit_increase = {value = 10506}} and GetTroopLimit adds its
+        value to world_march.default_troop_limit (500).
+      * technology_config rows 3014, 3037, 3057, 3080, 3100, 3123 carry
+        add_type_vaule = 10506; the bonus is the `value` of the current
+        researched level (tier values replace earlier levels, not cumulative),
+        e.g. 3014 levels 1..3 = +320 / +640 / +1000.
+    Only completed research levels count (researched map); heroes, alliance
+    science, pets, items and percentage boosts are separate buff sources and
+    are not fabricated here.
+    """
+    if not isinstance(data, dict):
+        return 0
+    r = data.get("research")
+    if not isinstance(r, dict):
+        return 0
+    researched = r.get("researched")
+    if not isinstance(researched, dict):
+        return 0
+    cfg = config()
+    techs = cfg.get("tech") or {}
+    levels = cfg.get("levels") or {}
+    total = 0
+    for tid_s, lv_v in researched.items():
+        tech = techs.get(str(tid_s)) or {}
+        try:
+            buff_type = int(tech.get("add_type_vaule") or 0)
+        except (TypeError, ValueError):
+            buff_type = 0
+        if buff_type != TROOP_LIMIT_BUFF_TYPE:
+            continue
+        try:
+            tid = int(tid_s)
+            lv = int(lv_v)
+        except (TypeError, ValueError):
+            continue
+        if lv <= 0:
+            continue
+        row = levels.get(str(tid * 10 + lv))
+        if not isinstance(row, dict):
+            continue
+        try:
+            total += int(row.get("value") or 0)
+        except (TypeError, ValueError):
+            continue
+    return max(0, total)
+
+
+def troop_limit(data: dict, base: int = DEFAULT_TROOP_LIMIT) -> int:
+    """Effective march/formation troop capacity (base + research bonus)."""
+    try:
+        b = int(base)
+    except (TypeError, ValueError):
+        b = DEFAULT_TROOP_LIMIT
+    return max(1, b + troop_limit_bonus(data))
+
+
 def _res(st, rid: str) -> int:
     return int((st.data.get("resources") or {}).get(str(rid), 0))
 

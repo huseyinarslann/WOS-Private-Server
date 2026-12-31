@@ -9,9 +9,1167 @@
   "known_precondition_types": {
    "5": "building id >= level",
    "14": "technology id >= level"
+  },
+  "troop_limit_buff_type": 10506,
+  "troop_limit_buff_source": "game_helper_AttributeHelper buff map [10506] = {troop_limit_increase = {value = 10506}}; GetTroopLimit base default_troop_limit 500 + troop_limit_increase.value (boost/reduce not in research)",
+  "troop_limit_tech_ids": [
+   3014,
+   3037,
+   3057,
+   3080,
+   3100,
+   3123
+  ],
+  "troop_limit_rule": "research troop_limit_increase = sum(value of the current researched level for techs with add_type_vaule 10506); base = systemconfig.world_march.default_troop_limit (500)"
+ },
+ "tech": {
+  "1001": {
+   "name": "technology_name1001||I",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10406
+  },
+  "1002": {
+   "name": "technology_name1002||I",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10501
+  },
+  "1003": {
+   "name": "technology_name1003||I",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10503
+  },
+  "1004": {
+   "name": "technology_name1004||I",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10404
+  },
+  "1005": {
+   "name": "technology_name1005||I",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10408
+  },
+  "1006": {
+   "name": "technology_name1006||I",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 0
+  },
+  "1007": {
+   "name": "technology_name1007||I",
+   "type": 1,
+   "limit_lv": 1,
+   "add_type_vaule": 10505
+  },
+  "1008": {
+   "name": "technology_name1001||II",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10406
+  },
+  "1009": {
+   "name": "technology_name1002||II",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10501
+  },
+  "1010": {
+   "name": "technology_name1003||II",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10503
+  },
+  "1011": {
+   "name": "technology_name1004||II",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10404
+  },
+  "1012": {
+   "name": "technology_name1005||II",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10408
+  },
+  "1013": {
+   "name": "technology_name1006||II",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 0
+  },
+  "1014": {
+   "name": "technology_name1001||III",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10406
+  },
+  "1015": {
+   "name": "technology_name1002||III",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10501
+  },
+  "1016": {
+   "name": "technology_name1003||III",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10503
+  },
+  "1017": {
+   "name": "technology_name1004||III",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10404
+  },
+  "1018": {
+   "name": "technology_name1005||III",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10408
+  },
+  "1019": {
+   "name": "technology_name1006||III",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 0
+  },
+  "1020": {
+   "name": "technology_name1007||II",
+   "type": 1,
+   "limit_lv": 1,
+   "add_type_vaule": 10505
+  },
+  "1021": {
+   "name": "technology_name1001||IV",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10406
+  },
+  "1022": {
+   "name": "technology_name1002||IV",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10501
+  },
+  "1023": {
+   "name": "technology_name1003||IV",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10503
+  },
+  "1024": {
+   "name": "technology_name1004||IV",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10404
+  },
+  "1025": {
+   "name": "technology_name1005||IV",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10408
+  },
+  "1026": {
+   "name": "technology_name1006||IV",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 0
+  },
+  "1027": {
+   "name": "technology_name1007||III",
+   "type": 1,
+   "limit_lv": 1,
+   "add_type_vaule": 10505
+  },
+  "1028": {
+   "name": "technology_name1001||V",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10406
+  },
+  "1029": {
+   "name": "technology_name1002||V",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10501
+  },
+  "1030": {
+   "name": "technology_name1003||V",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10503
+  },
+  "1031": {
+   "name": "technology_name1004||V",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10404
+  },
+  "1032": {
+   "name": "technology_name1005||V",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10408
+  },
+  "1033": {
+   "name": "technology_name1006||V",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 0
+  },
+  "1035": {
+   "name": "technology_name1001||VI",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10406
+  },
+  "1036": {
+   "name": "technology_name1002||VI",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10501
+  },
+  "1037": {
+   "name": "technology_name1003||VI",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10503
+  },
+  "1038": {
+   "name": "technology_name1004||VI",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10404
+  },
+  "1039": {
+   "name": "technology_name1005||VI",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10408
+  },
+  "1040": {
+   "name": "technology_name1006||VI",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 0
+  },
+  "1041": {
+   "name": "technology_name1001||VII",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10406
+  },
+  "1042": {
+   "name": "technology_name1002||VII",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10501
+  },
+  "1043": {
+   "name": "technology_name1003||VII",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10503
+  },
+  "1044": {
+   "name": "technology_name1004||VII",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10404
+  },
+  "1045": {
+   "name": "technology_name1005||VII",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 10408
+  },
+  "1046": {
+   "name": "technology_name1006||VII",
+   "type": 1,
+   "limit_lv": null,
+   "add_type_vaule": 0
+  },
+  "2001": {
+   "name": "technology_name2001||I",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10414
+  },
+  "2002": {
+   "name": "technology_name2002||I",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10415
+  },
+  "2003": {
+   "name": "technology_name2003||I",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10419
+  },
+  "2004": {
+   "name": "technology_name2004||I",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10420
+  },
+  "2005": {
+   "name": "technology_name2005||I",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10416
+  },
+  "2006": {
+   "name": "technology_name2006||I",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10421
+  },
+  "2007": {
+   "name": "technology_name2001||II",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10414
+  },
+  "2008": {
+   "name": "technology_name2002||II",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10415
+  },
+  "2009": {
+   "name": "technology_name2009||I",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10417
+  },
+  "2010": {
+   "name": "technology_name2003||II",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10419
+  },
+  "2011": {
+   "name": "technology_name2004||II",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10420
+  },
+  "2012": {
+   "name": "technology_name2012||I",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10422
+  },
+  "2013": {
+   "name": "technology_name2001||III",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10414
+  },
+  "2014": {
+   "name": "technology_name2005||II",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10416
+  },
+  "2015": {
+   "name": "technology_name2002||III",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10415
+  },
+  "2016": {
+   "name": "technology_name2009||II",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10417
+  },
+  "2017": {
+   "name": "technology_name2003||III",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10419
+  },
+  "2018": {
+   "name": "technology_name2006||II",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10421
+  },
+  "2019": {
+   "name": "technology_name2004||III",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10420
+  },
+  "2020": {
+   "name": "technology_name2012||II",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10422
+  },
+  "2021": {
+   "name": "technology_name2001||IV",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10414
+  },
+  "2022": {
+   "name": "technology_name2005||III",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10416
+  },
+  "2023": {
+   "name": "technology_name2002||IV",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10415
+  },
+  "2024": {
+   "name": "technology_name2009||III",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10417
+  },
+  "2025": {
+   "name": "technology_name2003||IV",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10419
+  },
+  "2026": {
+   "name": "technology_name2006||III",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10421
+  },
+  "2027": {
+   "name": "technology_name2004||IV",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10420
+  },
+  "2028": {
+   "name": "technology_name2012||III",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10422
+  },
+  "2029": {
+   "name": "technology_name2001||V",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10414
+  },
+  "2030": {
+   "name": "technology_name2005||IV",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10416
+  },
+  "2031": {
+   "name": "technology_name2002||V",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10415
+  },
+  "2032": {
+   "name": "technology_name2009||IV",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10417
+  },
+  "2033": {
+   "name": "technology_name2003||V",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10419
+  },
+  "2034": {
+   "name": "technology_name2006||IV",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10421
+  },
+  "2035": {
+   "name": "technology_name2004||V",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10420
+  },
+  "2036": {
+   "name": "technology_name2012||IV",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10422
+  },
+  "2037": {
+   "name": "technology_name2001||VI",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10414
+  },
+  "2038": {
+   "name": "technology_name2005||V",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10416
+  },
+  "2039": {
+   "name": "technology_name2002||VI",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10415
+  },
+  "2040": {
+   "name": "technology_name2009||V",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10417
+  },
+  "2041": {
+   "name": "technology_name2003||VI",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10419
+  },
+  "2042": {
+   "name": "technology_name2006||V",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10421
+  },
+  "2043": {
+   "name": "technology_name2004||VI",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10420
+  },
+  "2044": {
+   "name": "technology_name2012||V",
+   "type": 2,
+   "limit_lv": null,
+   "add_type_vaule": 10422
+  },
+  "3001": {
+   "name": "technology_name3001||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10113
+  },
+  "3005": {
+   "name": "technology_name3005||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10101
+  },
+  "3006": {
+   "name": "technology_name3006||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10109
+  },
+  "3007": {
+   "name": "technology_name3007||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10105
+  },
+  "3008": {
+   "name": "technology_name3008||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10102
+  },
+  "3009": {
+   "name": "technology_name3009||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10110
+  },
+  "3010": {
+   "name": "technology_name3010||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10106
+  },
+  "3011": {
+   "name": "technology_name3011||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10114
+  },
+  "3012": {
+   "name": "technology_name3012||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10116
+  },
+  "3013": {
+   "name": "technology_name3013||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10115
+  },
+  "3014": {
+   "name": "technology_name3014||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10506
+  },
+  "3018": {
+   "name": "technology_name3018||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10103
+  },
+  "3019": {
+   "name": "technology_name3019||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10111
+  },
+  "3020": {
+   "name": "technology_name3020||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10107
+  },
+  "3021": {
+   "name": "technology_name3021||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10104
+  },
+  "3022": {
+   "name": "technology_name3022||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10112
+  },
+  "3023": {
+   "name": "technology_name3023||I",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10108
+  },
+  "3024": {
+   "name": "technology_name3001||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10113
+  },
+  "3025": {
+   "name": "technology_name3005||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10101
+  },
+  "3026": {
+   "name": "technology_name3006||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10109
+  },
+  "3027": {
+   "name": "technology_name3007||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10105
+  },
+  "3028": {
+   "name": "technology_name3008||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10102
+  },
+  "3029": {
+   "name": "technology_name3009||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10110
+  },
+  "3030": {
+   "name": "technology_name3010||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10106
+  },
+  "3034": {
+   "name": "technology_name3011||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10114
+  },
+  "3035": {
+   "name": "technology_name3012||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10116
+  },
+  "3036": {
+   "name": "technology_name3013||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10115
+  },
+  "3037": {
+   "name": "technology_name3014||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10506
+  },
+  "3038": {
+   "name": "technology_name3018||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10103
+  },
+  "3039": {
+   "name": "technology_name3019||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10111
+  },
+  "3040": {
+   "name": "technology_name3020||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10107
+  },
+  "3041": {
+   "name": "technology_name3021||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10104
+  },
+  "3042": {
+   "name": "technology_name3022||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10112
+  },
+  "3043": {
+   "name": "technology_name3023||II",
+   "type": 0,
+   "limit_lv": null,
+   "add_type_vaule": 10108
+  },
+  "3047": {
+   "name": "technology_name3001||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10113
+  },
+  "3048": {
+   "name": "technology_name3005||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10101
+  },
+  "3049": {
+   "name": "technology_name3006||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10109
+  },
+  "3050": {
+   "name": "technology_name3007||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10105
+  },
+  "3051": {
+   "name": "technology_name3008||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10102
+  },
+  "3052": {
+   "name": "technology_name3009||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10110
+  },
+  "3053": {
+   "name": "technology_name3010||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10106
+  },
+  "3054": {
+   "name": "technology_name3011||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10114
+  },
+  "3055": {
+   "name": "technology_name3012||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10116
+  },
+  "3056": {
+   "name": "technology_name3013||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10115
+  },
+  "3057": {
+   "name": "technology_name3014||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10506
+  },
+  "3061": {
+   "name": "technology_name3018||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10103
+  },
+  "3062": {
+   "name": "technology_name3019||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10111
+  },
+  "3063": {
+   "name": "technology_name3020||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10107
+  },
+  "3064": {
+   "name": "technology_name3021||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10104
+  },
+  "3065": {
+   "name": "technology_name3022||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10112
+  },
+  "3066": {
+   "name": "technology_name3023||III",
+   "type": 0,
+   "limit_lv": 4,
+   "add_type_vaule": 10108
+  },
+  "3067": {
+   "name": "technology_name3001||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10113
+  },
+  "3071": {
+   "name": "technology_name3005||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10101
+  },
+  "3072": {
+   "name": "technology_name3006||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10109
+  },
+  "3073": {
+   "name": "technology_name3007||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10105
+  },
+  "3074": {
+   "name": "technology_name3008||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10102
+  },
+  "3075": {
+   "name": "technology_name3009||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10110
+  },
+  "3076": {
+   "name": "technology_name3010||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10106
+  },
+  "3077": {
+   "name": "technology_name3011||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10114
+  },
+  "3078": {
+   "name": "technology_name3012||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10116
+  },
+  "3079": {
+   "name": "technology_name3013||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10115
+  },
+  "3080": {
+   "name": "technology_name3014||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10506
+  },
+  "3084": {
+   "name": "technology_name3018||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10103
+  },
+  "3085": {
+   "name": "technology_name3019||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10111
+  },
+  "3086": {
+   "name": "technology_name3020||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10107
+  },
+  "3087": {
+   "name": "technology_name3021||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10104
+  },
+  "3088": {
+   "name": "technology_name3022||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10112
+  },
+  "3089": {
+   "name": "technology_name3023||IV",
+   "type": 0,
+   "limit_lv": 5,
+   "add_type_vaule": 10108
+  },
+  "3090": {
+   "name": "technology_name3001||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10113
+  },
+  "3091": {
+   "name": "technology_name3005||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10101
+  },
+  "3092": {
+   "name": "technology_name3006||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10109
+  },
+  "3093": {
+   "name": "technology_name3007||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10105
+  },
+  "3094": {
+   "name": "technology_name3008||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10102
+  },
+  "3095": {
+   "name": "technology_name3009||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10110
+  },
+  "3096": {
+   "name": "technology_name3010||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10106
+  },
+  "3097": {
+   "name": "technology_name3011||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10114
+  },
+  "3098": {
+   "name": "technology_name3012||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10116
+  },
+  "3099": {
+   "name": "technology_name3013||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10115
+  },
+  "3100": {
+   "name": "technology_name3014||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10506
+  },
+  "3104": {
+   "name": "technology_name3018||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10103
+  },
+  "3105": {
+   "name": "technology_name3019||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10111
+  },
+  "3106": {
+   "name": "technology_name3020||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10107
+  },
+  "3107": {
+   "name": "technology_name3021||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10104
+  },
+  "3108": {
+   "name": "technology_name3022||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10112
+  },
+  "3109": {
+   "name": "technology_name3023||V",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10108
+  },
+  "3110": {
+   "name": "technology_name3001||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10113
+  },
+  "3111": {
+   "name": "technology_name3005||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10101
+  },
+  "3112": {
+   "name": "technology_name3006||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10109
+  },
+  "3113": {
+   "name": "technology_name3007||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10105
+  },
+  "3114": {
+   "name": "technology_name3008||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10102
+  },
+  "3115": {
+   "name": "technology_name3009||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10110
+  },
+  "3116": {
+   "name": "technology_name3010||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10106
+  },
+  "3120": {
+   "name": "technology_name3011||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10114
+  },
+  "3121": {
+   "name": "technology_name3012||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10116
+  },
+  "3122": {
+   "name": "technology_name3013||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10115
+  },
+  "3123": {
+   "name": "technology_name3014||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10506
+  },
+  "3124": {
+   "name": "technology_name3018||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10103
+  },
+  "3125": {
+   "name": "technology_name3019||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10111
+  },
+  "3126": {
+   "name": "technology_name3020||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10107
+  },
+  "3127": {
+   "name": "technology_name3021||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10104
+  },
+  "3128": {
+   "name": "technology_name3022||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10112
+  },
+  "3129": {
+   "name": "technology_name3023||VI",
+   "type": 0,
+   "limit_lv": 6,
+   "add_type_vaule": 10108
   }
  },
- "tech": {},
  "levels": {
   "10011": {
    "tid": 1001,

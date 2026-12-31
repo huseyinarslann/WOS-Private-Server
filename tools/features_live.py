@@ -1689,6 +1689,15 @@ def _natural_march_check(st, req):
             return 3503, [], 0, 0, 0
         if int(idle.get(str(sid), 0)) < cnt:
             return 51, [], 0, 0, 0
+    # march squad capacity = world_march.default_troop_limit (500) + completed
+    # research troop_limit_increase (AttributeHelper buff 10506).
+    try:
+        import research
+        _cap = research.troop_limit(st.data)
+    except Exception:  # noqa: BLE001
+        _cap = 500
+    if sum(cnt for _sid, cnt in pairs) > _cap:
+        return 3503, [], 0, 0, 0
     heroes = _norm_pairs(form.get("hero_id"))
     if not heroes:
         return 3503, [], 0, 0, 0
