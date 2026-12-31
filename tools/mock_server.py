@@ -90,6 +90,7 @@ import duck_market  # noqa: E402,F401  (Duck Market / Wander Theater: activity 2
 import icebound_amazing  # noqa: E402,F401  (Frosty Fortune / Hunt Treasure chest board 2415001)
 import frozen_soil  # noqa: E402,F401  (Frozen Soil Pass / Treasure Hunt Drill 2416001)
 import frozen_exchange  # noqa: E402,F401  (FrozenExchange / Emporium of Enigma 2702003)
+import daily_activity  # noqa: E402,F401  (Vision of Dawn / Daily Task Activity 2414001/2414002)
 import puzzle  # noqa: E402,F401  (Tundra Album / Puzzle: permanent collection feature)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
@@ -655,6 +656,16 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[frozen_exchange init] failed: %r" % (_e,), flush=True)
         frozen_exchange_pushes = []
+    # Vision of Dawn / Daily Task Activity (2414001 early / 2414002 FC age):
+    # read-only notify_daily_task_activity_info during the estimated 3-day
+    # window (server days 2..4 of each 28-day cycle; fresh day-1 accounts stay
+    # at the 56-push baseline).
+    daily_activity_pushes = []
+    try:
+        daily_activity_pushes = daily_activity.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[daily_activity init] failed: %r" % (_e,), flush=True)
+        daily_activity_pushes = []
     # Tundra Album / Puzzle: read-only full snapshot for natural accounts
     # that reached Furnace 10 + server day 10 + battlefield day 10.
     puzzle_pushes = []
@@ -791,6 +802,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *icebound_pushes,
         *frozen_soil_pushes,
         *frozen_exchange_pushes,
+        *daily_activity_pushes,
         *puzzle_pushes,
         *fort_pushes,
         *triangle_pushes,
@@ -1679,6 +1691,11 @@ class MockServer:
                 frozen_exchange.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[frozen_exchange tick] failed: %r" % (e,))
+
+            try:
+                daily_activity.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[daily_activity tick] failed: %r" % (e,))
 
             try:
                 puzzle.tick(self, conn, now)

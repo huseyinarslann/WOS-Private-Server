@@ -1015,6 +1015,11 @@ def _finish_barrack_training(srv, conn, bid: str, now: int | None = None):
                 _fs.on_troop_trained(st, done[0], done[1], now)
             except Exception:  # noqa: BLE001
                 pass
+            try:
+                import daily_activity as _da
+                _da.on_troops_trained(st, done[0], done[1], int(tr.get("bid") or bid), now)
+            except Exception:  # noqa: BLE001
+                pass
         for upd in daily_ups:
             pushes.append(("notify_update_dailyquest", {"quest": upd}))
         pushes.append(("notify_barrack_train_finish",

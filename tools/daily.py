@@ -146,6 +146,11 @@ def add_progress(st, hook: str, amount: int, now: int | None = None) -> list[dic
         _puzzle.on_hook(st, hook, amount, now)
     except Exception:  # noqa: BLE001
         pass
+    try:
+        import daily_activity as _daily_activity
+        _daily_activity.on_progress(st, hook, amount, now)
+    except Exception:  # noqa: BLE001
+        pass
     return changed
 
 
