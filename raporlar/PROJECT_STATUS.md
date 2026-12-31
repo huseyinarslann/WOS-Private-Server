@@ -2102,6 +2102,13 @@
   `AllianceWarActivityView.UpdateRank` Lua exception'ı görüldü; 1 GB içerik tamamlandıktan
   sonra tekrar test edilecek (server payload'ı `grade=0`, `activity`, `group` dönüyor).
   Doğal Fırın 1 (redirect ile 30102) E2E'si henüz yapılmadı.
+- **Canlı 30101 restart (01.01.2027 01:25):** Kullanıcı isteğiyle eski PID 16332 durduruldu
+  ve sunucu aynı komutla (`python -X utf8 tools\mock_server.py --host 0.0.0.0 --port 30101`,
+  çalışma klasörü kök) yeni **PID 5696** olarak başlatıldı. Öncesinde state yedeği
+  `backups\20270101_restart_before\` (mock_state.db + mock_state.json) alındı. Yeni süreç
+  0.0.0.0:30101 dinliyor, stderr 0 byte, log'da Traceback/Error yok; cihaz (192.168.1.142)
+  birkaç saniye içinde otomatik yeniden bağlandı ve istekleri yanıtlanıyor. Bölüm 39–52
+  modülleri (Puzzle dahil) artık canlı süreçte yüklü. Log: `backups\20270101_restart_before\server_after.out.log`.
 
 ## Sonraki öncelikler (sırayla)
 0. **Crystal devamı**: FireCrystalLeak (bölüm 26) ve Firecrystal Science Week (bölüm 27)
