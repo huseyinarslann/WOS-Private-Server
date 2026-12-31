@@ -112,28 +112,38 @@ dosyasının ilk bölümüne bakın.
     otomatik savunma, ilk fetih/işgal/kontrol drop ödülleri, özel + savaşçı havuzu
     dağıtımı (8303..8315), faz puanı + sezon sonu posta ödülü, çok haftalı offline
     catch-up, audit/ledger, legacy delegasyon; `test_natural_fort_war.py` 71 check.
-  - Triangle War / Strongest Kingdom (activity 2920001) aktivite katmanı
-    (`triangle_war.py` + `triangle_war_config.json`): 22 istek ucu (Vote/SignUp/
-    dispatch/komutan/formasyon/kayıt/show_info/settle/history/score), 6 günlük
-    estimated haftalık çizelge (Vote 2g → SignUp 2g → Matching 1g → Fighting 1g →
-    Pazar kapalı), 5 `match_time_stage` slotu, 94 bina/93 konum/126 kenar/28 NPC
-    (warzone katmanı için hazır), 3 ittifak + 7 kişisel + 30 exploit ödül satırı;
-    doğal kapılar 1507/1508/3503; tek gerçek ittifak için config bye sonucu ve
-    `match_bye_alliance_reward` + `match_bye_personal_reward` birleşik
-    `Triangle War Bye Reward` postası; `notify_alliance_triangle_war_info` +
-    `notify_new_mail_syn`; Pazartesi arşiv/reset + formasyon korunumu; offline
-    beraberinde mail push; audit/ledger; `test_natural_triangle_war.py` 62 check.
-    **Warzone map katmanı (19 req + 6 cheat + harita notify'ları) henüz yok; doğalda
-    3503.**
+  - Triangle War / Strongest Kingdom (activity 2920001) aktivite + solo warzone
+    (`triangle_war.py` + `triangle_war_config.json`): 22 aktivite + 19 savaş alanı
+    istek ucu (enter/map_info/del_watch/march_move/rush/retreat/revive/speedup/
+    battle_speedup/conscription/dismiss/quit/score_rank/apply_for_lord/appoint_lord/
+    get_player_info_by_appoint/get_building_battle_report(_detail)/heartbeat), 6 cheat
+    doğalda 3503, 94 bina + 94 konum, `from`/`bidirect` alanlı 126 kenar, 28 NPC,
+    30 hızlandırma item'ı; 6 günlük estimated haftalık çizelge (Vote 2g → SignUp 2g →
+    Matching 1g → Fighting 1g → Pazar kapalı), 5 `match_time_stage` slotu, 3 ittifak
+    + 7 kişisel + 30 exploit ödül satırı; doğal kapılar 1507/1508/3503. Fighting
+    başında yerel hesap savaşçı/yedekse `is_bye=false` ile solo NPC korumalı savaş
+    alanı açılır (`match_count=max(gerçek,15)`, NPC gücü ×0.15 estimated): dolu
+    formasyon başına base 101'de march, Dijkstra yol + yakıt, 180/1200/2400/3600s
+    aşamalı bina kilidi, NPC savaşları (fight_time merkez 5s / dış 10s), kazanma
+    fetih + extra_goal (merkez 50000) + %10 kayıp, kayıp %60 + 60s otomatik revive,
+    manuel revive 600 yakıt/sn, conscription %12 yakıt, speedup item/elmas,
+    battle_speedup 5000 elmas/-1s, lord atama/başvuru, rapor + `battle_report` struct,
+    client `GetScore` skoru, savaş sonu rank1 ittifak + rank1 kişisel + exploit
+    aralığı birleşik `Triangle War Reward` postası, `warzone_result`, gerçek
+    sıralamayla `like_mvp`, offline catch-up ve haftalık `history` arşivi (skor map +
+    MVP). Yerel savaşçısı olmayan imzalı legion eski config **bye** akışını korur
+    (`Triangle War Bye Reward`, yalnız ittifak postası); `notify_alliance_triangle_war_info`
+    + `notify_new_mail_syn`; audit/ledger; legacy 22 + 19 delegasyon;
+    `test_natural_triangle_war.py` 130 check. Solo NPC %15, kayıp oranları, NPC seçimi
+    ve elmas hızlandırma estimated; rakip ittifak/oyuncu yok.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: Triangle War warzone map katmanı (enter/map/march/building/
-  battle report/food/revive/speedup), kalan `features_more` etkinlik aileleri
-  (Frostfire War, SLG 3 League, kalan küçük etkinlikler), Arena SLG cross-server,
-  Truck Escort expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama,
-  Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
+- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Frostfire War,
+  SLG 3 League, kalan küçük etkinlikler), Arena SLG cross-server (`arena_type=4`),
+  Truck Escort expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal
+  Fırın 1 E2E doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
   Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune,
   Başkomutan Ekipmanı/Tılsımı, Arena SLG haftalık sezon settlement, Fortress /
-  Fort War ve Triangle War aktivite katmanı dahil yeni modüller diskte/repoda olup
-  yeniden başlatmada yüklenir.
+  Fort War, Triangle War aktivite katmanı ve solo warzone harita katmanı dahil yeni
+  modüller diskte/repoda olup yeniden başlatmada yüklenir.

@@ -37,6 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_pet_config as G  # noqa: E402
+import speedup_items as SI  # noqa: E402
 
 TMP = G.TMP_LUA
 OUT = Path(__file__).resolve().parent / "triangle_war_config.json"
@@ -314,14 +315,24 @@ def main() -> None:
 
     map_b = _parse_direct_return("game_config_custom_trianglewar_map_building")
     map_buildings = {}
-    for k, r in (map_b.items() if isinstance(map_b, dict) else []):
-        if not isinstance(r, dict) or not isinstance(r.get("pos"), list):
-            continue
-        map_buildings[str(_int(k))] = {
-            "id": _int(k),
-            "pos": [float(x) for x in r["pos"] if isinstance(x, (int, float))],
-        }
-    assert len(map_buildings) >= 90
+    if isinstance(map_b, dict):
+        # Lua array entry [1] is the center building (id 1); map entries carry
+        # explicit ids (101..331).
+        for i, r in enumerate(map_b.get("_list") or [], 1):
+            if isinstance(r, dict) and isinstance(r.get("pos"), list):
+                map_buildings[str(i)] = {
+                    "id": i,
+                    "pos": [float(x) for x in r["pos"] if isinstance(x, (int, float))],
+                }
+        for k, r in map_b.items():
+            if k == "_list" or not isinstance(r, dict) or not isinstance(r.get("pos"), list):
+                continue
+            map_buildings[str(_int(k))] = {
+                "id": _int(k),
+                "pos": [float(x) for x in r["pos"] if isinstance(x, (int, float))],
+            }
+    assert len(map_buildings) == 94
+    assert map_buildings["1"]["pos"] == [70.5, 0.0, 68.5]
 
     refs, _ = _parse_slots("game_config_default_triangle_war_edge")
     edges = {}
@@ -329,12 +340,19 @@ def main() -> None:
         if isinstance(r, dict):
             edges[str(_int(k))] = {
                 "road_id": _int(r.get("road_id"), _int(k)),
-                "distance": _int(r.get("distance")),
+                # BuildMeta default: from=1, distance=60, cost_food=1500,
+                # bidirect=1, type=false
+                "from": _int(r.get("from"), 1),
                 "to": _int(r.get("to")),
-                "cost_food": _int(r.get("cost_food")),
+                "distance": _int(r.get("distance"), 60),
+                "cost_food": _int(r.get("cost_food"), 1500),
                 "type": bool(r.get("type")),
+                "bidirect": _int(r.get("bidirect"), 0),
             }
-    assert len(edges) > 50
+    assert len(edges) == 126
+    assert edges["1128"]["from"] == 1 and edges["1128"]["to"] == 128
+    assert edges["1128"]["cost_food"] == 5500 and edges["1128"]["bidirect"] == 1
+    assert edges["101108"]["from"] == 101 and edges["101108"]["distance"] == 90
 
     refs, _ = _parse_slots("game_config_default_strongest_king_guide")
     guide = []
@@ -394,12 +412,16 @@ def main() -> None:
         "guide": guide,
         "records": records_cfg,
         "rules": rules,
+        # 30 client speedup items (200101..200506) with real durations used by
+        # march_speedup (shared extraction from item_config use_type 3..7).
+        "speedup_items": SI.extract(),
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    print("wrote triangle_war_config.json %d bytes; buildings %d edges %d npcs %d "
-          "rewards A%d P%d E%d" % (
-              OUT.stat().st_size, len(buildings), len(edges), len(npcs),
-              len(alliance_rewards), len(personal_rewards), len(exploits)))
+    print("wrote triangle_war_config.json %d bytes; buildings %d positions %d edges %d npcs %d "
+          "rewards A%d P%d E%d speedups %d" % (
+              OUT.stat().st_size, len(buildings), len(map_buildings), len(edges), len(npcs),
+              len(alliance_rewards), len(personal_rewards), len(exploits),
+              len(out["speedup_items"])))
 
 
 if __name__ == "__main__":

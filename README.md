@@ -48,7 +48,8 @@ a SQLite record/audit layer.
   Escort, Alliance Mobilization, Brawl War / Wild Brawl, Mia's Fortune /
   Divination Room, Chief Gear & Chief Charm (lords equipment / gems),
   Fortress / Fort War (PivotFight alliance stronghold season), Triangle War /
-  Strongest Kingdom (activity 2920001, alliance activity layer).
+  Strongest Kingdom (activity 2920001, alliance activity layer + solo NPC
+  warzone map).
 - **Natural new player (Furnace 1):** In a new/empty state the account starts
   only with `build_Initialize` starting buildings (301/308/309/332),
   `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
@@ -464,10 +465,11 @@ a SQLite record/audit layer.
   [7200,43200,50400,68400,75600], battle limit 30, substitute limit 10,
   troop_num 3, voting Furnace 16, legion 2 gate alliance lv 6 + 40 weekly
   logins; 3 alliance rank rewards, 7 personal rank rewards, 30 exploit rows,
-  4 battle conditions, 94 buildings + 93 map positions + 126 edges + 28 NPCs
-  for the future warzone layer). Weekly estimated schedule: Monday 00 UTC
-  Vote (Mon-Tue) -> SignUp (Wed-Thu) -> Matching (Fri) -> Fighting (Sat) ->
-  Sunday closed. 22 request endpoints: vote, vote_notice, vote/request mail,
+  4 battle conditions, 94 buildings + 94 map positions + 126 edges with
+  `from`/`bidirect` + 28 NPCs + 30 speedup items). Weekly estimated schedule:
+  Monday 00 UTC Vote (Mon-Tue) -> SignUp (Wed-Thu) -> Matching (Fri) ->
+  Fighting (Sat) -> Sunday closed. 22 request endpoints: vote, vote_notice,
+  vote/request mail,
   sign_up, login_weekly, allowed_alliance, dispatch, dispatch_operator,
   onekey_dispatch (phase > 1), ask/forbid_for_battle, appoint_commander,
   records, get/set_formations, get_show_info, player/alliance_settle,
@@ -476,25 +478,43 @@ a SQLite record/audit layer.
   voting/ask/forbid/one-key (3503). Signs up 1..4 distinct time slots,
   validates fighter/substitute limits and forbidden lists, stores owned-hero
   formations, commander slots, chronological operation records and supports
-  settlements. In the single-player world only one real alliance exists, so
-  every signed legion resolves as a config bye at Fighting start
-  (`is_bye=true`, own camp 1 show_info, warzone timestamps from
-  match_time_stage); `match_bye_alliance_reward` + (when the local player is
-  a fighter/substitute) `match_bye_personal_reward` are merged into a
-  `Triangle War Bye Reward` mail (`notify_new_mail_syn`); natural mail
-  receive routes resources to resources + ledger and items to backpack.
-  Monday rollover archives history (index, own camp, fight window, score map),
-  resets cycle state, keeps formations and preserves pending mail pushes.
+  settlements. At Fighting start a signed legion whose local account is a
+  fighter/substitute enters a **solo NPC-guarded warzone** (`is_bye=false`,
+  `match_count=max(real,15)` for the client's matching_need_number check,
+  real 94-building / 126-edge / 28-NPC config map, NPC power x0.15 estimated):
+  19 request endpoints (enter_warzone, map_info, del_watch, march_move,
+  march_rush, march_retreat, march_revive, march_speedup, battle_speedup,
+  march_conscription, march_dismiss, quit_warzone, score_rank, apply_for_lord,
+  appoint_lord, get_player_info_by_appoint, get_building_battle_report,
+  get_building_battle_report_detail, heartbeat) + map/march/building/result
+  notifications. One working march per non-empty saved formation spawns at
+  base 101 (full 3x100000 soldiers, power = player_power / formations);
+  Dijkstra path on triangle_war_edge with per-edge fuel, 180/1200/2400/3600s
+  battle stages gate building unlock_stage, NPC battles after `fight_time`
+  (center 5s, others 10s), win captures + first-capture extra_goal (center
+  50000) + 10% loss, loss kills 60% and auto-revives after 60s, manual revive
+  costs 600 food per remaining second, conscription ceil(missing x 0.12)
+  food, speedup via 30 real speedup items or 5 diamonds per started minute
+  (estimated), battle speedup 5000 diamonds per -1s. Score follows client
+  GetScore: capture_goal x floor(held seconds) per owned building + extra
+  score. Warzone end settles rank1 alliance reward + rank1 personal reward +
+  matching exploit reward row into a `Triangle War Reward` mail, pushes
+  `notify_triangle_war_warzone_result` / camp / info / new mail, and archives
+  history with score_map + MVP; offline catch-ups (including never-entered
+  alliance-only reward and rollover) are handled inside ensure_state/tick.
+  A signed legion with no local combatant keeps the config bye flow
+  (`Triangle War Bye Reward`, alliance-only mail; no invented rival alliance).
+  Natural mail receive routes resources to resources + ledger and items to
+  backpack; Monday rollover resets cycle state while keeping formations.
   Login init push `notify_alliance_triangle_war_info` is added for real
   alliances (fresh accounts stay at 56 pushes; qualified truck escort test
-  expects 58). Legacy fixtures delegate to features_more.
-  `tools/test_natural_triangle_war.py` **62** checks. Details:
-  `raporlar/PROJECT_STATUS.md` section 36. **Not yet implemented:** warzone
-  map layer (enter/map_info/marches/buildings/lord/battle report/food/
-  revive/speedup/heartbeat, 19 requests + 6 cheats + map notifications);
-  those natural endpoints keep the previous 3503 behavior, no fake warzone
-  state is created, and the single-player bye flow does not award rank/exploit
-  rewards or MVP.
+  expects 58). 6 cheat endpoints stay 3503 in natural mode; legacy fixtures
+  delegate all 22 + 19 handlers to previous handlers.
+  `tools/test_natural_triangle_war.py` **130** checks. Details:
+  `raporlar/PROJECT_STATUS.md` sections 36-37. Solo assumptions (NPC x0.15,
+  10%/60% battle losses, match_count relaxation, deterministic NPC pick
+  `bid % rows`, diamond speedup price) are marked estimated; there is no
+  rival alliance/player, so only rank1 / group1 rewards are reachable.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -629,8 +649,8 @@ WOS-Private-Server/
 │  ├─ lords_equipment_config.json   # 906 gear + 228 gem rows, next chains, day gates, costs
 │  ├─ fort_war.py                   # Fortress / Fort War (PivotFight, alliance stronghold season)
 │  ├─ fort_war_config.json          # 16 forts, 304 buildings, 25 goals, 2432 special rewards, drops
-│  ├─ triangle_war.py               # Triangle War / Strongest Kingdom 2920001 (activity layer)
-│  ├─ triangle_war_config.json      # vote/signup rules, rewards, 94 buildings, edges, NPCs
+│  ├─ triangle_war.py               # Triangle War / Strongest Kingdom 2920001 (activity + solo warzone)
+│  ├─ triangle_war_config.json      # vote/signup rules, rewards, 94 buildings, 126 edges, NPCs, 30 speedups
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
@@ -788,7 +808,8 @@ katmanı ile çalışır.
   Tundra Trade Route / Truck Escort, Alliance Mobilization, Brawl War / Wild
   Brawl, Mia's Fortune / Divination Room, Başkomutan Ekipmanı / Tılsımı
   (Chief Gear & Chief Charm), Fortress / Fort War (PivotFight ittifak kale sezonu),
-  Triangle War / Strongest Kingdom (activity 2920001 aktivite katmanı).
+  Triangle War / Strongest Kingdom (activity 2920001 aktivite + solo NPC
+  savaş alanı harita katmanı).
 - **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
   başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
   4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
@@ -1169,35 +1190,54 @@ katmanı ile çalışır.
   [7200,43200,50400,68400,75600], savaş limiti 30, yedek limiti 10, troop_num
   3, oy için Fırın 16, legion 2 kapısı ittifak lv 6 + 40 haftalık giriş; 3
   ittifak sıra ödülü, 7 kişisel sıra ödülü, 30 exploit satırı, 4 savaş koşulu,
-  gelecekteki warzone katmanı için 94 bina + 93 harita konumu + 126 kenar + 28
-  NPC). Haftalık estimated çizelge: Pazartesi 00 UTC Vote (Pzt-Sal) → SignUp
-  (Çrş-Prş) → Matching (Cum) → Fighting (Cmt) → Pazar kapalı. 22 istek ucu:
-  vote, vote_notice, vote/request mail, sign_up, login_weekly,
-  allowed_alliance, dispatch, dispatch_operator, onekey_dispatch (faz > 1),
-  ask/forbid_for_battle, appoint_commander, records, get/set_formations,
-  get_show_info, player/alliance_settle, player_score, like_mvp, get_history.
-  Doğal kapılar: ittifak yoksa 1507 (state/audit yok, taze 56 push); manager
-  işlemleri R4+ (1508); oy/ask/forbid/one-key Fırın 16 ister (3503). Başvuru
-  1..4 farklı zaman slotu, savaşçı/yedek limitleri ve yasaklı listesi
-  doğrulanır, sahip olunan kahramanlarla formasyon, komutan slotları,
-  kronolojik operasyon kayıtları ve settlement uygulanır. Tek oyunculu
-  dünyada tek gerçek ittifak olduğundan Fighting başında imzalı her legion
-  config **bye** kabul edilir (`is_bye=true`, kendi camp 1 show_info, savaş
-  süresi `match_time_stage`); `match_bye_alliance_reward` + (yerel oyuncu
-  savaşçı/yedekse) `match_bye_personal_reward` birleşik `Triangle War Bye
-  Reward` postasına yazılır (`notify_new_mail_syn`); doğal mail receive
-  kaynakları resources+ledger'a, item'ları backpack'e ekler. Pazartesi
-  devrinde history arşivlenir (index, kendi camp, savaş penceresi, skor map),
-  cycle state sıfırlanır, formasyonlar korunur ve bekleyen mail push'ları
-  kaybolmaz. Gerçek ittifakta login init push'una
+  94 bina + 94 harita konumu + `from`/`bidirect` alanlı 126 kenar + 28 NPC +
+  30 hızlandırma item'ı). Haftalık estimated çizelge: Pazartesi 00 UTC Vote
+  (Pzt-Sal) → SignUp (Çrş-Prş) → Matching (Cum) → Fighting (Cmt) → Pazar
+  kapalı. 22 istek ucu: vote, vote_notice, vote/request mail, sign_up,
+  login_weekly, allowed_alliance, dispatch, dispatch_operator, onekey_dispatch
+  (faz > 1), ask/forbid_for_battle, appoint_commander, records,
+  get/set_formations, get_show_info, player/alliance_settle, player_score,
+  like_mvp, get_history. Doğal kapılar: ittifak yoksa 1507 (state/audit yok,
+  taze 56 push); manager işlemleri R4+ (1508); oy/ask/forbid/one-key Fırın 16
+  ister (3503). Başvuru 1..4 farklı zaman slotu, savaşçı/yedek limitleri ve
+  yasaklı listesi doğrulanır, sahip olunan kahramanlarla formasyon, komutan
+  slotları, kronolojik operasyon kayıtları ve settlement uygulanır. Fighting
+  başında yerel hesap savaşçı/yedekse **solo NPC korumalı savaş alanı** açılır
+  (`is_bye=false`, client giriş şartı için `match_count=max(gerçek,15)`,
+  gerçek 94 bina/126 kenar/28 NPC config haritası, NPC gücü ×0.15 estimated):
+  19 istek ucu (enter_warzone, map_info, del_watch, march_move, march_rush,
+  march_retreat, march_revive, march_speedup, battle_speedup,
+  march_conscription, march_dismiss, quit_warzone, score_rank,
+  apply_for_lord, appoint_lord, get_player_info_by_appoint,
+  get_building_battle_report, get_building_battle_report_detail, heartbeat) +
+  harita/march/bina/sonuç bildirimleri. Dolu her kayıtlı formasyon için base
+  101'de çalışan march yaratılır (tam 3×100000 asker, güç = oyuncu gücü /
+  formasyon sayısı); `triangle_war_edge` üzerinde Dijkstra yol + kenar başına
+  yakıt, 180/1200/2400/3600s savaş aşamalarıyla `unlock_stage` kilidi, NPC
+  savaşı `fight_time` sonra (merkez 5s, dış 10s); kazanma binayı alır + ilk
+  fetih `extra_goal` (merkez 50000) + %10 kayıp, kaybetme %60 kayıp + 60s
+  otomatik revive; manuel revive kalan saniye başına 600 yakıt; conscription
+  `ceil(eksik×0.12)` yakıt; 30 gerçek speedup item'ı veya başlayan dakika
+  başına 5 elmas (estimated); battle_speedup 5000 elmas/-1s. Skor client
+  `GetScore`: sahip olunan bina başına `capture_goal × floor(tutulan saniye)`
+  + extra skor. Savaş alanı sonunda rank1 ittifak + rank1 kişisel + exploit
+  aralığı ödülü birleşik `Triangle War Reward` postasına yazılır,
+  `notify_triangle_war_warzone_result`/camp/info/yeni posta push edilir,
+  history skor map + MVP ile arşivlenir; offline catch-up (hiç girilmemiş
+  savaşçı için yalnız ittifak ödülü ve hafta devri dahil) ensure_state/tick
+  içinde çözülür. Yerel savaşçısı olmayan imzalı legion eski config **bye**
+  akışını korur (`Triangle War Bye Reward`, yalnız ittifak postası; rakip
+  ittifak/oyuncu uydurulmaz). Doğal mail receive kaynakları resources+ledger'a,
+  item'ları backpack'e ekler; Pazartesi devrinde cycle state sıfırlanır,
+  formasyonlar korunur. Gerçek ittifakta login init push'una
   `notify_alliance_triangle_war_info` eklenir (taze hesap 56 push'ta kalır;
-  nitelikli truck escort testi 58 bekler). Legacy fixture'lar features_more'a
-  delege eder. `tools/test_natural_triangle_war.py` **62** check. Ayrıntı:
-  `raporlar/PROJECT_STATUS.md` bölüm 36. **Henüz yok:** warzone map katmanı
-  (enter/map_info/march/building/lord/battle report/food/revive/speedup/
-  heartbeat; 19 istek + 6 cheat + harita bildirimleri); bu doğal uçlar önceki
-  3503 davranışını korur, sahte savaş alanı state'i oluşturulmaz ve tek
-  oyunculu bye akışı rank/exploit ödülü veya MVP vermez.
+  nitelikli truck escort testi 58 bekler). 6 cheat ucu doğalda 3503; legacy
+  fixture'lar 22 + 19 ucu önceki handler'lara delege eder.
+  `tools/test_natural_triangle_war.py` **130** check. Ayrıntı:
+  `raporlar/PROJECT_STATUS.md` bölüm 36-37. Solo varsayımlar (NPC ×0.15,
+  %10/%60 kayıp, `match_count` gevşetmesi, deterministik NPC seçimi
+  `bid % rows`, elmas hızlandırma fiyatı) estimated işaretlidir; rakip
+  ittifak/oyuncu olmadığından yalnız rank1 / group1 ödülleri ulaşılabilir.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -1333,8 +1373,8 @@ WOS-Private-Server/
 │  ├─ lords_equipment_config.json   # 906 ekipman + 228 gem satırı, next zincirleri, gün kapıları, maliyetler
 │  ├─ fort_war.py                   # Fortress / Fort War (PivotFight, ittifak kale sezonu)
 │  ├─ fort_war_config.json          # 16 kale, 304 bina, 25 hedef, 2432 özel ödül, drop tabloları
-│  ├─ triangle_war.py               # Triangle War / Strongest Kingdom 2920001 (aktivite katmanı)
-│  ├─ triangle_war_config.json      # oy/başvuru kuralları, ödüller, 94 bina, kenarlar, NPC'ler
+│  ├─ triangle_war.py               # Triangle War / Strongest Kingdom 2920001 (aktivite + solo warzone)
+│  ├─ triangle_war_config.json      # oy/başvuru kuralları, ödüller, 94 bina, 126 kenar, NPC'ler, 30 speedup item
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
