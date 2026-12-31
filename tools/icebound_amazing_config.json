@@ -1,0 +1,3678 @@
+{
+ "meta": {
+  "source": "client v1.35.46 decompiled Lua configs (icebound_amazing_*, drop_conf, gift_config, systemconfig*, activity_prefab)",
+  "activity_id": 2415001,
+  "activity_type": 2415,
+  "client_name_key": "frozen_treasure_name_01",
+  "english_name": "Frosty Fortune (Hunt Treasure / Frozen Treasure)",
+  "schedule_estimated": true,
+  "board_roll": "server_rolls_each_opened_chest_with_drop_rates",
+  "gift_purchases_unmodeled": true,
+  "treasure_hunt_drill_unmodeled": true,
+  "notes": [
+   "Client prefab 2415001 has no duration; 7 days / ~28-day cycle / server days 16..22 are estimated from official + community guides.",
+   "Eligibility: official Help Center generic requirement is Furnace Lv.6+ (community guide mentions Lv.10+); server day >= 8 is estimated to keep fresh F1/day1 accounts on the 56-push baseline.",
+   "Currency 620115 (Gems of Enigma) comes from Treasure Hunt Drill (Frozen Soil pass) and real-money packs, which are not in this module; 1 chest = 60 Gems, refresh = 90 Gems after 3 free/day, empty board refresh is free and does not consume the daily free.",
+   "9 chests per board; each unopened chest rarity is rolled from refresh_weight (Regular 67.5%, Exquisite 24%, Splendid 8.5%); opening rolls the drop_id rates (sum 10000).",
+   "Chest milestones (box_num 5..500) are cumulative opened count in one event run; reward_got keyed by threshold.",
+   "Big-prize winner feed records only exact single-item outcomes matching config special_reward pairs; no fake players."
+  ]
+ },
+ "schedule": {
+  "cycle_days": 28,
+  "active_days": 7,
+  "offset_days": 15,
+  "active_start_day": 16,
+  "active_end_day": 22,
+  "duration_sec": 604800,
+  "furnace_min": 6,
+  "min_server_day": 8,
+  "estimated": true
+ },
+ "system": {
+  "mail_id": 10118,
+  "brocast_num": 100,
+  "record_limit": 10,
+  "record_limit_first": 50,
+  "move_speed": 100,
+  "curve": [
+   [
+    0.08,
+    5
+   ],
+   [
+    0.18,
+    10
+   ],
+   [
+    0.28,
+    20
+   ],
+   [
+    0.38,
+    30
+   ],
+   [
+    0.48,
+    50
+   ],
+   [
+    0.58,
+    100
+   ],
+   [
+    0.68,
+    150
+   ],
+   [
+    0.78,
+    200
+   ],
+   [
+    0.88,
+    300
+   ],
+   [
+    0.98,
+    500
+   ],
+   [
+    1,
+    600
+   ]
+  ]
+ },
+ "activity_prefab": {
+  "activity_type": 2415,
+  "calendar_show_rule": 1,
+  "calendar_desc": "frozen_treasure_des_02",
+  "main_icon_id": 43,
+  "calendar_color": "calendar_bg_006",
+  "activity_name": "frozen_treasure_name_01",
+  "location_rule": 1,
+  "always_jump": 0,
+  "activity_icon": "activity_icon_2415001",
+  "slogan": "frozen_treasure_des_02",
+  "func_des": 41,
+  "calendar_show_reward": [
+   500220,
+   100003,
+   200103
+  ]
+ },
+ "config": {
+  "activity_id": 2415001,
+  "refresh_num": 90,
+  "refresh_free_time": 3,
+  "gift_group": 300070,
+  "lottery_num": 60,
+  "lottery_item": 620115,
+  "special_reward": [
+   620116,
+   100,
+   100081,
+   100
+  ]
+ },
+ "config_days": [
+  {
+   "warzone_day": 1,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501004
+   ],
+   "special_reward": [
+    620116,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 50,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501005
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 113,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501010
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 197,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501013
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 281,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501015
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 365,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501017
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 449,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501019
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 533,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501021
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 617,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501023
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 701,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501025
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 785,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501027
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 869,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501029
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 953,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501031
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 1037,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501033
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 1121,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501035
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 1205,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501037
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 1289,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501039
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 1373,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501041
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 1457,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501043
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  },
+  {
+   "warzone_day": 1541,
+   "calendar_show_reward": [
+    620116,
+    500220,
+    501045
+   ],
+   "special_reward": [
+    620116,
+    100,
+    100081,
+    100
+   ],
+   "activity_id": 2415001
+  }
+ ],
+ "lottery": [
+  {
+   "row_index": 1,
+   "warzone_day": 1,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800801,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 2,
+   "warzone_day": 1,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800802,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 3,
+   "warzone_day": 1,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800803,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 4,
+   "warzone_day": 145,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 5,
+   "warzone_day": 145,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 6,
+   "warzone_day": 145,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 7,
+   "warzone_day": 197,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 8,
+   "warzone_day": 197,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 9,
+   "warzone_day": 197,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 10,
+   "warzone_day": 281,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 11,
+   "warzone_day": 281,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 12,
+   "warzone_day": 281,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 13,
+   "warzone_day": 365,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 14,
+   "warzone_day": 365,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 15,
+   "warzone_day": 365,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 16,
+   "warzone_day": 449,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 17,
+   "warzone_day": 449,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 18,
+   "warzone_day": 449,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 19,
+   "warzone_day": 533,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 20,
+   "warzone_day": 533,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 21,
+   "warzone_day": 533,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 22,
+   "warzone_day": 617,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 23,
+   "warzone_day": 617,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 24,
+   "warzone_day": 617,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 25,
+   "warzone_day": 701,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 26,
+   "warzone_day": 701,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 27,
+   "warzone_day": 701,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 28,
+   "warzone_day": 785,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 29,
+   "warzone_day": 785,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 30,
+   "warzone_day": 785,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 31,
+   "warzone_day": 869,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 32,
+   "warzone_day": 869,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 33,
+   "warzone_day": 869,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 34,
+   "warzone_day": 953,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 35,
+   "warzone_day": 953,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 36,
+   "warzone_day": 953,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 37,
+   "warzone_day": 1037,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 38,
+   "warzone_day": 1037,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 39,
+   "warzone_day": 1037,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 40,
+   "warzone_day": 1121,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 41,
+   "warzone_day": 1121,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 42,
+   "warzone_day": 1121,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 43,
+   "warzone_day": 1205,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 44,
+   "warzone_day": 1205,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 45,
+   "warzone_day": 1205,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 46,
+   "warzone_day": 1289,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 47,
+   "warzone_day": 1289,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 48,
+   "warzone_day": 1289,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 49,
+   "warzone_day": 1373,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 50,
+   "warzone_day": 1373,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 51,
+   "warzone_day": 1373,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 52,
+   "warzone_day": 1457,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 53,
+   "warzone_day": 1457,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 54,
+   "warzone_day": 1457,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 55,
+   "warzone_day": 1541,
+   "box_type": 1,
+   "refresh_weight": 6750,
+   "drop_id": 800804,
+   "box_open": "box_bg_054",
+   "box_close": "box_bg_053",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 56,
+   "warzone_day": 1541,
+   "box_type": 2,
+   "refresh_weight": 2400,
+   "drop_id": 800805,
+   "box_open": "box_bg_058",
+   "box_close": "box_bg_057",
+   "activity_id": 2415001
+  },
+  {
+   "row_index": 57,
+   "warzone_day": 1541,
+   "box_type": 3,
+   "refresh_weight": 850,
+   "drop_id": 800806,
+   "box_open": "box_bg_056",
+   "box_close": "box_bg_055",
+   "activity_id": 2415001
+  }
+ ],
+ "lottery_days": [
+  {
+   "warzone_day": 1,
+   "rows": [
+    {
+     "row_index": 1,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800801
+    },
+    {
+     "row_index": 2,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800802
+    },
+    {
+     "row_index": 3,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800803
+    }
+   ]
+  },
+  {
+   "warzone_day": 145,
+   "rows": [
+    {
+     "row_index": 4,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 5,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 6,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 197,
+   "rows": [
+    {
+     "row_index": 7,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 8,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 9,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 281,
+   "rows": [
+    {
+     "row_index": 10,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 11,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 12,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 365,
+   "rows": [
+    {
+     "row_index": 13,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 14,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 15,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 449,
+   "rows": [
+    {
+     "row_index": 16,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 17,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 18,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 533,
+   "rows": [
+    {
+     "row_index": 19,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 20,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 21,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 617,
+   "rows": [
+    {
+     "row_index": 22,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 23,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 24,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 701,
+   "rows": [
+    {
+     "row_index": 25,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 26,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 27,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 785,
+   "rows": [
+    {
+     "row_index": 28,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 29,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 30,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 869,
+   "rows": [
+    {
+     "row_index": 31,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 32,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 33,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 953,
+   "rows": [
+    {
+     "row_index": 34,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 35,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 36,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 1037,
+   "rows": [
+    {
+     "row_index": 37,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 38,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 39,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 1121,
+   "rows": [
+    {
+     "row_index": 40,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 41,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 42,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 1205,
+   "rows": [
+    {
+     "row_index": 43,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 44,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 45,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 1289,
+   "rows": [
+    {
+     "row_index": 46,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 47,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 48,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 1373,
+   "rows": [
+    {
+     "row_index": 49,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 50,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 51,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 1457,
+   "rows": [
+    {
+     "row_index": 52,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 53,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 54,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  },
+  {
+   "warzone_day": 1541,
+   "rows": [
+    {
+     "row_index": 55,
+     "box_type": 1,
+     "refresh_weight": 6750,
+     "drop_id": 800804
+    },
+    {
+     "row_index": 56,
+     "box_type": 2,
+     "refresh_weight": 2400,
+     "drop_id": 800805
+    },
+    {
+     "row_index": 57,
+     "box_type": 3,
+     "refresh_weight": 850,
+     "drop_id": 800806
+    }
+   ]
+  }
+ ],
+ "reward_days": [
+  {
+   "warzone_day": 1,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501004,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501004,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 50,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501005,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501005,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 113,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501010,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501010,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 197,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501013,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501013,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 281,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501015,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501015,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 365,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501017,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501017,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 449,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501019,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501019,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 533,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501021,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501021,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 617,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501023,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501023,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 701,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501025,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501025,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 785,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501027,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501027,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 869,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501029,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501029,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 953,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501031,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501031,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 1037,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501033,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501033,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 1121,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501035,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501035,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 1205,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501037,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501037,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 1289,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501039,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501039,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 1373,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501041,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501041,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 1457,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501043,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501043,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "warzone_day": 1541,
+   "milestones": [
+    {
+     "box_num": 5,
+     "reward": [
+      100004,
+      1
+     ]
+    },
+    {
+     "box_num": 10,
+     "reward": [
+      500231,
+      5
+     ]
+    },
+    {
+     "box_num": 20,
+     "reward": [
+      620116,
+      30
+     ]
+    },
+    {
+     "box_num": 30,
+     "reward": [
+      500231,
+      10
+     ]
+    },
+    {
+     "box_num": 50,
+     "reward": [
+      620116,
+      50
+     ]
+    },
+    {
+     "box_num": 100,
+     "reward": [
+      501045,
+      20
+     ]
+    },
+    {
+     "box_num": 150,
+     "reward": [
+      620116,
+      100
+     ]
+    },
+    {
+     "box_num": 200,
+     "reward": [
+      500220,
+      20
+     ]
+    },
+    {
+     "box_num": 300,
+     "reward": [
+      620116,
+      200
+     ]
+    },
+    {
+     "box_num": 500,
+     "reward": [
+      501045,
+      30
+     ]
+    }
+   ]
+  }
+ ],
+ "drops": {
+  "800801": {
+   "drop_id": 800801,
+   "rates": [
+    {
+     "item": 620116,
+     "count": 100,
+     "weight": 30
+    },
+    {
+     "item": 620116,
+     "count": 6,
+     "weight": 1070
+    },
+    {
+     "item": 620116,
+     "count": 2,
+     "weight": 4050
+    },
+    {
+     "item": 510006,
+     "count": 1,
+     "weight": 1000
+    },
+    {
+     "item": 500220,
+     "count": 3,
+     "weight": 100
+    },
+    {
+     "item": 500220,
+     "count": 2,
+     "weight": 400
+    },
+    {
+     "item": 500220,
+     "count": 1,
+     "weight": 1300
+    },
+    {
+     "item": 510001,
+     "count": 1,
+     "weight": 2050
+    }
+   ],
+   "weight_sum": 10000,
+   "show_num": [
+    "100",
+    "6",
+    "2",
+    "1",
+    "3",
+    "2",
+    "1",
+    "1"
+   ],
+   "probability_desc": [
+    "0.30",
+    "10.70",
+    "40.50",
+    "10.00",
+    "1.00",
+    "4.00",
+    "13.00",
+    "20.50"
+   ],
+   "get_desc": 1,
+   "box_type": 1
+  },
+  "800802": {
+   "drop_id": 800802,
+   "rates": [
+    {
+     "item": 620116,
+     "count": 100,
+     "weight": 50
+    },
+    {
+     "item": 620116,
+     "count": 20,
+     "weight": 600
+    },
+    {
+     "item": 620116,
+     "count": 6,
+     "weight": 4200
+    },
+    {
+     "item": 510006,
+     "count": 3,
+     "weight": 900
+    },
+    {
+     "item": 500220,
+     "count": 3,
+     "weight": 100
+    },
+    {
+     "item": 500220,
+     "count": 2,
+     "weight": 500
+    },
+    {
+     "item": 500220,
+     "count": 1,
+     "weight": 1600
+    },
+    {
+     "item": 510001,
+     "count": 1,
+     "weight": 2050
+    }
+   ],
+   "weight_sum": 10000,
+   "show_num": [
+    "100",
+    "20",
+    "6",
+    "3",
+    "3",
+    "2",
+    "1",
+    "1"
+   ],
+   "probability_desc": [
+    "0.50",
+    "6.00",
+    "42.00",
+    "9.00",
+    "1.00",
+    "5.00",
+    "16.00",
+    "20.50"
+   ],
+   "get_desc": 1,
+   "box_type": 2
+  },
+  "800803": {
+   "drop_id": 800803,
+   "rates": [
+    {
+     "item": 620116,
+     "count": 100,
+     "weight": 200
+    },
+    {
+     "item": 620116,
+     "count": 50,
+     "weight": 600
+    },
+    {
+     "item": 620116,
+     "count": 20,
+     "weight": 4200
+    },
+    {
+     "item": 510006,
+     "count": 10,
+     "weight": 900
+    },
+    {
+     "item": 500220,
+     "count": 5,
+     "weight": 100
+    },
+    {
+     "item": 500220,
+     "count": 3,
+     "weight": 500
+    },
+    {
+     "item": 500220,
+     "count": 1,
+     "weight": 1500
+    },
+    {
+     "item": 510001,
+     "count": 1,
+     "weight": 2000
+    }
+   ],
+   "weight_sum": 10000,
+   "show_num": [
+    "100",
+    "50",
+    "20",
+    "10",
+    "5",
+    "3",
+    "1",
+    "1"
+   ],
+   "probability_desc": [
+    "2.00",
+    "6.00",
+    "42.00",
+    "9.00",
+    "1.00",
+    "5.00",
+    "15.00",
+    "20.00"
+   ],
+   "get_desc": 1,
+   "box_type": 3
+  },
+  "800804": {
+   "drop_id": 800804,
+   "rates": [
+    {
+     "item": 620116,
+     "count": 100,
+     "weight": 30
+    },
+    {
+     "item": 620116,
+     "count": 6,
+     "weight": 1070
+    },
+    {
+     "item": 620116,
+     "count": 2,
+     "weight": 4050
+    },
+    {
+     "item": 510006,
+     "count": 1,
+     "weight": 1000
+    },
+    {
+     "item": 500220,
+     "count": 3,
+     "weight": 100
+    },
+    {
+     "item": 500220,
+     "count": 2,
+     "weight": 400
+    },
+    {
+     "item": 500220,
+     "count": 1,
+     "weight": 1300
+    },
+    {
+     "item": 510001,
+     "count": 1,
+     "weight": 800
+    },
+    {
+     "item": 100081,
+     "count": 20,
+     "weight": 50
+    },
+    {
+     "item": 100081,
+     "count": 5,
+     "weight": 400
+    },
+    {
+     "item": 100081,
+     "count": 2,
+     "weight": 800
+    }
+   ],
+   "weight_sum": 10000,
+   "show_num": [
+    "100",
+    "6",
+    "2",
+    "1",
+    "3",
+    "2",
+    "1",
+    "1",
+    "20",
+    "5",
+    "2"
+   ],
+   "probability_desc": [
+    "0.30",
+    "10.70",
+    "40.50",
+    "10.00",
+    "1.00",
+    "4.00",
+    "13.00",
+    "8.00",
+    "0.50",
+    "4.00",
+    "8.00"
+   ],
+   "get_desc": 1,
+   "box_type": 1
+  },
+  "800805": {
+   "drop_id": 800805,
+   "rates": [
+    {
+     "item": 620116,
+     "count": 100,
+     "weight": 50
+    },
+    {
+     "item": 620116,
+     "count": 20,
+     "weight": 600
+    },
+    {
+     "item": 620116,
+     "count": 6,
+     "weight": 4200
+    },
+    {
+     "item": 510006,
+     "count": 3,
+     "weight": 900
+    },
+    {
+     "item": 500220,
+     "count": 3,
+     "weight": 100
+    },
+    {
+     "item": 500220,
+     "count": 2,
+     "weight": 500
+    },
+    {
+     "item": 500220,
+     "count": 1,
+     "weight": 1600
+    },
+    {
+     "item": 510001,
+     "count": 1,
+     "weight": 800
+    },
+    {
+     "item": 100081,
+     "count": 50,
+     "weight": 50
+    },
+    {
+     "item": 100081,
+     "count": 10,
+     "weight": 400
+    },
+    {
+     "item": 100081,
+     "count": 5,
+     "weight": 800
+    }
+   ],
+   "weight_sum": 10000,
+   "show_num": [
+    "100",
+    "20",
+    "6",
+    "3",
+    "3",
+    "2",
+    "1",
+    "1",
+    "50",
+    "10",
+    "5"
+   ],
+   "probability_desc": [
+    "0.50",
+    "6.00",
+    "42.00",
+    "9.00",
+    "1.00",
+    "5.00",
+    "16.00",
+    "8.00",
+    "0.50",
+    "4.00",
+    "8.00"
+   ],
+   "get_desc": 1,
+   "box_type": 2
+  },
+  "800806": {
+   "drop_id": 800806,
+   "rates": [
+    {
+     "item": 620116,
+     "count": 100,
+     "weight": 200
+    },
+    {
+     "item": 620116,
+     "count": 50,
+     "weight": 600
+    },
+    {
+     "item": 620116,
+     "count": 20,
+     "weight": 4200
+    },
+    {
+     "item": 510006,
+     "count": 10,
+     "weight": 900
+    },
+    {
+     "item": 500220,
+     "count": 5,
+     "weight": 100
+    },
+    {
+     "item": 500220,
+     "count": 3,
+     "weight": 500
+    },
+    {
+     "item": 500220,
+     "count": 1,
+     "weight": 1500
+    },
+    {
+     "item": 510001,
+     "count": 1,
+     "weight": 800
+    },
+    {
+     "item": 100081,
+     "count": 100,
+     "weight": 50
+    },
+    {
+     "item": 100081,
+     "count": 20,
+     "weight": 350
+    },
+    {
+     "item": 100081,
+     "count": 10,
+     "weight": 800
+    }
+   ],
+   "weight_sum": 10000,
+   "show_num": [
+    "100",
+    "50",
+    "20",
+    "10",
+    "5",
+    "3",
+    "1",
+    "1",
+    "100",
+    "20",
+    "10"
+   ],
+   "probability_desc": [
+    "2.00",
+    "6.00",
+    "42.00",
+    "9.00",
+    "1.00",
+    "5.00",
+    "15.00",
+    "8.00",
+    "0.50",
+    "3.50",
+    "8.00"
+   ],
+   "get_desc": 1,
+   "box_type": 3
+  }
+ },
+ "gifts": [
+  {
+   "id": 3000701,
+   "gift_group": 300070,
+   "gift_group_num": 1,
+   "payment_id": 110099,
+   "purchase_type": 2,
+   "purchase_num": 1,
+   "gift_name": "gift_name_300070",
+   "gift_reward": [
+    [
+     620115,
+     120
+    ],
+    [
+     620001,
+     5
+    ]
+   ],
+   "gift_show_reward": [
+    [
+     620115,
+     120
+    ],
+    [
+     620001,
+     5
+    ],
+    [
+     90101,
+     1
+    ]
+   ],
+   "discount": [
+    "1",
+    "2630%"
+   ],
+   "shop_menu_background": "frozensoil_single_bg_006"
+  },
+  {
+   "id": 3000702,
+   "gift_group": 300070,
+   "gift_group_num": 2,
+   "payment_id": 110299,
+   "purchase_type": 2,
+   "purchase_num": 1,
+   "gift_name": "gift_name_300070",
+   "gift_reward": [
+    [
+     620115,
+     360
+    ],
+    [
+     620001,
+     15
+    ]
+   ],
+   "gift_show_reward": [
+    [
+     620115,
+     360
+    ],
+    [
+     620001,
+     15
+    ],
+    [
+     90101,
+     1
+    ]
+   ],
+   "discount": [
+    "1",
+    "2610%"
+   ],
+   "shop_menu_background": "frozensoil_single_bg_006"
+  },
+  {
+   "id": 3000703,
+   "gift_group": 300070,
+   "gift_group_num": 3,
+   "payment_id": 110499,
+   "purchase_type": 2,
+   "purchase_num": 1,
+   "gift_name": "gift_name_300070",
+   "gift_reward": [
+    [
+     620115,
+     500
+    ],
+    [
+     620001,
+     25
+    ]
+   ],
+   "gift_show_reward": [
+    [
+     620115,
+     500
+    ],
+    [
+     620001,
+     25
+    ],
+    [
+     90101,
+     1
+    ]
+   ],
+   "discount": [
+    "1",
+    "2200%"
+   ],
+   "shop_menu_background": "frozensoil_single_bg_006"
+  },
+  {
+   "id": 3000704,
+   "gift_group": 300070,
+   "gift_group_num": 4,
+   "payment_id": 110999,
+   "purchase_type": 2,
+   "purchase_num": 1,
+   "gift_name": "gift_name_300070",
+   "gift_reward": [
+    [
+     620115,
+     900
+    ],
+    [
+     620001,
+     40
+    ]
+   ],
+   "gift_show_reward": [
+    [
+     620115,
+     900
+    ],
+    [
+     620001,
+     40
+    ],
+    [
+     90102,
+     1
+    ]
+   ],
+   "discount": [
+    "1",
+    "1960%"
+   ],
+   "shop_menu_background": "frozensoil_single_bg_006"
+  },
+  {
+   "id": 3000705,
+   "gift_group": 300070,
+   "gift_group_num": 5,
+   "payment_id": 111999,
+   "purchase_type": 2,
+   "purchase_num": 1,
+   "gift_name": "gift_name_300070",
+   "gift_reward": [
+    [
+     620115,
+     1700
+    ],
+    [
+     620001,
+     60
+    ]
+   ],
+   "gift_show_reward": [
+    [
+     620115,
+     1700
+    ],
+    [
+     620001,
+     60
+    ],
+    [
+     90103,
+     1
+    ]
+   ],
+   "discount": [
+    "1",
+    "1820%"
+   ],
+   "shop_menu_background": "frozensoil_single_bg_006"
+  },
+  {
+   "id": 3000706,
+   "gift_group": 300070,
+   "gift_group_num": 6,
+   "payment_id": 114999,
+   "purchase_type": 2,
+   "purchase_num": 1,
+   "gift_name": "gift_name_300070",
+   "gift_reward": [
+    [
+     620115,
+     3500
+    ],
+    [
+     620002,
+     12
+    ]
+   ],
+   "gift_show_reward": [
+    [
+     620115,
+     3500
+    ],
+    [
+     620002,
+     12
+    ],
+    [
+     90104,
+     1
+    ]
+   ],
+   "discount": [
+    "1",
+    "1500%"
+   ],
+   "shop_menu_background": "frozensoil_single_bg_006"
+  },
+  {
+   "id": 3000707,
+   "gift_group": 300070,
+   "gift_group_num": 7,
+   "payment_id": 119999,
+   "purchase_type": 2,
+   "purchase_num": 3,
+   "gift_name": "gift_name_300070",
+   "gift_reward": [
+    [
+     620115,
+     6000
+    ],
+    [
+     620002,
+     20
+    ]
+   ],
+   "gift_show_reward": [
+    [
+     620115,
+     6000
+    ],
+    [
+     620002,
+     20
+    ],
+    [
+     90105,
+     1
+    ]
+   ],
+   "discount": [
+    "1",
+    "1280%"
+   ],
+   "shop_menu_background": "frozensoil_single_bg_006"
+  }
+ ],
+ "errors": {
+  "10651": "index_not_exist",
+  "10652": "chest_opened",
+  "10653": "reward_had_gotten",
+  "10654": "progress_not_enough",
+  "10655": "progress_error"
+ }
+}

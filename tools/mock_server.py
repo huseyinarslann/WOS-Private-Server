@@ -87,6 +87,7 @@ import lost_treasurebox  # noqa: E402,F401  (Lost Treasurebox / FiveDaysRecharge
 import balloon  # noqa: E402,F401  (Balloon / Dead Shot: permanent activity 2965001)
 import souvenir  # noqa: E402,F401  (Souvenir / Birthday Card: backpack collectible cards + wishes)
 import duck_market  # noqa: E402,F401  (Duck Market / Wander Theater: activity 2953001)
+import icebound_amazing  # noqa: E402,F401  (Frosty Fortune / Hunt Treasure chest board 2415001)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
 import frostfire_war  # noqa: E402,F401  (Frostfire Mine / MineWar 2417001)
@@ -624,6 +625,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[duck_market init] failed: %r" % (_e,), flush=True)
         duck_market_pushes = []
+    # Frosty Fortune / Hunt Treasure (activity 2415001): read-only
+    # notify_icebound_amazing_info for eligible accounts during the estimated
+    # 7-day window (server days 16..22 of each 28-day cycle; Furnace >= 6).
+    icebound_pushes = []
+    try:
+        icebound_pushes = icebound_amazing.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[icebound_amazing init] failed: %r" % (_e,), flush=True)
+        icebound_pushes = []
     # Fortress / Fort War (PivotFight): notify_fortwar_activity_init only for
     # natural accounts with a qualifying real alliance (level >= 4); fresh
     # Furnace-1 accounts stay at the 56-push baseline.
@@ -749,6 +759,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *balloon_pushes,
         *souvenir_pushes,
         *duck_market_pushes,
+        *icebound_pushes,
         *fort_pushes,
         *triangle_pushes,
         *frostfire_pushes,
@@ -1598,6 +1609,11 @@ class MockServer:
                 duck_market.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[duck_market tick] failed: %r" % (e,))
+
+            try:
+                icebound_amazing.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[icebound_amazing tick] failed: %r" % (e,))
 
             try:
                 fort_war.tick(self, conn, now)
