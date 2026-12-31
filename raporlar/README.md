@@ -493,3 +493,21 @@ dosyasının ilk bölümüne bakın.
   164 ödeme yok→0; canlı sunucu PID 19464, canlı hesap gün 2'de (UTC
   midnight) etkinleşir; `test_natural_daily_activity.py` 57, 46/46 natural
   test PASS, smoke 2088/2088 legacy+natural.
+- **Curious Shop / Duck Market coin mağazası (bölüm 57, 01.01.2027):**
+  `curious_shop.py` + `curious_shop_config.json` +
+  `gen_curious_shop_config.py`: activity 2702009 (tip 2702, Duck Market /
+  Wander Theater bozuk para mağazası; prefab adı duckmarket_ui_41,
+  ending_reminder_item 620295/[43200], default duration [604800,0] = 7 gün);
+  `good_value_conf` 8 versiyon (grup 5001..5008, etkin günler 1/50/70/113/155/
+  225/323/449; currency 620295, mail 10376, item_exchange [100001,1],
+  jump 2953); `good_value` 127 ürün (13/13/14/17/17/17/18/18; tümü table 1,
+  8 günlük `limit_type 1` + 119 etkinlik `limit_type 0`, `limit_buy` boş);
+  10801 alım (fiyat×adet 620295 düşer, `experts._grant_pairs` ledger
+  `curious_shop_buy`, limit aşımı 8701, yetersiz 51, geçersiz 3503, audit),
+  10802 → 3503 (table 2 yok), 10826 init; günlük limit UTC sıfırlama, sürüm
+  geçişi reset + audit; kapanışta kalan 620295 → mail 10376 ile 100001×kalan
+  (1:1, 14 gün, `notify_new_mail_syn`, audit convert+expire, state'siz de
+  çalışır); 28 gün döngü gün 9..15 ve Fırın ≥ 6/gün ≥ 8 estimated; legacy ve
+  2702003 `frozen_exchange`'e delege; `test_natural_curious_shop.py` 47, 47/47
+  natural test PASS, smoke 2088/2088 legacy+natural; canlı 30101 PID 18908,
+  yedek `backups\20270101_curious_shop\`.
