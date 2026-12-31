@@ -11,7 +11,11 @@
    "rank = 1 + number of leaderboard participants with better (score desc, score_time asc, uid asc); single-account mock starts with only self (rank 1)",
    "fight rewards from arena_explore_award by furnace (city) level range; reward entries [id,count]: 800xxx ids are drop_conf drops rolled once per count, resources by resource_conf, others backpack items; lose_award applied on loss",
    "daily reward requires today's completed challenges >= 5 (arena_explore_config[1].times); grants [109,100]+[560000,1] once per day",
-   "ranking_award tiers parsed (rank_type 1/2 regular, 3/4 cross-server) but settlement mail is not sent; arena_slg_* remains legacy"
+   "rank award lists (ArenaHelper.GetRankAwardList): local explore daily=rank_type 1, season=rank_type 2; cross explore daily=rank_type 3, season=rank_type 4",
+   "cross explore mode: ArenaCtrl.IsOpenCrossArena() = cross_server_open_time(30) <= DayCount(server open midnight UTC, ArenaHelper.GetSeasonEndTime() - 604800) (next Monday 00:00 UTC, +1 week only for Saturday/Sunday opening week); natural accounts before SLG day 64 use arena_type=2 / cross_groupid=1 once open, otherwise arena_type=1 / 0",
+   "UTC daily boundary (00:00): previous day's rank is settled once and the matching daily rank_type row is mailed (title Arena Daily Reward; configured rank_type 1 local or 3 cross); daily counters reset; max day_rank_remain(3) expired days are backfilled (estimated mail retention)",
+   "Monday 00:00 UTC season boundary: previous week's rank is settled once and the matching season rank_type row is mailed (title Arena Season Reward; rank_type 2 local or 4 cross); score/robot_scores/players/opponents reset, reports/defence kept, season_history/audit stored, notify_new_mail_syn pushed; max week_rank_remain(1) expired week is backfilled (estimated)",
+   "cross explore season mail is limited to ranks <= cross_server_mail_rank(500) (estimated; higher ranks archived without mail); local explore has no rank cutoff; reward_mail_id [10056..10059] recorded in audit detail (exact per-mail template mapping not exposed by client Lua)"
   ]
  },
  "system": {
@@ -26,7 +30,16 @@
   "report_count_limit": 50,
   "battle_time_limit": 90000,
   "day_rank_remain": 3,
-  "week_rank_remain": 1
+  "week_rank_remain": 1,
+  "cross_server_open_time": 30,
+  "cross_server_mail_rank": 500,
+  "cross_server_banner": "arena_single_bg_001",
+  "reward_mail_id": [
+   10056,
+   10057,
+   10058,
+   10059
+  ]
  },
  "daily_reward": {
   "times": 5,

@@ -109,8 +109,17 @@ dosyasının ilk bölümüne bakın.
     `arena_slg` ile eşit; `mode_history`/`arena_slg_mode_switch`; cross sezon postası
     yalnız rank<=500 (`cross_server_mail_rank`, estimated), üstü arşiv; `test_natural_arena_slg.py`
     60 + `test_natural_arena_slg_season.py` 23 + `test_natural_arena_slg_cross.py` 34 check.
-    Tek gerçek krallık grubu (grup 1), sahte rakip yok; regular explore cross `arena_type=2`
-    ayrı alt sistem.
+    Tek gerçek krallık grubu (grup 1), sahte rakip yok.
+  - Regular explore Arena cross-server (`arena_type=2`, `arena.py` + `arena_config.json`,
+    bölüm 41): SLG günü (64) öncesi client `ArenaCtrl.IsOpenCrossArena()` formülüyle
+    `arena_type=1/0` local → `arena_type=2/1` cross explore; `notify_arena_init` /
+    `notify_arena_info_update` / `req_arena_rank_range cross_groupid`; rank_type 1/2 local,
+    3/4 cross; UTC günlük settlement (günlük `Arena Daily Reward`, 101/109 + item, +3g
+    deadline, `day_rank_remain=3` backfill) ve Pazartesi sezon settlement (`Arena Season
+    Reward`, +1w deadline, `week_rank_remain=1`, cross rank<=500 posta cut-off estimated);
+    skor/robot/oyuncu/rakip reset, rapor/defence korunur, `season_history`/`daily_history`
+    + `arena_*_settle`/`arena_mode_switch` audit; bina 326 yokken retro ödül yok;
+    `test_natural_arena_explore_cross.py` 45 check.
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -182,13 +191,13 @@ dosyasının ilk bölümüne bakın.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (küçük etkinlikler), regular
-  explore cross-server (`arena_type=2`), araştırma tabanlı `troop_limit` ve tam
-  `battle_report` yaygınlaştırması, Truck Escort expert 40/41/42/44 ve 2426002 çok
-  sunuculu zamanlama, Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank`
-  hatasının yeniden testi.
+- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (küçük etkinlikler),
+  araştırma tabanlı `troop_limit` ve tam `battle_report` yaygınlaştırması, Truck Escort
+  expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal Fırın 1 E2E
+  doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
   Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune,
   Başkomutan Ekipmanı/Tılsımı, Arena SLG haftalık sezon settlement, Fortress /
   Fort War, Triangle War aktivite katmanı + solo warzone harita katmanı, Frostfire
-  Mine / Frostfire War, SLG 3 League ve Arena SLG cross-server (`arena_type=4`) dahil
-  yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
+  Mine / Frostfire War, SLG 3 League, Arena SLG cross-server (`arena_type=4`) ve
+  regular explore Arena cross-server (`arena_type=2`) dahil yeni modüller diskte/repoda
+  olup yeniden başlatmada yüklenir.

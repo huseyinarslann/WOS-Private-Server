@@ -44,7 +44,8 @@ a SQLite record/audit layer.
   Eve, battlefield endpoints), Arsenal War & Arsenal League (building, occupy,
   embassy, clinic, wall, workshop, spectator), The Labyrinth (relic adventure),
   Daybreak Island (homeland), Tundra/Frontier Trek (travel), Radar/Lighthouse,
-  VIP, pets, experts, arena, Polar Expedition, Tundra Trade Route / Truck
+  VIP, pets, experts, arena (regular explore + cross-server explore + rank
+  reward mail settlement), Polar Expedition, Tundra Trade Route / Truck
   Escort, Alliance Mobilization, Brawl War / Wild Brawl, Mia's Fortune /
   Divination Room, Chief Gear & Chief Charm (lords equipment / gems),
   Fortress / Fort War (PivotFight alliance stronghold season), Triangle War /
@@ -114,6 +115,25 @@ a SQLite record/audit layer.
   `build_levels 326`). While the building is missing, all regular `req_arena_*`
   requests return 3503 and do not touch arena state. On the legacy fixture the
   Arena is open.
+- **Arena explore cross-server & rank rewards:** Before SLG day 64, the
+  natural regular Arena follows `ArenaCtrl.IsOpenCrossArena()`
+  (`cross_server_open_time=30`, next-Monday 00:00 UTC with opening-weekend
+  extension): `arena_type=1/cross_groupid=0` local explore, then
+  `arena_type=2/cross_groupid=1` cross-server explore; `notify_arena_init`,
+  `notify_arena_info_update` and `req_arena_rank_range` return the matching
+  mode. Rank lists follow the client helper: local daily `rank_type 1` +
+  season `rank_type 2`; cross daily `rank_type 3` + season `rank_type 4`.
+  Natural UTC daily settlement mails the previous day's daily row
+  (`Arena Daily Reward`, 101/109 resources + items, +3d deadline,
+  `day_rank_remain=3` backfill cap); Monday 00:00 UTC settlement mails the
+  season row (`Arena Season Reward`, +1w deadline, `week_rank_remain=1` cap);
+  cross season mail is limited to rank <= 500 (`cross_server_mail_rank`,
+  estimated), higher ranks are archived without mail. Score/robots/players/
+  opponents reset weekly, reports/defence kept, `season_history`/
+  `daily_history` + `arena_daily_settle`/`arena_season_settle`/
+  `arena_mode_switch` audits; no rewards accrue while Arena building 326 is
+  missing (first unlock baselines now); legacy fixture unchanged.
+  `test_natural_arena_explore_cross.py` **45**.
 - **Arena SLG (expedition arena):** Client
   `arena_slg_system_config[1].open_limit = [11, 64]` → `BattleFieldDay`
   (UTC-based server open day) >= 64. On natural accounts, before the gate,
@@ -145,7 +165,8 @@ a SQLite record/audit layer.
   tick. In cross mode only ranks <= `cross_server_mail_rank` (500, estimated
   server cutoff) receive the reward mail; higher ranks are archived without
   mail. Single-server limit: no rival kingdoms/players are invented; regular
-  explore cross-server (`arena_type=2`) is a separate subsystem.
+  explore cross-server (`arena_type=2`) is handled by the regular Arena module
+  above (bölüm 41).
 - **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` schedule:
   a natural account starts at state 0 / without a president; the event opens at
   `UTC midnight + 53 days` and becomes visible 7 days earlier; the first battle
@@ -929,7 +950,8 @@ katmanı ile çalışır.
   bracket/eleme, 3v3 röle motoru, görevler, guess/like, mağaza 2601),
   Arena SLG cross-server (`arena_type=4`, `cross_groupid=1`; client
   `IsOpenCrossArena` takvimi, rank_type 3/4 listeleri, rank<=500 cross sezon
-  postası).
+  postası) ve regular explore Arena cross-server (`arena_type=2`, günlük
+  rank_type 1/3 + sezon rank_type 2/4 posta settlement'ı, mode geçişi).
 - **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
   başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
   4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
@@ -980,6 +1002,23 @@ katmanı ile çalışır.
   tamamlanınca açılır (`Guide_Arena_Build_1` / `build_levels 326`). Bina yokken tüm düzenli
   `req_arena_*` istekleri 3503 döner ve arena state'ine dokunmaz. Legacy fixture'da Arena
   serbesttir.
+- **Arena explore cross-server + rank ödülleri:** SLG günü (64) öncesi doğal düzenli Arena
+  client `ArenaCtrl.IsOpenCrossArena()` takvimini izler (`cross_server_open_time=30`,
+  sonraki Pazartesi 00:00 UTC; açılış Cumartesi/Pazar haftası +1 hafta): önce
+  `arena_type=1/cross_groupid=0` local explore, sonra `arena_type=2/cross_groupid=1`
+  cross-server explore; `notify_arena_init`, `notify_arena_info_update` ve
+  `req_arena_rank_range` eşleşen modu döner. Sıra listeleri client helper'ına uyar: local
+  günlük `rank_type 1` + sezon `rank_type 2`; cross günlük `rank_type 3` + sezon
+  `rank_type 4`. Doğal UTC günlük settlement önceki günün günlük satırını postalar
+  (`Arena Daily Reward`, 101/109 kaynak + item, +3 gün deadline, `day_rank_remain=3`
+  backfill sınırı); Pazartesi 00:00 UTC sezon settlement sezon satırını postalar
+  (`Arena Season Reward`, +1 hafta deadline, `week_rank_remain=1` sınırı); cross sezon
+  postası yalnız rank <= 500 (`cross_server_mail_rank`, estimated), üstü postasız arşiv.
+  Skor/robot/oyuncu/rakipler haftalık sıfırlanır, rapor/defence korunur,
+  `season_history`/`daily_history` + `arena_daily_settle`/`arena_season_settle`/
+  `arena_mode_switch` audit'leri yazılır; Arena binası 326 yokken ödül birikmez (ilk
+  açılışta baseline sıfırlanır); legacy fixture değişmez.
+  `test_natural_arena_explore_cross.py` **45**.
 - **Arena SLG (expedition arena):** Client `arena_slg_system_config[1].open_limit = [11, 64]`
   → `BattleFieldDay` (UTC tabanlı sunucu açılış günü) >= 64. Doğal hesapta kapı öncesi
   `notify_arena_slg_init` kapalı gelir (`arena_type=1`, sıfır base), 12 `req_arena_slg_*`
@@ -1005,7 +1044,8 @@ katmanı ile çalışır.
   `notify_new_mail_syn` tick'te push edilir. Cross modda yalnız rank <=
   `cross_server_mail_rank` (500, estimated sunucu sınırı) ödül postası alır; üst sıralar
   postasız arşivlenir. Tek sunucu sınırı: sahte rakip krallık/oyuncu üretilmez; regular
-  explore cross-server (`arena_type=2`) ayrı alt sistemdir.
+  explore cross-server (`arena_type=2`) yukarıdaki düzenli Arena modülüyle (bölüm 41)
+  yönetilir.
 - **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` takvimi: doğal hesap
   state 0 / başkansız başlar; etkinlik `UTC gece yarısı + 53 gün` açılır, 7 gün önce görünür
   olur; ilk savaş açılış sonrası ilk Cumartesi 12:00 UTC, sonrası haftalık 5 saatlik

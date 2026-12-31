@@ -26,14 +26,52 @@ Implemented:
   * req_arena_set_defence_heroes / get_defence_team_info / get_battle_data /
     report / read_report / rank_range.
 
+Natural mode / cross-server explore (arena_type=2):
+  * Arena opens with building 326 (see ARENA_BUILDING_BID / arena_unlocked).
+    Before the SLG unlock (server day 64) the regular Arena follows the client
+    ArenaCtrl.IsOpenCrossArena(): cross_server_open_time=30 <=
+    DayCount(server open UTC midnight, ArenaHelper.GetSeasonEndTime()-604800)
+    (see current_explore_mode; formula shared with arena_slg).  Before it:
+    local explore arena_type=1/cross_groupid=0; after it: cross explore
+    arena_type=2/cross_groupid=1.  At server day 64 SLG takes over (4/1 or
+    3/0 local fallback) and mock_server sends the arena_slg mode; the explore
+    state is frozen after settling any due rewards.  Legacy fixtures stay 1/0.
+  * notify_arena_init (mock_server natural) carries the explore mode/base and
+    marks the announced mode; tick and request dispatch push
+    notify_arena_info_update {cross_groupid, arena_type} when the mode changes
+    while online (client ArenaCtrl.UpdateArenaTypeInfo invalidates the season).
+  * req_arena_rank_range returns the persisted cross_groupid (1 in cross).
+    ArenaHelper.GetRankAwardList uses rank_type 1 daily + 2 season locally and
+    rank_type 3 daily + 4 season in cross mode; helpers daily_rank_awards /
+    season_rank_awards / rank_reward_for return those exact config rows.
+  * Natural UTC daily settlement (00:00): previous day's rank is mailed with
+    the daily row (title Arena Daily Reward; 101/109 resources + item rewards,
+    natural mail receive routes resources to resources+ledger); daily counters
+    reset, score/reports/defence kept.  Monday 00:00 UTC season settlement:
+    previous week's rank is mailed with the season row (title Arena Season
+    Reward); score/robot_scores/players/opponents reset, reports/defence kept,
+    season_history/audit stored and notify_new_mail_syn pushed on tick.
+    Cross season mail is limited to rank <= cross_server_mail_rank (500);
+    higher ranks are archived without mail.  Mode changes on Monday settle the
+    old mode first (old rank_type/mode metadata) then switch; a pre-cross
+    state migration mid-week archives/resets without mail.  Settlement does
+    not start until Arena building 326 is built (no retroactive rewards while
+    locked; baselines slide).
+
 Documented limits:
   * matchmaking picks random robots from the 150-robot config (opponent_front/
     back rank ranges are not applied because robots are not ranked entities).
   * hero team power uses base hero_level power only (no star/skills/equipment).
   * other real players' defence fights require arena.players entries with
     power/hero_array; default single-account state has only self.
-  * arena_slg_* stays on the legacy path; ranking tier mail settlement is not
-    sent (tiers parsed in config).
+  * single real kingdom -> cross_groupid=1 (estimated); no rival kingdoms or
+    fake players. Cross season rank>500 cutoff is estimated from the server
+    config field, and day_rank_remain(3)/week_rank_remain(1) are interpreted
+    as mail retention/backfill caps (daily mails deadline +3d, weekly +1w,
+    at most 3 missed days / 1 missed week backfilled; skipped counters stored).
+    reward_mail_id [10056..10059] is recorded in audit detail; exact per-mail
+    template mapping is not exposed by client Lua.
+  * arena_slg_* stays on its own module (arena_slg.py).
 """
 from __future__ import annotations
 
@@ -71,8 +109,111 @@ def _now() -> int:
     return int(time.time())
 
 
+def _int(v, default: int = 0) -> int:
+    try:
+        if isinstance(v, bool):
+            return int(v)
+        return int(v)
+    except (TypeError, ValueError):
+        return int(default)
+
+
 def _day(ts) -> str:
     return time.strftime("%Y%m%d", time.gmtime(int(ts or 0)))
+
+
+def _day_index(ts) -> int:
+    return int(ts or 0) // 86400
+
+
+WEEK_SECONDS = 604800
+ARENA_TYPE_LOCAL_EXPLORE = 1
+ARENA_TYPE_CROSS_EXPLORE = 2
+ARENA_TYPE_LOCAL_SLG = 3
+ARENA_TYPE_CROSS_SLG = 4
+
+
+def week_start(ts) -> int:
+    """Monday 00:00 UTC of the week containing ts (same as arena_slg)."""
+    ts = int(ts or 0)
+    day = ts // 86400
+    monday_day = day - ((day + 3) % 7)  # 1970-01-01 was Thursday (3)
+    return monday_day * 86400
+
+
+def season_serial(ts) -> int:
+    return week_start(ts) // WEEK_SECONDS
+
+
+def current_explore_mode(data: dict, now: int | None = None):
+    """(arena_type, cross_groupid) for the regular explore arena.
+
+    Natural accounts: before the SLG unlock (server day 64) the regular Arena
+    follows the client ArenaCtrl.IsOpenCrossArena() calendar (same formula as
+    arena_slg.cross_server_unlocked): local explore (1,0) before the cross
+    condition, cross-server explore (2, cross_groupid=1) after it.  Once the
+    SLG arena opens (day >= 64) regular explore is no longer the active arena
+    and None is returned (arena_slg owns arena_type 4/1 or 3/0).
+    Legacy non-natural fixtures stay local explore (1,0) as before.
+    Returns None during the SLG era.
+    """
+    if not data.get("natural_start"):
+        return ARENA_TYPE_LOCAL_EXPLORE, 0
+    now = _now() if now is None else int(now)
+    import arena_slg as _aslg
+    if _aslg.natural_unlocked(data, now):
+        return None
+    if _aslg.cross_server_unlocked(data, now):
+        return ARENA_TYPE_CROSS_EXPLORE, _aslg._cross_group_id()
+    return ARENA_TYPE_LOCAL_EXPLORE, 0
+
+
+def daily_rank_type(arena_type: int | None = None) -> int:
+    """ArenaHelper.GetRankAwardList daily tab: rank_type 1 local explore,
+    rank_type 3 cross-server explore."""
+    return 3 if _int(arena_type, 1) == ARENA_TYPE_CROSS_EXPLORE else 1
+
+
+def season_rank_type(arena_type: int | None = None) -> int:
+    """ArenaHelper.GetRankAwardList season tab: rank_type 2 local explore,
+    rank_type 4 cross-server explore."""
+    return 4 if _int(arena_type, 1) == ARENA_TYPE_CROSS_EXPLORE else 2
+
+
+def _rank_award_rows(rank_type: int) -> list[dict]:
+    return [r for r in (config().get("ranking_awards") or [])
+            if isinstance(r, dict) and _int(r.get("rank_type")) == _int(rank_type)]
+
+
+def daily_rank_awards(arena_type: int | None = None) -> list[dict]:
+    return _rank_award_rows(daily_rank_type(arena_type))
+
+
+def season_rank_awards(arena_type: int | None = None) -> list[dict]:
+    return _rank_award_rows(season_rank_type(arena_type))
+
+
+def rank_reward_for(rank: int, rank_type: int) -> dict | None:
+    rank = max(1, _int(rank, 1))
+    rows = _rank_award_rows(rank_type)
+    for row in rows:
+        rng = row.get("ranking") or []
+        if len(rng) >= 2 and _int(rng[0]) <= rank <= _int(rng[1]):
+            return row
+    return rows[-1] if rows else None
+
+
+def _cross_mail_rank_limit() -> int:
+    val = _int(_sys().get("cross_server_mail_rank"), 0)
+    return max(0, val or 500)
+
+
+def _day_rank_remain() -> int:
+    return max(1, _int(_sys().get("day_rank_remain"), 3))
+
+
+def _week_rank_remain() -> int:
+    return max(1, _int(_sys().get("week_rank_remain"), 1))
 
 
 def _sys() -> dict:
@@ -81,6 +222,15 @@ def _sys() -> dict:
 
 def system() -> dict:
     return _sys()
+
+
+def _default_base(data: dict, now: int) -> dict:
+    ha = _pad5(_default_heroes(data))
+    return {
+        "hero_array": ha, "free_times_use": 0, "buy_times": 0, "left_times": 0,
+        "last_reset_ts": int(now), "challenge_hero": ha, "read_report_id": 0,
+        "refresh_opponent_times": 0, "refresh_opponent_ts": 0, "daily_reward": False,
+    }
 
 
 def _res_ids() -> set[int]:
@@ -199,10 +349,312 @@ def _reset_daily(a: dict, now: int) -> None:
     a["daily_claimed"] = False
 
 
+# ---------------------------------------------------------------------------
+# natural daily / weekly rank reward settlement + mail
+# ---------------------------------------------------------------------------
+
+def _mail_box_locked(data: dict) -> dict:
+    mb = data.setdefault("mail", {})
+    if not isinstance(mb.get("mails"), list):
+        mb["mails"] = []
+    if _int(mb.get("next_id")) <= 0:
+        mb["next_id"] = 1 + max((_int(m.get("id")) for m in mb["mails"]
+                                 if isinstance(m, dict)), default=0)
+    return mb
+
+
+def _append_arena_mail_locked(data: dict, now: int, title: str, content: str,
+                              rewards: list[dict], deadline: int,
+                              extra: dict | None = None) -> dict:
+    mb = _mail_box_locked(data)
+    mid = _int(mb.get("next_id"), 1)
+    mb["next_id"] = mid + 1
+    mail = {
+        "id": mid, "type": 1, "second_type": 0,
+        "title": str(title), "content": str(content),
+        "ts": int(now), "read": False, "collected": False,
+        "rewards": copy.deepcopy(rewards or []),
+        "deadline": int(deadline),
+    }
+    if extra:
+        mail.update(copy.deepcopy(extra))
+    mb["mails"].append(mail)
+    return mail
+
+
+def _queue_pending_mail(a: dict, mid: int) -> None:
+    mid = _int(mid)
+    if mid <= 0:
+        return
+    lst = a.get("_pending_mail_ids")
+    if not isinstance(lst, list):
+        lst = []
+        a["_pending_mail_ids"] = lst
+    if mid not in lst:
+        lst.append(mid)
+
+
+def _award_attachments(row: dict | None) -> list[dict]:
+    out = []
+    for p in (row or {}).get("award") or []:
+        if isinstance(p, (list, tuple)) and len(p) >= 2:
+            try:
+                out.append({"id": _int(p[0]), "count": _int(p[1])})
+            except Exception:  # noqa: BLE001
+                continue
+    return out
+
+
+def _settle_daily_locked(st, a: dict, data: dict, now: int) -> list[int]:
+    """Settle completed UTC days once.  Previous day's leaderboard rank is
+    paid with the matching daily row (rank_type 1 local / 3 cross explore).
+    At most day_rank_remain (3, config) recent missed days are backfilled;
+    older daily reward mails would already be expired (estimated semantics).
+    """
+    day_now = _day_index(now)
+    last = _int(a.get("last_daily_day"), day_now)
+    if last <= 0:
+        a["last_daily_day"] = day_now
+        return []
+    if day_now <= last:
+        return []
+    remain = _day_rank_remain()
+    first = max(last, day_now - remain)
+    skipped = max(0, first - last)
+    mode_type = _int(a.get("arena_type"), ARENA_TYPE_LOCAL_EXPLORE)
+    gid = _int(a.get("cross_groupid"), 0)
+    rt = daily_rank_type(mode_type)
+    rm = _rank_map(a)
+    rank = _int(rm.get(MOCK_UID), 0)
+    score = _int(a.get("score"), _int(_sys().get("default_score"), 1000))
+    players = len([p for p in (a.get("players") or {}).values() if isinstance(p, dict)])
+    mail_ids: list[int] = []
+    if rank > 0:
+        row = rank_reward_for(rank, rt) or {"ranking": [rank, rank], "award": []}
+        attachments = _award_attachments(row)
+        hist = a.get("daily_history")
+        if not isinstance(hist, list):
+            hist = []
+            a["daily_history"] = hist
+        for d in range(first, day_now):
+            boundary = (d + 1) * 86400
+            deadline = boundary + remain * 86400
+            mail = _append_arena_mail_locked(
+                data, now, "Arena Daily Reward",
+                "Arena daily rank %d reward." % rank, attachments, deadline,
+                {"arena_reward": "daily", "rank": int(rank), "rank_type": int(rt),
+                 "arena_type": int(mode_type), "cross_groupid": int(gid),
+                 "day": int(d), "settle_boundary": int(boundary)})
+            _queue_pending_mail(a, _int(mail["id"]))
+            mail_ids.append(_int(mail["id"]))
+            summary = {
+                "day": int(d), "boundary": int(boundary), "rank": int(rank),
+                "score": int(score), "players": int(players), "rank_type": int(rt),
+                "ranking": list(row.get("ranking") or []),
+                "rewards": copy.deepcopy(attachments),
+                "mail_id": _int(mail["id"]),
+                "arena_type": int(mode_type), "cross_groupid": int(gid),
+                "skipped_expired_days": int(skipped),
+                "settled_ts": int(now),
+            }
+            hist.append(summary)
+            del hist[:-12]
+            st.audit(
+                "arena_daily_settle", category="arena",
+                before={"day": int(d), "rank": int(rank), "score": int(score),
+                        "arena_type": int(mode_type), "cross_groupid": int(gid)},
+                after={"day": int(d), "mail_id": _int(mail["id"]), "rank": int(rank),
+                       "arena_type": int(mode_type), "cross_groupid": int(gid)},
+                detail={"rank_type": int(rt), "ranking": summary["ranking"],
+                        "rewards": attachments, "deadline": int(deadline),
+                        "skipped_expired_days": int(skipped),
+                        "mail_template_ids": [int(x) for x in (_sys().get("reward_mail_id") or [])]})
+    a["last_daily_day"] = day_now
+    return mail_ids
+
+
+def _settle_season_locked(st, a: dict, data: dict, now: int) -> dict | None:
+    """Settle the previous explore season once after Monday 00:00 UTC.
+
+    Rank comes from the current leaderboard before reset; the season row is
+    rank_type 2 (local explore) or rank_type 4 (cross explore).  Cross season
+    mails are limited to ranks <= cross_server_mail_rank (500, estimated);
+    higher ranks are archived without mail.  Reports/defence are kept so the
+    client can still show last-season history (ArenaCtrl splits by time);
+    score/robot_scores/players/opponents and daily counters reset.
+    """
+    ws = week_start(now)
+    prev_start = _int(a.get("season_start"), ws)
+    if prev_start <= 0:
+        a["season_start"] = ws
+        a["season_serial"] = season_serial(ws)
+        return None
+    if ws <= prev_start:
+        return None
+    remain = _week_rank_remain()
+    elapsed = max(1, (ws - prev_start) // WEEK_SECONDS)
+    skipped = max(0, elapsed - remain)
+    settled_start = ws - WEEK_SECONDS
+    mode_type = _int(a.get("arena_type"), ARENA_TYPE_LOCAL_EXPLORE)
+    gid = _int(a.get("cross_groupid"), 0)
+    rt = season_rank_type(mode_type)
+    default_point = _int(_sys().get("default_score"), 1000)
+    rm = _rank_map(a)
+    prev_rank = _int(rm.get(MOCK_UID), 0)
+    if prev_rank <= 0:
+        prev_rank = 1
+    prev_score = _int(a.get("score"), default_point)
+    prev_players = len([p for p in (a.get("players") or {}).values() if isinstance(p, dict)])
+    prev_reports = len(a.get("reports") or [])
+    row = rank_reward_for(prev_rank, rt) or {"ranking": [prev_rank, prev_rank], "award": []}
+    attachments = _award_attachments(row)
+    cross_limit = _cross_mail_rank_limit() if mode_type == ARENA_TYPE_CROSS_EXPLORE else 0
+    mail_eligible = not (mode_type == ARENA_TYPE_CROSS_EXPLORE
+                         and cross_limit > 0 and prev_rank > cross_limit)
+    mail = None
+    if mail_eligible:
+        deadline = ws + remain * WEEK_SECONDS
+        mail = _append_arena_mail_locked(
+            data, now, "Arena Season Reward",
+            "Arena season rank %d reward." % prev_rank, attachments, deadline,
+            {"arena_reward": "season", "rank": int(prev_rank), "rank_type": int(rt),
+             "arena_type": int(mode_type), "cross_groupid": int(gid),
+             "season_start": int(settled_start), "season_end": int(ws)})
+        _queue_pending_mail(a, _int(mail["id"]))
+    mail_id = _int(mail["id"]) if isinstance(mail, dict) else 0
+    deadline = (ws + remain * WEEK_SECONDS) if mail_eligible else 0
+    summary = {
+        "season_start": int(settled_start), "season_end": int(ws),
+        "season_serial": season_serial(settled_start),
+        "rank": int(prev_rank), "score": int(prev_score),
+        "players": int(prev_players), "reports": int(prev_reports),
+        "rank_type": int(rt), "ranking": list(row.get("ranking") or []),
+        "rewards": copy.deepcopy(attachments) if mail_eligible else [],
+        "config_rewards": copy.deepcopy(attachments),
+        "mail_id": int(mail_id), "mail_eligible": bool(mail_eligible),
+        "deadline": int(deadline),
+        "cross_mail_limit": int(cross_limit),
+        "arena_type": int(mode_type), "cross_groupid": int(gid),
+        "skipped_expired_weeks": int(skipped),
+        "settled_ts": int(now),
+    }
+    hist = a.get("season_history")
+    if not isinstance(hist, list):
+        hist = []
+        a["season_history"] = hist
+    hist.append(summary)
+    del hist[:-12]
+    # new season reset (reports, defence formation, base hero lineup kept)
+    a["season_start"] = ws
+    a["season_serial"] = season_serial(ws)
+    a["season_version"] = _int(a.get("season_version")) + 1
+    a["score"] = default_point
+    a["score_time"] = int(now)
+    a["robot_scores"] = {str(idx): _int(r.get("point"), default_point)
+                         for idx, r in _robots().items()}
+    a["players"] = {}
+    a["opponents"] = []
+    _reset_daily(a, now)
+    _self_player(data, a, now)
+    a["last_season_mail_id"] = int(mail_id)
+    a["last_daily_day"] = _day_index(now)
+    st.audit(
+        "arena_season_settle", category="arena",
+        before={"season_start": int(prev_start), "rank": int(prev_rank),
+                "score": int(prev_score), "players": int(prev_players),
+                "arena_type": int(mode_type), "cross_groupid": int(gid)},
+        after={"season_start": int(ws), "score": int(default_point), "rank": 1,
+               "mail_id": int(mail_id), "arena_type": int(mode_type),
+               "cross_groupid": int(gid), "season_version": _int(a.get("season_version"))},
+        detail={"rank_type": int(rt), "ranking": summary["ranking"],
+                "rewards": attachments, "config_rewards": attachments,
+                "mail_eligible": bool(mail_eligible), "cross_mail_limit": int(cross_limit),
+                "deadline": int(deadline), "skipped_expired_weeks": int(skipped),
+                "arena_type": int(mode_type), "cross_groupid": int(gid),
+                "mail_template_ids": [int(x) for x in (_sys().get("reward_mail_id") or [])]})
+    return summary
+
+
+def _switch_explore_mode_locked(st, a: dict, data: dict, now: int,
+                                cur_type: int, cur_gid: int,
+                                summary: dict | None = None) -> None:
+    """Archive the old explore mode and activate the new one.
+
+    When the switch coincides with the Monday season rollover, the season was
+    already settled/reset (summary not None); otherwise (pre-cross state
+    migration mid-week) the old mode state is archived and reset without mail.
+    """
+    mode_hist = a.get("mode_history")
+    if not isinstance(mode_hist, list):
+        mode_hist = []
+        a["mode_history"] = mode_hist
+    default_point = _int(_sys().get("default_score"), 1000)
+    from_type = _int(a.get("arena_type"), ARENA_TYPE_LOCAL_EXPLORE)
+    from_gid = _int(a.get("cross_groupid"), 0)
+    if isinstance(summary, dict):
+        archive = {
+            "season_start": _int(summary.get("season_start")),
+            "score": _int(summary.get("score"), default_point),
+            "rank": _int(summary.get("rank")),
+            "players": _int(summary.get("players")),
+            "reports": _int(summary.get("reports")),
+            "settled": True,
+            "settlement_mail_id": _int(summary.get("mail_id")),
+            "settlement_rank_type": _int(summary.get("rank_type")),
+            "settlement_rewards": copy.deepcopy(summary.get("rewards") or []),
+        }
+    else:
+        rm = _rank_map(a)
+        archive = {
+            "season_start": _int(a.get("season_start"), week_start(now)),
+            "score": _int(a.get("score"), default_point),
+            "rank": _int(rm.get(MOCK_UID), 0),
+            "players": len([p for p in (a.get("players") or {}).values()
+                            if isinstance(p, dict)]),
+            "reports": len(a.get("reports") or []),
+            "settled": False,
+        }
+    archive.update({"ts": int(now), "from_type": int(from_type),
+                    "from_cross_groupid": int(from_gid),
+                    "to_type": int(cur_type), "to_cross_groupid": int(cur_gid)})
+    mode_hist.append(archive)
+    del mode_hist[:-12]
+    a["arena_type"] = int(cur_type)
+    a["cross_groupid"] = int(cur_gid)
+    a["mode_since"] = int(now)
+    ws = week_start(now)
+    if not isinstance(summary, dict):
+        a["season_start"] = ws
+        a["season_serial"] = season_serial(ws)
+        a["season_version"] = _int(a.get("season_version")) + 1
+        a["score"] = default_point
+        a["score_time"] = int(now)
+        a["robot_scores"] = {str(idx): _int(r.get("point"), default_point)
+                             for idx, r in _robots().items()}
+        a["players"] = {}
+        a["opponents"] = []
+        _reset_daily(a, now)
+        a["last_daily_day"] = _day_index(now)
+        _self_player(data, a, now)
+    st.audit(
+        "arena_mode_switch", category="arena",
+        before={"arena_type": int(from_type), "cross_groupid": int(from_gid),
+                "score": archive["score"]},
+        after={"arena_type": int(cur_type), "cross_groupid": int(cur_gid),
+               "score": _int(a.get("score"), default_point),
+               "season_start": _int(a.get("season_start"), ws),
+               "season_version": _int(a.get("season_version"))},
+        detail={"archive": archive, "coincided_with_settlement": isinstance(summary, dict),
+                "now": int(now)})
+
+
 def ensure_state(st, now: int | None = None) -> bool:
-    """Initialise/migrate arena v2 state and apply daily reset."""
+    """Initialise/migrate arena v2 state, settle UTC daily/Monday rewards and
+    apply daily reset (natural accounts; legacy behaviour preserved)."""
     now = _now() if now is None else int(now)
     changed = False
+    natural = bool(st.data.get("natural_start"))
+    mode_now = current_explore_mode(st.data, now) if natural else (ARENA_TYPE_LOCAL_EXPLORE, 0)
     with st.lock:
         data = st.data
         a = data.get("arena")
@@ -215,7 +667,11 @@ def ensure_state(st, now: int | None = None) -> bool:
             base = {}
             a["base"] = base
             changed = True
-        if a.get("engine") != "v2":
+        fresh_engine = a.get("engine") != "v2"
+        old_natural_v2 = (natural and not fresh_engine
+                          and ("arena_type" not in a or a.get("arena_type") is None))
+        if fresh_engine:
+            init_mode = mode_now if mode_now is not None else (ARENA_TYPE_LOCAL_EXPLORE, 0)
             ha = _pad5(base.get("hero_array") or _default_heroes(data))
             ch = _pad5(base.get("challenge_hero") or ha)
             base.clear()
@@ -234,6 +690,20 @@ def ensure_state(st, now: int | None = None) -> bool:
             a["players"] = {}
             a["defence_heroes"] = ha
             a["daily_claimed"] = False
+            a["arena_type"] = int(init_mode[0])
+            a["cross_groupid"] = int(init_mode[1])
+            a["mode_since"] = int(now)
+            a["mode_history"] = []
+            a["season_start"] = week_start(now)
+            a["season_serial"] = season_serial(now)
+            a["season_version"] = 0
+            a["season_history"] = []
+            a["daily_history"] = []
+            a["last_season_mail_id"] = 0
+            a["last_daily_day"] = _day_index(now)
+            a["_pending_mail_ids"] = []
+            a["_announced_mode"] = []
+            a["_settlement_active"] = bool(natural and arena_unlocked(data))
             changed = True
         for k, v in (("score", _sys().get("default_score") or 1000), ("score_time", now),
                      ("opponents", []), ("reports", []), ("next_report", 681001),
@@ -254,6 +724,75 @@ def ensure_state(st, now: int | None = None) -> bool:
             if k not in base:
                 base[k] = v
                 changed = True
+        if old_natural_v2:
+            # pre-cross natural v2 state was local explore; baseline at now
+            a["arena_type"] = ARENA_TYPE_LOCAL_EXPLORE
+            a["cross_groupid"] = 0
+            a["mode_since"] = int(now)
+            a["mode_history"] = []
+            a["season_start"] = week_start(now)
+            a["season_serial"] = season_serial(now)
+            a["season_version"] = 0
+            a["season_history"] = []
+            a["daily_history"] = []
+            a["last_season_mail_id"] = 0
+            a["last_daily_day"] = _day_index(now)
+            a["_pending_mail_ids"] = []
+            a["_announced_mode"] = []
+            a["_settlement_active"] = bool(arena_unlocked(data))
+            changed = True
+        if natural:
+            for k, v in (("arena_type", ARENA_TYPE_LOCAL_EXPLORE), ("cross_groupid", 0),
+                         ("mode_since", int(now)), ("mode_history", []),
+                         ("season_start", week_start(now)), ("season_serial", season_serial(now)),
+                         ("season_version", 0), ("season_history", []), ("daily_history", []),
+                         ("last_season_mail_id", 0), ("last_daily_day", _day_index(now)),
+                         ("_pending_mail_ids", []), ("_announced_mode", [])):
+                if k not in a or (isinstance(v, list) and not isinstance(a.get(k), list)):
+                    a[k] = copy.deepcopy(v) if isinstance(v, (list, dict)) else v
+                    changed = True
+            if not arena_unlocked(data):
+                # Arena building 326 not built yet: no rank rewards accrue; keep
+                # baselines/mode sliding so the first unlock starts clean.
+                if _int(a.get("last_daily_day")) != _day_index(now):
+                    a["last_daily_day"] = _day_index(now)
+                    changed = True
+                if _int(a.get("season_start")) != week_start(now):
+                    a["season_start"] = week_start(now)
+                    a["season_serial"] = season_serial(now)
+                    changed = True
+                if mode_now is not None and (
+                        _int(a.get("arena_type"), ARENA_TYPE_LOCAL_EXPLORE) != int(mode_now[0])
+                        or _int(a.get("cross_groupid"), 0) != int(mode_now[1])):
+                    a["arena_type"] = int(mode_now[0])
+                    a["cross_groupid"] = int(mode_now[1])
+                    a["mode_since"] = int(now)
+                    changed = True
+            elif not bool(a.get("_settlement_active")):
+                # First ensure after the Arena building unlocks: start settlement
+                # baselines now (no retroactive rewards for the locked period).
+                a["_settlement_active"] = True
+                a["last_daily_day"] = _day_index(now)
+                a["season_start"] = week_start(now)
+                a["season_serial"] = season_serial(now)
+                if mode_now is not None:
+                    a["arena_type"] = int(mode_now[0])
+                    a["cross_groupid"] = int(mode_now[1])
+                changed = True
+            else:
+                last_before = _int(a.get("last_daily_day"), _day_index(now))
+                mails = _settle_daily_locked(st, a, data, now)
+                if mails or _int(a.get("last_daily_day")) != last_before:
+                    changed = True
+                summary = _settle_season_locked(st, a, data, now)
+                if summary is not None:
+                    changed = True
+                if mode_now is not None and (
+                        _int(a.get("arena_type"), ARENA_TYPE_LOCAL_EXPLORE) != int(mode_now[0])
+                        or _int(a.get("cross_groupid"), 0) != int(mode_now[1])):
+                    _switch_explore_mode_locked(st, a, data, now, int(mode_now[0]),
+                                                int(mode_now[1]), summary=summary)
+                    changed = True
         if _day(base.get("last_reset_ts")) != _day(now):
             _reset_daily(a, now)
             changed = True
@@ -270,14 +809,35 @@ def ensure_state(st, now: int | None = None) -> bool:
 
 
 def _ensure(st, now: int) -> dict:
-    a = st.data.get("arena")
+    data = st.data
+    a = data.get("arena")
+    if data.get("natural_start"):
+        if (not isinstance(a, dict) or a.get("engine") != "v2"
+                or "arena_type" not in a or "season_start" not in a
+                or "last_daily_day" not in a
+                or _day((a.get("base") or {}).get("last_reset_ts")) != _day(now)
+                or _day_index(now) != _int(a.get("last_daily_day"), _day_index(now))
+                or week_start(now) != _int(a.get("season_start"), week_start(now))):
+            ensure_state(st, now)
+            a = data["arena"]
+        else:
+            mode_now = current_explore_mode(data, now)
+            if mode_now is not None and (
+                    _int(a.get("arena_type"), 1) != int(mode_now[0])
+                    or _int(a.get("cross_groupid"), 0) != int(mode_now[1])):
+                ensure_state(st, now)
+                a = data["arena"]
+            else:
+                _init_robots(a)
+                _self_player(data, a, now)
+        return a
     if not isinstance(a, dict) or a.get("engine") != "v2":
         ensure_state(st, now)
-        a = st.data["arena"]
+        a = data["arena"]
     elif _day((a.get("base") or {}).get("last_reset_ts")) != _day(now):
         _reset_daily(a, now)
     _init_robots(a)
-    _self_player(st.data, a, now)
+    _self_player(data, a, now)
     return a
 
 
@@ -441,7 +1001,9 @@ def buy_challenge(st, times: int = 1, now: int | None = None) -> dict:
         st.save()
         st.audit("arena_buy_challenge", category="arena", before=before,
                  after={"buy_times": base["buy_times"], "left_times": base["left_times"]},
-                 detail={"count": n, "cost_diamonds": total})
+                 detail={"count": n, "cost_diamonds": total,
+                         "arena_type": _int(a.get("arena_type"), 1),
+                         "cross_groupid": _int(a.get("cross_groupid"), 0)})
         return {"code": 0, "base": base_out(a), "spent_res": [{"id": 101, "count": total}]}
 
 
@@ -475,7 +1037,9 @@ def refresh_opponents(st, now: int | None = None, rng=None) -> dict:
         st.audit("arena_refresh_opponent", category="arena", before=before,
                  after={"refresh_opponent_times": count + 1, "refresh_opponent_ts": now,
                         "opponents": [x["id"] for x in opp]},
-                 detail={"cost_diamonds": price})
+                 detail={"cost_diamonds": price,
+                         "arena_type": _int(a.get("arena_type"), 1),
+                         "cross_groupid": _int(a.get("cross_groupid"), 0)})
         return {"code": 0, "opponents": opp, "refresh_opponent_times": count + 1,
                 "refresh_opponent_ts": now, "too_frequent": False,
                 "spent_res": ([{"id": 101, "count": price}] if price > 0 else [])}
@@ -639,7 +1203,9 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
                  detail={"opponent_type": otype, "opponent_id": oid, "win": bool(win),
                          "atk_power": atk_power, "def_power": def_power, "elo_delta": delta,
                          "rewards": granted["rewards"], "reward_details": granted["details"],
-                         "furnace_level": lv, "report_id": rid})
+                         "furnace_level": lv, "report_id": rid,
+                         "arena_type": _int(a.get("arena_type"), 1),
+                         "cross_groupid": _int(a.get("cross_groupid"), 0)})
         battle = features_live._battle_data(seed=rid, version=int(req.get("version") or 1),
                                             battle_type=2, me_win=bool(win), me_heroes=used)
         pawn = [{"index": i, "hp": 100 if win else 0} for i in range(6)]
@@ -671,7 +1237,9 @@ def get_daily_reward(st, now: int | None = None, rng=None) -> dict:
         st.audit("arena_daily_reward", category="arena",
                  before={"daily_reward": False, "done_times": done_times},
                  after={"daily_reward": True, "done_times": done_times},
-                 detail={"rewards": granted["rewards"], "details": granted["details"]})
+                 detail={"rewards": granted["rewards"], "details": granted["details"],
+                         "arena_type": _int(a.get("arena_type"), 1),
+                         "cross_groupid": _int(a.get("cross_groupid"), 0)})
         return {"code": 0, "base": base_out(a), "rewards": granted["rewards"],
                 "res_add": granted["res_add"], "bag_add": granted["bag_add"],
                 "equip_add": granted.get("equip_add") or []}
@@ -690,8 +1258,118 @@ def rank_range(st, now: int | None = None) -> dict:
                          "value": [int(p.get("score") or 0), int(p.get("score_time") or 0),
                                    int(p.get("power") or 0)]})
         mine = next((r for r in rows if r["key"] == MOCK_UID), {"key": MOCK_UID, "value": [0, 0, 0]})
+        gid = _int(a.get("cross_groupid"), 0) if st.data.get("natural_start") else 0
         return {"code": 0, "list_data": rows, "data": mine,
-                "rank": int(rm.get(MOCK_UID, -1)), "cross_groupid": 0}
+                "rank": int(rm.get(MOCK_UID, -1)), "cross_groupid": gid}
+
+
+def init_payload(data: dict, now: int | None = None, state=None) -> dict:
+    """notify_arena_init payload for the regular explore arena.
+
+    Natural accounts before the SLG day-64 unlock use the explore mode
+    (arena_type 1 local / 2 cross-server + cross_groupid); once SLG is active
+    mock_server overrides arena_type/cross_groupid with the SLG init mode and
+    only uses this base.  Legacy fixtures keep 1/0.  If an arena state already
+    exists and the Arena building is built, ensure_state settles due daily /
+    weekly rewards first and returns the persisted base.
+    """
+    now = _now() if now is None else int(now)
+    natural = bool(data.get("natural_start"))
+    if (state is not None and natural and arena_unlocked(data)
+            and isinstance(data.get("arena"), dict)):
+        try:
+            ensure_state(state, now)
+        except Exception as e:  # noqa: BLE001
+            print("[arena init] failed: %r" % (e,), flush=True)
+    a = data.get("arena")
+    if isinstance(a, dict) and a.get("engine") == "v2":
+        base = base_out(a)
+    else:
+        base = _default_base(data, now) if natural else make_legacy_base(now)
+    if not natural:
+        return {"base": base, "cross_groupid": 0, "arena_type": 1}
+    mode = current_explore_mode(data, now)
+    if mode is None:
+        # SLG era: mock_server takes the mode from arena_slg; keep stored explore mode here
+        if isinstance(a, dict) and a.get("engine") == "v2":
+            t, g = _int(a.get("arena_type"), 1), _int(a.get("cross_groupid"), 0)
+        else:
+            t, g = ARENA_TYPE_LOCAL_EXPLORE, 0
+    else:
+        t, g = int(mode[0]), int(mode[1])
+    if state is not None and mode is not None and isinstance(a, dict) and a.get("engine") == "v2":
+        with state.lock:
+            a["_announced_mode"] = [int(t), int(g)]
+            state.save()
+    return {"base": base, "cross_groupid": int(g), "arena_type": int(t)}
+
+
+def make_legacy_base(now: int) -> dict:
+    """Legacy fixture default arena base (same values mock_server used)."""
+    return {
+        "hero_array": [1001, 1002, 1003], "free_times_use": 1, "buy_times": 0,
+        "left_times": 4, "last_reset_ts": int(now),
+        "challenge_hero": [1001, 1002, 1003], "read_report_id": 681001,
+        "refresh_opponent_times": 5, "refresh_opponent_ts": int(now),
+        "daily_reward": False,
+    }
+
+
+def _maybe_announce_mode(srv, conn, st, now: int) -> bool:
+    """Push notify_arena_info_update once when the natural explore mode differs
+    from the last mode announced to the client via init/update."""
+    data = st.data
+    if not data.get("natural_start") or not arena_unlocked(data):
+        return False
+    mode = current_explore_mode(data, now)
+    if mode is None:
+        return False
+    a = data.get("arena")
+    if not isinstance(a, dict) or a.get("engine") != "v2":
+        return False
+    want = [int(mode[0]), int(mode[1])]
+    if list(a.get("_announced_mode") or []) == want:
+        return False
+    with st.lock:
+        a["_announced_mode"] = list(want)
+        st.save()
+    push(srv, conn, "notify_arena_info_update",
+         {"cross_groupid": int(want[1]), "arena_type": int(want[0])})
+    return True
+
+
+def tick(srv, conn, now: int | None = None) -> bool:
+    """Natural explore arena tick: settles due daily/Monday rewards, pushes
+    pending reward mail covers and mode-change notify_arena_info_update.
+    Does not create arena state for accounts that never entered the Arena.
+    Legacy fixtures are untouched."""
+    st = srv.state
+    data = st.data
+    if not data.get("natural_start"):
+        return False
+    if not arena_unlocked(data):
+        return False
+    now = _now() if now is None else int(now)
+    a = data.get("arena")
+    if not isinstance(a, dict) or a.get("engine") != "v2":
+        return False
+    ensure_state(st, now)
+    a = data["arena"]
+    pushed = _maybe_announce_mode(srv, conn, st, now)
+    mids = [int(x) for x in (a.get("_pending_mail_ids") or []) if _int(x) > 0]
+    if mids:
+        mails = {int(m["id"]): m for m in (data.get("mail", {}).get("mails") or [])
+                 if isinstance(m, dict) and m.get("id") is not None}
+        with st.lock:
+            a["_pending_mail_ids"] = []
+            st.save()
+        for mid in mids:
+            m = mails.get(int(mid))
+            if isinstance(m, dict):
+                push(srv, conn, "notify_new_mail_syn",
+                     {"mail_cover_info": features._mail_cover(m)})
+                pushed = True
+    return pushed
 
 
 # ---------------------------------------------------------------------------
@@ -724,7 +1402,7 @@ def arena_unlocked(data: dict) -> bool:
     return building_lv(data, ARENA_BUILDING_BID) >= 1
 
 
-def dispatch(srv, conn, name: str, req: dict) -> dict:
+def _dispatch_explore(srv, conn, name: str, req: dict) -> dict:
     if name.startswith("req_arena_slg"):
         if srv.state.data.get("natural_start"):
             import arena_slg
@@ -830,6 +1508,22 @@ def dispatch(srv, conn, name: str, req: dict) -> dict:
     if name == "req_arena_rank_range":
         return ok(**rank_range(st, now))
     return _LEGACY_DISPATCH(srv, conn, name, req)
+
+
+def dispatch(srv, conn, name: str, req: dict) -> dict:
+    if name.startswith("req_arena_slg"):
+        return _dispatch_explore(srv, conn, name, req)
+    res = _dispatch_explore(srv, conn, name, req)
+    try:
+        st = srv.state
+        if st.data.get("natural_start") and arena_unlocked(st.data):
+            _maybe_announce_mode(srv, conn, st, _now())
+    except Exception as e:  # noqa: BLE001
+        try:
+            srv.log("[arena mode announce] failed: %r" % (e,))
+        except Exception:  # noqa: BLE001
+            pass
+    return res
 
 
 # patch features_live.arena_dispatch so mock_server's explicit on_req_arena_*

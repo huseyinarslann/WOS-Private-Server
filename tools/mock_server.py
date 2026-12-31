@@ -428,17 +428,28 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     # after that the persisted active base with the natural mode:
     # arena_type=4 / cross_groupid=1 (cross-server SLG) when the client's
     # IsOpenCrossArena condition is met (always with open_time=30 at day 64),
-    # otherwise 3/0 local SLG.  notify_arena_init carries the same mode so
-    # ArenaCtrl.UpdateArenaTypeInfo activates the SLG arena UI in the client.
-    # Legacy fixtures keep the previous always-open payload (3/0) and
-    # notify_arena_init 1/0 unchanged.
+    # otherwise 3/0 local SLG.  Before day 64 the regular explore arena owns
+    # notify_arena_init: arena_type=1/0 local explore until the client
+    # IsOpenCrossArena() calendar opens, then arena_type=2/cross_groupid=1
+    # cross-server explore (same formula; see arena.current_explore_mode).
+    # notify_arena_init carries the active mode so ArenaCtrl.UpdateArenaTypeInfo
+    # activates the correct arena UI in the client.  Legacy fixtures keep the
+    # previous always-open payload (3/0) and notify_arena_init 1/0 unchanged.
     if natural:
         _arena_slg_payload = arena_slg.init_payload(data, now, state)
-        _arena_init_payload = {
-            "base": arena_base,
-            "cross_groupid": int(_arena_slg_payload.get("cross_groupid", 0)),
-            "arena_type": int(_arena_slg_payload.get("arena_type", 1)),
-        }
+        _arena_payload = arena_mod.init_payload(data, now, state)
+        if arena_slg.natural_unlocked(data, now):
+            _arena_init_payload = {
+                "base": _arena_payload["base"],
+                "cross_groupid": int(_arena_slg_payload.get("cross_groupid", 0)),
+                "arena_type": int(_arena_slg_payload.get("arena_type", 1)),
+            }
+        else:
+            _arena_init_payload = {
+                "base": _arena_payload["base"],
+                "cross_groupid": int(_arena_payload.get("cross_groupid", 0)),
+                "arena_type": int(_arena_payload.get("arena_type", 1)),
+            }
     else:
         _arena_slg_payload = {
             "base": make_arena_slg_base(now),
@@ -1449,6 +1460,11 @@ class MockServer:
                 snow_guide.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[snow_guide tick] failed: %r" % (e,))
+
+            try:
+                arena_mod.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[arena tick] failed: %r" % (e,))
 
             try:
                 arena_slg.tick(self, conn, now)
