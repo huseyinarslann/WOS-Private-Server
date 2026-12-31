@@ -90,6 +90,7 @@ import duck_market  # noqa: E402,F401  (Duck Market / Wander Theater: activity 2
 import icebound_amazing  # noqa: E402,F401  (Frosty Fortune / Hunt Treasure chest board 2415001)
 import frozen_soil  # noqa: E402,F401  (Frozen Soil Pass / Treasure Hunt Drill 2416001)
 import frozen_exchange  # noqa: E402,F401  (FrozenExchange / Emporium of Enigma 2702003)
+import curious_shop  # noqa: E402,F401  (Curious Shop 2702009, Duck Market coin exchange; chains 2702003)
 import daily_activity  # noqa: E402,F401  (Vision of Dawn / Daily Task Activity 2414001/2414002)
 import puzzle  # noqa: E402,F401  (Tundra Album / Puzzle: permanent collection feature)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
@@ -656,6 +657,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[frozen_exchange init] failed: %r" % (_e,), flush=True)
         frozen_exchange_pushes = []
+    # Curious Shop (activity 2702009, Duck Market coin shop): read-only
+    # notify_value_exchange_init during the estimated 7-day window (server
+    # days 9..15 of each 28-day cycle; Furnace >= 6 + day >= 8).
+    curious_shop_pushes = []
+    try:
+        curious_shop_pushes = curious_shop.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[curious_shop init] failed: %r" % (_e,), flush=True)
+        curious_shop_pushes = []
     # Vision of Dawn / Daily Task Activity (2414001 early / 2414002 FC age):
     # read-only notify_daily_task_activity_info during the estimated 3-day
     # window (server days 2..4 of each 28-day cycle; fresh day-1 accounts stay
@@ -802,6 +812,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *icebound_pushes,
         *frozen_soil_pushes,
         *frozen_exchange_pushes,
+        *curious_shop_pushes,
         *daily_activity_pushes,
         *puzzle_pushes,
         *fort_pushes,
@@ -1691,6 +1702,11 @@ class MockServer:
                 frozen_exchange.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[frozen_exchange tick] failed: %r" % (e,))
+
+            try:
+                curious_shop.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[curious_shop tick] failed: %r" % (e,))
 
             try:
                 daily_activity.tick(self, conn, now)
