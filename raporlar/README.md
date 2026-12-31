@@ -120,6 +120,21 @@ dosyasının ilk bölümüne bakın.
     skor/robot/oyuncu/rakip reset, rapor/defence korunur, `season_history`/`daily_history`
     + `arena_*_settle`/`arena_mode_switch` audit; bina 326 yokken retro ödül yok;
     `test_natural_arena_explore_cross.py` 45 check.
+  - Infinite Box (activity 2510001, tip 2510) (`infinite_box.py` +
+    `infinite_box_config.json` + `gen_infinite_box_config.py`): activity_prefab
+    48s süre; infinite_box_main 18 satır = 6 sunucu-gün grubu × 3 Fırın bandı
+    (0-21/22-29/30+) → 16 ödül grubu çifti; infinite_box_gift 496 satır = 16 grup
+    × 31 sipariş (FPFFP... deseni: 21 ücretsiz + 10 ücretli 4800000..4800159,
+    gerçek item ödülleri, grup 1/2 farkı); infinite_box_recharge 160 satır
+    recharge_idx→payment_id (default 109999); hatalar 9901..9906. `get_reward`
+    mevcut ücretsiz sipariş (ücretli 9902, config yok 9901), ledger+backpack,
+    cur_order, claims, audit, info+resource/backpack push; `change_group` çift
+    içi (9905) ve ilk talepten önce (9906). 28 günlük estimated döngü (sunucu
+    açılış UTC gece yarısı; sunucu günü 3-4'te 48s pencere), login read-only
+    info (gün1 56 push), tick döngü arşivi + prepared push; ücretli siparişler
+    ödeme sağlayıcısı olmadığından doğal oyunda açılmaz (iç `apply_paid_order`
+    hook'u test edildi, sahte satın alma yok); `test_natural_infinite_box.py` 35
+    check.
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -191,13 +206,14 @@ dosyasının ilk bölümüne bakın.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (küçük etkinlikler),
-  araştırma tabanlı `troop_limit` ve tam `battle_report` yaygınlaştırması, Truck Escort
-  expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal Fırın 1 E2E
+- Açık ana başlıklar: kalan küçük etkinlik aileleri (Red Packet, Balloon, Puzzle,
+  Souvenir, Lost Treasurebox, Thanksgiving, Find Goods vb.), araştırma tabanlı
+  `troop_limit` ve tam `battle_report` yaygınlaştırması, Truck Escort expert
+  40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal Fırın 1 E2E
   doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
   Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune,
   Başkomutan Ekipmanı/Tılsımı, Arena SLG haftalık sezon settlement, Fortress /
   Fort War, Triangle War aktivite katmanı + solo warzone harita katmanı, Frostfire
-  Mine / Frostfire War, SLG 3 League, Arena SLG cross-server (`arena_type=4`) ve
-  regular explore Arena cross-server (`arena_type=2`) dahil yeni modüller diskte/repoda
-  olup yeniden başlatmada yüklenir.
+  Mine / Frostfire War, SLG 3 League, Arena SLG cross-server (`arena_type=4`),
+  regular explore Arena cross-server (`arena_type=2`) ve Infinite Box (2510001)
+  dahil yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.

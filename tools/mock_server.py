@@ -81,6 +81,7 @@ import truck_escort  # noqa: E402,F401  (Tundra Trade Route / Truck Escort 24260
 import mobilization  # noqa: E402,F401  (Alliance Mobilization 2300001)
 import brawl_war  # noqa: E402,F401  (Brawl War / Wild Brawl 2438001)
 import fortune_card  # noqa: E402,F401  (Mia's Fortune / Divination Room 2703001)
+import infinite_box  # noqa: E402,F401  (Infinite Box activity 2510001, type 2510)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
 import frostfire_war  # noqa: E402,F401  (Frostfire Mine / MineWar 2417001)
@@ -571,6 +572,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[fortune_card init] failed: %r" % (_e,), flush=True)
         fortune_pushes = []
+    # Infinite Box (2510001): read-only notify_infinite_box_info while natural
+    # + the estimated 28-day cycle 48h window (server days 3-4 of each cycle)
+    # + a matching condition row; fresh day-1 accounts stay at 56 pushes.
+    infinite_box_pushes = []
+    try:
+        infinite_box_pushes = infinite_box.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[infinite_box init] failed: %r" % (_e,), flush=True)
+        infinite_box_pushes = []
     # Fortress / Fort War (PivotFight): notify_fortwar_activity_init only for
     # natural accounts with a qualifying real alliance (level >= 4); fresh
     # Furnace-1 accounts stay at the 56-push baseline.
@@ -691,6 +701,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *mob_pushes,
         *brawl_pushes,
         *fortune_pushes,
+        *infinite_box_pushes,
         *fort_pushes,
         *triangle_pushes,
         *frostfire_pushes,
@@ -1515,6 +1526,11 @@ class MockServer:
                 fortune_card.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[fortune_card tick] failed: %r" % (e,))
+
+            try:
+                infinite_box.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[infinite_box tick] failed: %r" % (e,))
 
             try:
                 fort_war.tick(self, conn, now)

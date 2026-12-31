@@ -1,0 +1,11537 @@
+{
+ "meta": {
+  "source": "client activity_prefab[2510001] + infinite_box_main + infinite_box_gift + infinite_box_recharge + game_proto_errcode (v1.35.46)",
+  "activity_id": 2510001,
+  "activity_type": 2510,
+  "activity_name": "infinite_box_01",
+  "duration": [
+   172800,
+   0
+  ],
+  "schedule_estimated": true,
+  "rules": [
+   "activity window: 28-day cycle anchored to server open UTC midnight; open window = cycle_start + 172800s .. +345600s (48h, server days 3-4 of each cycle); serial_no = cycle index + 1 (ESTIMATED schedule)",
+   "main_conditions: 6 server-day groups x 3 Furnace bands (StoveLevelRange [25,min,max]): server day 1-69 / 70-154 / 155-224 / 225-322 / 323-490 / 491+; Furnace 0-21, 22-29, 30+ -> reward_group pair",
+   "state: cur_order starts at 1; reward_group defaults to the first id of the matching reward_group pair; reward_group_arr is the pair; buy_gift_mark records paid purchases only (free claims advance cur_order)",
+   "get_reward: claims current order gift only when recharge_idx==0 (free); paid order -> 9902 err_infinite_box_not_free_reward; missing order conf -> 9901; grants gift_reward via resource ledger+backpack, advances cur_order and pushes notify_infinite_box_info + resource/backpack updates",
+   "change_group: group must be in reward_group_arr (else 9905); only allowed while cur_order==1 and no paid purchase (else 9906); pushes updated info",
+   "paid gifts need the real-money payment_id flow (no client req/payment provider here); internal apply_paid_order validates recharge_idx/current order and grants the gift for future payment integration, not exposed to the client protocol"
+  ]
+ },
+ "activity": {
+  "id": 2510001,
+  "type": 2510,
+  "name": "infinite_box_01",
+  "duration": [
+   172800,
+   0
+  ],
+  "open_seconds": 172800
+ },
+ "schedule": {
+  "cycle_seconds": 2419200,
+  "open_offset_seconds": 172800,
+  "open_seconds": 172800,
+  "anchor": "server_open_utc_midnight",
+  "estimated": true
+ },
+ "main_conditions": [
+  {
+   "server_condition_group": 1,
+   "server_condition": [
+    23,
+    1,
+    69
+   ],
+   "personal_condition": [
+    25,
+    0,
+    21
+   ],
+   "reward_group": [
+    1,
+    2
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 1,
+   "server_condition": [
+    23,
+    1,
+    69
+   ],
+   "personal_condition": [
+    25,
+    22,
+    29
+   ],
+   "reward_group": [
+    3,
+    4
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 1,
+   "server_condition": [
+    23,
+    1,
+    69
+   ],
+   "personal_condition": [
+    25,
+    30,
+    99999
+   ],
+   "reward_group": [
+    5,
+    6
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 2,
+   "server_condition": [
+    91,
+    70,
+    154
+   ],
+   "personal_condition": [
+    25,
+    0,
+    21
+   ],
+   "reward_group": [
+    1,
+    2
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 2,
+   "server_condition": [
+    91,
+    70,
+    154
+   ],
+   "personal_condition": [
+    25,
+    22,
+    29
+   ],
+   "reward_group": [
+    3,
+    4
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 2,
+   "server_condition": [
+    91,
+    70,
+    154
+   ],
+   "personal_condition": [
+    25,
+    30,
+    99999
+   ],
+   "reward_group": [
+    7,
+    8
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 3,
+   "server_condition": [
+    24,
+    155,
+    224
+   ],
+   "personal_condition": [
+    25,
+    0,
+    21
+   ],
+   "reward_group": [
+    1,
+    2
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 3,
+   "server_condition": [
+    24,
+    155,
+    224
+   ],
+   "personal_condition": [
+    25,
+    22,
+    29
+   ],
+   "reward_group": [
+    3,
+    4
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 3,
+   "server_condition": [
+    24,
+    155,
+    224
+   ],
+   "personal_condition": [
+    25,
+    30,
+    99999
+   ],
+   "reward_group": [
+    9,
+    10
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 4,
+   "server_condition": [
+    24,
+    225,
+    322
+   ],
+   "personal_condition": [
+    25,
+    0,
+    21
+   ],
+   "reward_group": [
+    1,
+    2
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 4,
+   "server_condition": [
+    24,
+    225,
+    322
+   ],
+   "personal_condition": [
+    25,
+    22,
+    29
+   ],
+   "reward_group": [
+    3,
+    4
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 4,
+   "server_condition": [
+    24,
+    225,
+    322
+   ],
+   "personal_condition": [
+    25,
+    30,
+    99999
+   ],
+   "reward_group": [
+    11,
+    12
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 5,
+   "server_condition": [
+    24,
+    323,
+    490
+   ],
+   "personal_condition": [
+    25,
+    0,
+    21
+   ],
+   "reward_group": [
+    1,
+    2
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 5,
+   "server_condition": [
+    24,
+    323,
+    490
+   ],
+   "personal_condition": [
+    25,
+    22,
+    29
+   ],
+   "reward_group": [
+    3,
+    4
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 5,
+   "server_condition": [
+    24,
+    323,
+    490
+   ],
+   "personal_condition": [
+    25,
+    30,
+    99999
+   ],
+   "reward_group": [
+    13,
+    14
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 6,
+   "server_condition": [
+    24,
+    491,
+    999999
+   ],
+   "personal_condition": [
+    25,
+    0,
+    21
+   ],
+   "reward_group": [
+    1,
+    2
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 6,
+   "server_condition": [
+    24,
+    491,
+    999999
+   ],
+   "personal_condition": [
+    25,
+    22,
+    29
+   ],
+   "reward_group": [
+    3,
+    4
+   ],
+   "activity_id": 2510001
+  },
+  {
+   "server_condition_group": 6,
+   "server_condition": [
+    24,
+    491,
+    999999
+   ],
+   "personal_condition": [
+    25,
+    30,
+    99999
+   ],
+   "reward_group": [
+    15,
+    16
+   ],
+   "activity_id": 2510001
+  }
+ ],
+ "gifts": {
+  "1": {
+   "1": {
+    "order": 1,
+    "reward_group": 1,
+    "price": 770,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 1,
+    "price": 10500,
+    "recharge_idx": 4800000,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      500220,
+      1
+     ],
+     [
+      200103,
+      5
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 1,
+    "price": 3200,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      2
+     ],
+     [
+      200403,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 1,
+    "price": 6000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      2
+     ],
+     [
+      500231,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 1,
+    "price": 31500,
+    "recharge_idx": 4800001,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      500220,
+      3
+     ],
+     [
+      200103,
+      15
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 1,
+    "price": 8000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      5
+     ],
+     [
+      200403,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 1,
+    "price": 15000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      5
+     ],
+     [
+      500231,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 1,
+    "price": 52500,
+    "recharge_idx": 4800002,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      500220,
+      5
+     ],
+     [
+      200103,
+      25
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 1,
+    "price": 12800,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      8
+     ],
+     [
+      200403,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 1,
+    "price": 24000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      8
+     ],
+     [
+      500231,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 1,
+    "price": 103000,
+    "recharge_idx": 4800003,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      500220,
+      10
+     ],
+     [
+      200103,
+      50
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 1,
+    "price": 19200,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      12
+     ],
+     [
+      200403,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 1,
+    "price": 36000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      12
+     ],
+     [
+      500231,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 1,
+    "price": 202000,
+    "recharge_idx": 4800004,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      500220,
+      20
+     ],
+     [
+      200103,
+      100
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 1,
+    "price": 32000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      20
+     ],
+     [
+      200403,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 1,
+    "price": 60000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      20
+     ],
+     [
+      500231,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 1,
+    "price": 301000,
+    "recharge_idx": 4800009,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      500220,
+      30
+     ],
+     [
+      200103,
+      150
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 1,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      25
+     ],
+     [
+      200403,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 1,
+    "price": 75000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      25
+     ],
+     [
+      500231,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 1,
+    "price": 499000,
+    "recharge_idx": 4800005,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      500220,
+      50
+     ],
+     [
+      200103,
+      250
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 1,
+    "price": 64000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      40
+     ],
+     [
+      200403,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 1,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      40
+     ],
+     [
+      500231,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 1,
+    "price": 744500,
+    "recharge_idx": 4800006,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      500220,
+      75
+     ],
+     [
+      200103,
+      375
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 1,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      50
+     ],
+     [
+      200403,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 1,
+    "price": 150000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      50
+     ],
+     [
+      500231,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 1,
+    "price": 890000,
+    "recharge_idx": 4800007,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      200103,
+      100
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 1,
+    "price": 96000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      60
+     ],
+     [
+      200403,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 1,
+    "price": 180000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 1,
+    "price": 730000,
+    "recharge_idx": 4800008,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      200103,
+      200
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 1,
+    "price": 96000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      60
+     ],
+     [
+      200403,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 1,
+    "price": 180000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "2": {
+   "1": {
+    "order": 1,
+    "reward_group": 2,
+    "price": 770,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 2,
+    "price": 10500,
+    "recharge_idx": 4800010,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      500240,
+      2
+     ],
+     [
+      200103,
+      5
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 2,
+    "price": 3200,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      2
+     ],
+     [
+      200403,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 2,
+    "price": 6000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      2
+     ],
+     [
+      500231,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 2,
+    "price": 31500,
+    "recharge_idx": 4800011,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      500240,
+      6
+     ],
+     [
+      200103,
+      15
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 2,
+    "price": 8000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      5
+     ],
+     [
+      200403,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 2,
+    "price": 15000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      5
+     ],
+     [
+      500231,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 2,
+    "price": 52500,
+    "recharge_idx": 4800012,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      500240,
+      10
+     ],
+     [
+      200103,
+      25
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 2,
+    "price": 12800,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      8
+     ],
+     [
+      200403,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 2,
+    "price": 24000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      8
+     ],
+     [
+      500231,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 2,
+    "price": 103000,
+    "recharge_idx": 4800013,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      500240,
+      20
+     ],
+     [
+      200103,
+      50
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 2,
+    "price": 19200,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      12
+     ],
+     [
+      200403,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 2,
+    "price": 36000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      12
+     ],
+     [
+      500231,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 2,
+    "price": 202000,
+    "recharge_idx": 4800014,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      500240,
+      40
+     ],
+     [
+      200103,
+      100
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 2,
+    "price": 32000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      20
+     ],
+     [
+      200403,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 2,
+    "price": 60000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      20
+     ],
+     [
+      500231,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 2,
+    "price": 301000,
+    "recharge_idx": 4800019,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      500240,
+      60
+     ],
+     [
+      200103,
+      150
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 2,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      25
+     ],
+     [
+      200403,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 2,
+    "price": 75000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      25
+     ],
+     [
+      500231,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 2,
+    "price": 499000,
+    "recharge_idx": 4800015,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      500240,
+      100
+     ],
+     [
+      200103,
+      250
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 2,
+    "price": 64000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      40
+     ],
+     [
+      200403,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 2,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      40
+     ],
+     [
+      500231,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 2,
+    "price": 744500,
+    "recharge_idx": 4800016,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      500240,
+      150
+     ],
+     [
+      200103,
+      375
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 2,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      50
+     ],
+     [
+      200403,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 2,
+    "price": 150000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      50
+     ],
+     [
+      500231,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 2,
+    "price": 890000,
+    "recharge_idx": 4800017,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      200103,
+      100
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 2,
+    "price": 96000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      60
+     ],
+     [
+      200403,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 2,
+    "price": 180000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 2,
+    "price": 730000,
+    "recharge_idx": 4800018,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      200103,
+      200
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 2,
+    "price": 96000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      60
+     ],
+     [
+      200403,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 2,
+    "price": 180000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "3": {
+   "1": {
+    "order": 1,
+    "reward_group": 3,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 3,
+    "price": 10500,
+    "recharge_idx": 4800020,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      500240,
+      2
+     ],
+     [
+      200103,
+      5
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 3,
+    "price": 3200,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      2
+     ],
+     [
+      200403,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 3,
+    "price": 6000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      2
+     ],
+     [
+      500231,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 3,
+    "price": 31500,
+    "recharge_idx": 4800021,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      500240,
+      6
+     ],
+     [
+      200103,
+      15
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 3,
+    "price": 8000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      5
+     ],
+     [
+      200403,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 3,
+    "price": 15000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      5
+     ],
+     [
+      500231,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 3,
+    "price": 52500,
+    "recharge_idx": 4800022,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      500240,
+      10
+     ],
+     [
+      200103,
+      25
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 3,
+    "price": 12800,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      8
+     ],
+     [
+      200403,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 3,
+    "price": 24000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      8
+     ],
+     [
+      500231,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 3,
+    "price": 103000,
+    "recharge_idx": 4800023,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      500240,
+      20
+     ],
+     [
+      200103,
+      50
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 3,
+    "price": 19200,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      12
+     ],
+     [
+      200403,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 3,
+    "price": 36000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      12
+     ],
+     [
+      500231,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 3,
+    "price": 202000,
+    "recharge_idx": 4800024,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      500240,
+      40
+     ],
+     [
+      200103,
+      100
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 3,
+    "price": 32000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      20
+     ],
+     [
+      200403,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 3,
+    "price": 60000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      20
+     ],
+     [
+      500231,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 3,
+    "price": 301000,
+    "recharge_idx": 4800029,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      500240,
+      60
+     ],
+     [
+      200103,
+      150
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 3,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      25
+     ],
+     [
+      200403,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 3,
+    "price": 75000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      25
+     ],
+     [
+      500231,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 3,
+    "price": 499000,
+    "recharge_idx": 4800025,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      500240,
+      100
+     ],
+     [
+      200103,
+      250
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 3,
+    "price": 64000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      40
+     ],
+     [
+      200403,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 3,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      40
+     ],
+     [
+      500231,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 3,
+    "price": 744500,
+    "recharge_idx": 4800026,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      500240,
+      150
+     ],
+     [
+      200103,
+      375
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 3,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      50
+     ],
+     [
+      200403,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 3,
+    "price": 150000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      50
+     ],
+     [
+      500231,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 3,
+    "price": 890000,
+    "recharge_idx": 4800027,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      200103,
+      100
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 3,
+    "price": 96000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      60
+     ],
+     [
+      200403,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 3,
+    "price": 180000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 3,
+    "price": 730000,
+    "recharge_idx": 4800028,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      200103,
+      200
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 3,
+    "price": 96000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200203,
+      60
+     ],
+     [
+      200403,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 3,
+    "price": 180000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "4": {
+   "1": {
+    "order": 1,
+    "reward_group": 4,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 4,
+    "price": 9100,
+    "recharge_idx": 4800030,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      600023,
+      5
+     ],
+     [
+      510000,
+      1
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 4,
+    "price": 3200,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      8
+     ],
+     [
+      600021,
+      800
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 4,
+    "price": 4800,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      12
+     ],
+     [
+      600021,
+      1200
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 4,
+    "price": 27300,
+    "recharge_idx": 4800031,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      600023,
+      15
+     ],
+     [
+      510000,
+      3
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 4,
+    "price": 8000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      20
+     ],
+     [
+      600021,
+      2000
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 4,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 4,
+    "price": 45500,
+    "recharge_idx": 4800032,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      600023,
+      25
+     ],
+     [
+      510000,
+      5
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 4,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 4,
+    "price": 20000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      50
+     ],
+     [
+      600021,
+      5000
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 4,
+    "price": 89000,
+    "recharge_idx": 4800033,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      600023,
+      50
+     ],
+     [
+      510000,
+      10
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 4,
+    "price": 16000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      40
+     ],
+     [
+      600021,
+      4000
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 4,
+    "price": 32000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      80
+     ],
+     [
+      600021,
+      8000
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 4,
+    "price": 174000,
+    "recharge_idx": 4800034,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      600023,
+      100
+     ],
+     [
+      510000,
+      20
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 4,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      100
+     ],
+     [
+      600021,
+      10000
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 4,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      20
+     ],
+     [
+      600025,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 4,
+    "price": 259000,
+    "recharge_idx": 4800039,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      600023,
+      150
+     ],
+     [
+      510000,
+      30
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 4,
+    "price": 54000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      135
+     ],
+     [
+      600021,
+      13500
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 4,
+    "price": 50000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      25
+     ],
+     [
+      600025,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 4,
+    "price": 429000,
+    "recharge_idx": 4800035,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      600023,
+      250
+     ],
+     [
+      510000,
+      50
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 4,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      200
+     ],
+     [
+      600021,
+      20000
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 4,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      40
+     ],
+     [
+      600025,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 4,
+    "price": 639500,
+    "recharge_idx": 4800036,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      600023,
+      375
+     ],
+     [
+      510000,
+      75
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 4,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      250
+     ],
+     [
+      600021,
+      25000
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 4,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      50
+     ],
+     [
+      600025,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 4,
+    "price": 890000,
+    "recharge_idx": 4800037,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      200103,
+      100
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 4,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 4,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      60
+     ],
+     [
+      600025,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 4,
+    "price": 730000,
+    "recharge_idx": 4800038,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      200103,
+      200
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 4,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 4,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      60
+     ],
+     [
+      600025,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "5": {
+   "1": {
+    "order": 1,
+    "reward_group": 5,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 5,
+    "price": 10500,
+    "recharge_idx": 4800040,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      500240,
+      2
+     ],
+     [
+      200103,
+      5
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 5,
+    "price": 3200,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200103,
+      2
+     ],
+     [
+      200403,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 5,
+    "price": 6000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      2
+     ],
+     [
+      500231,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 5,
+    "price": 31500,
+    "recharge_idx": 4800041,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      500240,
+      6
+     ],
+     [
+      200103,
+      15
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 5,
+    "price": 8000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200103,
+      5
+     ],
+     [
+      200403,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 5,
+    "price": 15000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      5
+     ],
+     [
+      500231,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 5,
+    "price": 52500,
+    "recharge_idx": 4800042,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      500240,
+      10
+     ],
+     [
+      200103,
+      25
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 5,
+    "price": 12800,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200103,
+      8
+     ],
+     [
+      200403,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 5,
+    "price": 24000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      8
+     ],
+     [
+      500231,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 5,
+    "price": 103000,
+    "recharge_idx": 4800043,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      500240,
+      20
+     ],
+     [
+      200103,
+      50
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 5,
+    "price": 19200,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200103,
+      12
+     ],
+     [
+      200403,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 5,
+    "price": 36000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      12
+     ],
+     [
+      500231,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 5,
+    "price": 202000,
+    "recharge_idx": 4800044,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      500240,
+      40
+     ],
+     [
+      200103,
+      100
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 5,
+    "price": 32000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200103,
+      20
+     ],
+     [
+      200403,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 5,
+    "price": 60000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      20
+     ],
+     [
+      500231,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 5,
+    "price": 301000,
+    "recharge_idx": 4800049,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      500240,
+      60
+     ],
+     [
+      200103,
+      150
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 5,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200103,
+      25
+     ],
+     [
+      200403,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 5,
+    "price": 75000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      25
+     ],
+     [
+      500231,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 5,
+    "price": 499000,
+    "recharge_idx": 4800045,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      500240,
+      100
+     ],
+     [
+      200103,
+      250
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 5,
+    "price": 64000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200103,
+      40
+     ],
+     [
+      200403,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 5,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      40
+     ],
+     [
+      500231,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 5,
+    "price": 744500,
+    "recharge_idx": 4800046,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      500240,
+      150
+     ],
+     [
+      200103,
+      375
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 5,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200103,
+      50
+     ],
+     [
+      200403,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 5,
+    "price": 150000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      50
+     ],
+     [
+      500231,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 5,
+    "price": 890000,
+    "recharge_idx": 4800047,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      200103,
+      100
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 5,
+    "price": 96000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200103,
+      60
+     ],
+     [
+      200403,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 5,
+    "price": 180000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 5,
+    "price": 730000,
+    "recharge_idx": 4800048,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      200103,
+      200
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 5,
+    "price": 96000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      200103,
+      60
+     ],
+     [
+      200403,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 5,
+    "price": 180000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "6": {
+   "1": {
+    "order": 1,
+    "reward_group": 6,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 6,
+    "price": 9100,
+    "recharge_idx": 4800050,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      600023,
+      5
+     ],
+     [
+      510000,
+      1
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 6,
+    "price": 3200,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      8
+     ],
+     [
+      600021,
+      800
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 6,
+    "price": 4800,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      12
+     ],
+     [
+      600021,
+      1200
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 6,
+    "price": 27300,
+    "recharge_idx": 4800051,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      600023,
+      15
+     ],
+     [
+      510000,
+      3
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 6,
+    "price": 8000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      20
+     ],
+     [
+      600021,
+      2000
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 6,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 6,
+    "price": 45500,
+    "recharge_idx": 4800052,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      600023,
+      25
+     ],
+     [
+      510000,
+      5
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 6,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 6,
+    "price": 20000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      50
+     ],
+     [
+      600021,
+      5000
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 6,
+    "price": 89000,
+    "recharge_idx": 4800053,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      600023,
+      50
+     ],
+     [
+      510000,
+      10
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 6,
+    "price": 16000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      40
+     ],
+     [
+      600021,
+      4000
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 6,
+    "price": 32000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      80
+     ],
+     [
+      600021,
+      8000
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 6,
+    "price": 174000,
+    "recharge_idx": 4800054,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      600023,
+      100
+     ],
+     [
+      510000,
+      20
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 6,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      100
+     ],
+     [
+      600021,
+      10000
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 6,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      20
+     ],
+     [
+      600025,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 6,
+    "price": 259000,
+    "recharge_idx": 4800059,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      600023,
+      150
+     ],
+     [
+      510000,
+      30
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 6,
+    "price": 54000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      135
+     ],
+     [
+      600021,
+      13500
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 6,
+    "price": 50000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      25
+     ],
+     [
+      600025,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 6,
+    "price": 429000,
+    "recharge_idx": 4800055,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      600023,
+      250
+     ],
+     [
+      510000,
+      50
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 6,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      200
+     ],
+     [
+      600021,
+      20000
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 6,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      40
+     ],
+     [
+      600025,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 6,
+    "price": 639500,
+    "recharge_idx": 4800056,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      600023,
+      375
+     ],
+     [
+      510000,
+      75
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 6,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      250
+     ],
+     [
+      600021,
+      25000
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 6,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      50
+     ],
+     [
+      600025,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 6,
+    "price": 890000,
+    "recharge_idx": 4800057,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      200103,
+      100
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 6,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 6,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      60
+     ],
+     [
+      600025,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 6,
+    "price": 730000,
+    "recharge_idx": 4800058,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      200103,
+      200
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 6,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 6,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      60
+     ],
+     [
+      600025,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "7": {
+   "1": {
+    "order": 1,
+    "reward_group": 7,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 7,
+    "price": 7700,
+    "recharge_idx": 4800060,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      100081,
+      6
+     ],
+     [
+      200103,
+      4
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 7,
+    "price": 6600,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      2
+     ],
+     [
+      200103,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 7,
+    "price": 8000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      3
+     ],
+     [
+      500231,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 7,
+    "price": 23100,
+    "recharge_idx": 4800061,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      100081,
+      18
+     ],
+     [
+      200103,
+      12
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 7,
+    "price": 16500,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      5
+     ],
+     [
+      200103,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 7,
+    "price": 17000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      6
+     ],
+     [
+      500231,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 7,
+    "price": 38500,
+    "recharge_idx": 4800062,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      100081,
+      30
+     ],
+     [
+      200103,
+      20
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 7,
+    "price": 26400,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      8
+     ],
+     [
+      200103,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 7,
+    "price": 28000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      10
+     ],
+     [
+      500231,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 7,
+    "price": 75000,
+    "recharge_idx": 4800063,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      100081,
+      60
+     ],
+     [
+      200103,
+      40
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 7,
+    "price": 39600,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      12
+     ],
+     [
+      200103,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 7,
+    "price": 52000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      20
+     ],
+     [
+      500231,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 7,
+    "price": 146000,
+    "recharge_idx": 4800064,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      100081,
+      120
+     ],
+     [
+      200103,
+      80
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 7,
+    "price": 66000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      20
+     ],
+     [
+      200103,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 7,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      30
+     ],
+     [
+      500231,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 7,
+    "price": 217000,
+    "recharge_idx": 4800069,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      100081,
+      180
+     ],
+     [
+      200103,
+      120
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 7,
+    "price": 82500,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      25
+     ],
+     [
+      200103,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 7,
+    "price": 105000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      40
+     ],
+     [
+      500231,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 7,
+    "price": 359000,
+    "recharge_idx": 4800065,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      100081,
+      300
+     ],
+     [
+      200103,
+      200
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 7,
+    "price": 132000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      40
+     ],
+     [
+      200103,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 7,
+    "price": 160000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 7,
+    "price": 534500,
+    "recharge_idx": 4800066,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      100081,
+      450
+     ],
+     [
+      200103,
+      300
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 7,
+    "price": 165000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      50
+     ],
+     [
+      200103,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 7,
+    "price": 210000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      80
+     ],
+     [
+      500231,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 7,
+    "price": 835000,
+    "recharge_idx": 4800067,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      100081,
+      50
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 7,
+    "price": 103000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      100081,
+      110
+     ],
+     [
+      200103,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 7,
+    "price": 180000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 7,
+    "price": 620000,
+    "recharge_idx": 4800068,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      100081,
+      100
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 7,
+    "price": 128000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      100081,
+      160
+     ],
+     [
+      200103,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 7,
+    "price": 180000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "8": {
+   "1": {
+    "order": 1,
+    "reward_group": 8,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 8,
+    "price": 9100,
+    "recharge_idx": 4800070,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      600023,
+      5
+     ],
+     [
+      510000,
+      1
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 8,
+    "price": 3200,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      8
+     ],
+     [
+      600021,
+      800
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 8,
+    "price": 4800,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      12
+     ],
+     [
+      600021,
+      1200
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 8,
+    "price": 27300,
+    "recharge_idx": 4800071,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      600023,
+      15
+     ],
+     [
+      510000,
+      3
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 8,
+    "price": 8000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      20
+     ],
+     [
+      600021,
+      2000
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 8,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 8,
+    "price": 45500,
+    "recharge_idx": 4800072,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      600023,
+      25
+     ],
+     [
+      510000,
+      5
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 8,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 8,
+    "price": 20000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      50
+     ],
+     [
+      600021,
+      5000
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 8,
+    "price": 89000,
+    "recharge_idx": 4800073,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      600023,
+      50
+     ],
+     [
+      510000,
+      10
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 8,
+    "price": 16000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      40
+     ],
+     [
+      600021,
+      4000
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 8,
+    "price": 32000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      80
+     ],
+     [
+      600021,
+      8000
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 8,
+    "price": 174000,
+    "recharge_idx": 4800074,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      600023,
+      100
+     ],
+     [
+      510000,
+      20
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 8,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      100
+     ],
+     [
+      600021,
+      10000
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 8,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      20
+     ],
+     [
+      600025,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 8,
+    "price": 259000,
+    "recharge_idx": 4800079,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      600023,
+      150
+     ],
+     [
+      510000,
+      30
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 8,
+    "price": 54000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      135
+     ],
+     [
+      600021,
+      13500
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 8,
+    "price": 50000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      25
+     ],
+     [
+      600025,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 8,
+    "price": 429000,
+    "recharge_idx": 4800075,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      600023,
+      250
+     ],
+     [
+      510000,
+      50
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 8,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      200
+     ],
+     [
+      600021,
+      20000
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 8,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      40
+     ],
+     [
+      600025,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 8,
+    "price": 639500,
+    "recharge_idx": 4800076,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      600023,
+      375
+     ],
+     [
+      510000,
+      75
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 8,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      250
+     ],
+     [
+      600021,
+      25000
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 8,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      50
+     ],
+     [
+      600025,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 8,
+    "price": 835000,
+    "recharge_idx": 4800077,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      100081,
+      50
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 8,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 8,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      60
+     ],
+     [
+      600025,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 8,
+    "price": 620000,
+    "recharge_idx": 4800078,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      100081,
+      100
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 8,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 8,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      60
+     ],
+     [
+      600025,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "9": {
+   "1": {
+    "order": 1,
+    "reward_group": 9,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 9,
+    "price": 8700,
+    "recharge_idx": 4800080,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      100081,
+      8
+     ],
+     [
+      200103,
+      4
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 9,
+    "price": 9100,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      3
+     ],
+     [
+      200103,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 9,
+    "price": 8000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      3
+     ],
+     [
+      500231,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 9,
+    "price": 26100,
+    "recharge_idx": 4800081,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      100081,
+      24
+     ],
+     [
+      200103,
+      12
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 9,
+    "price": 19000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      6
+     ],
+     [
+      200103,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 9,
+    "price": 17000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      6
+     ],
+     [
+      500231,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 9,
+    "price": 43500,
+    "recharge_idx": 4800082,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      100081,
+      40
+     ],
+     [
+      200103,
+      20
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 9,
+    "price": 31400,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      10
+     ],
+     [
+      200103,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 9,
+    "price": 28000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      10
+     ],
+     [
+      500231,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 9,
+    "price": 85000,
+    "recharge_idx": 4800083,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      100081,
+      80
+     ],
+     [
+      200103,
+      40
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 9,
+    "price": 59600,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      20
+     ],
+     [
+      200103,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 9,
+    "price": 52000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      20
+     ],
+     [
+      500231,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 9,
+    "price": 166000,
+    "recharge_idx": 4800084,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      100081,
+      160
+     ],
+     [
+      200103,
+      80
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 9,
+    "price": 91000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      30
+     ],
+     [
+      200103,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 9,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      30
+     ],
+     [
+      500231,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 9,
+    "price": 247000,
+    "recharge_idx": 4800089,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      100081,
+      240
+     ],
+     [
+      200103,
+      120
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 9,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      40
+     ],
+     [
+      200103,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 9,
+    "price": 105000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      40
+     ],
+     [
+      500231,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 9,
+    "price": 409000,
+    "recharge_idx": 4800085,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      100081,
+      400
+     ],
+     [
+      200103,
+      200
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 9,
+    "price": 182000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      60
+     ],
+     [
+      200103,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 9,
+    "price": 160000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 9,
+    "price": 609500,
+    "recharge_idx": 4800086,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      100081,
+      600
+     ],
+     [
+      200103,
+      300
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 9,
+    "price": 240000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      80
+     ],
+     [
+      200103,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 9,
+    "price": 210000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      80
+     ],
+     [
+      500231,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 9,
+    "price": 885000,
+    "recharge_idx": 4800087,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      100081,
+      150
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 9,
+    "price": 139000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      100081,
+      150
+     ],
+     [
+      200103,
+      80
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 9,
+    "price": 260000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      100
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 9,
+    "price": 720000,
+    "recharge_idx": 4800088,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      100081,
+      300
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 9,
+    "price": 164000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      100081,
+      200
+     ],
+     [
+      200103,
+      80
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 9,
+    "price": 260000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      100
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "10": {
+   "1": {
+    "order": 1,
+    "reward_group": 10,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 10,
+    "price": 11700,
+    "recharge_idx": 4800090,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      600023,
+      5
+     ],
+     [
+      510000,
+      2
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 10,
+    "price": 4000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      10
+     ],
+     [
+      600021,
+      1000
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 10,
+    "price": 6000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      15
+     ],
+     [
+      600021,
+      1500
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 10,
+    "price": 35100,
+    "recharge_idx": 4800091,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      600023,
+      15
+     ],
+     [
+      510000,
+      6
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 10,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 10,
+    "price": 16000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      40
+     ],
+     [
+      600021,
+      4000
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 10,
+    "price": 63500,
+    "recharge_idx": 4800092,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      600023,
+      30
+     ],
+     [
+      510000,
+      10
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 10,
+    "price": 16000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      40
+     ],
+     [
+      600021,
+      4000
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 10,
+    "price": 24000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      60
+     ],
+     [
+      600021,
+      6000
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 10,
+    "price": 125000,
+    "recharge_idx": 4800093,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      600023,
+      60
+     ],
+     [
+      510000,
+      20
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 10,
+    "price": 20000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      50
+     ],
+     [
+      600021,
+      5000
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 10,
+    "price": 30000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      15
+     ],
+     [
+      600025,
+      15
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 10,
+    "price": 246000,
+    "recharge_idx": 4800094,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      600023,
+      120
+     ],
+     [
+      510000,
+      40
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 10,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      100
+     ],
+     [
+      600021,
+      10000
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 10,
+    "price": 60000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      30
+     ],
+     [
+      600025,
+      30
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 10,
+    "price": 352000,
+    "recharge_idx": 4800099,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      600023,
+      165
+     ],
+     [
+      510000,
+      60
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 10,
+    "price": 54000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      135
+     ],
+     [
+      600021,
+      13500
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 10,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      40
+     ],
+     [
+      600025,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 10,
+    "price": 559000,
+    "recharge_idx": 4800095,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      600023,
+      250
+     ],
+     [
+      510000,
+      100
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 10,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      200
+     ],
+     [
+      600021,
+      20000
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 10,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      60
+     ],
+     [
+      600025,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 10,
+    "price": 834500,
+    "recharge_idx": 4800096,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      600023,
+      375
+     ],
+     [
+      510000,
+      150
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 10,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      250
+     ],
+     [
+      600021,
+      25000
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 10,
+    "price": 160000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      80
+     ],
+     [
+      600025,
+      80
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 10,
+    "price": 885000,
+    "recharge_idx": 4800097,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      100081,
+      150
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 10,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 10,
+    "price": 200000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      100
+     ],
+     [
+      600025,
+      100
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 10,
+    "price": 720000,
+    "recharge_idx": 4800098,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      100081,
+      300
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 10,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 10,
+    "price": 200000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      100
+     ],
+     [
+      600025,
+      100
+     ]
+    ],
+    "free": true
+   }
+  },
+  "11": {
+   "1": {
+    "order": 1,
+    "reward_group": 11,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 11,
+    "price": 9700,
+    "recharge_idx": 4800100,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      100081,
+      10
+     ],
+     [
+      200103,
+      4
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 11,
+    "price": 9100,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      3
+     ],
+     [
+      200103,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 11,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      5
+     ],
+     [
+      500231,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 11,
+    "price": 29100,
+    "recharge_idx": 4800101,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      100081,
+      30
+     ],
+     [
+      200103,
+      12
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 11,
+    "price": 19000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      6
+     ],
+     [
+      200103,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 11,
+    "price": 35000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      15
+     ],
+     [
+      500231,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 11,
+    "price": 48500,
+    "recharge_idx": 4800102,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      100081,
+      50
+     ],
+     [
+      200103,
+      20
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 11,
+    "price": 31400,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      10
+     ],
+     [
+      200103,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 11,
+    "price": 48000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      20
+     ],
+     [
+      500231,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 11,
+    "price": 95000,
+    "recharge_idx": 4800103,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      100081,
+      100
+     ],
+     [
+      200103,
+      40
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 11,
+    "price": 59600,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      20
+     ],
+     [
+      200103,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 11,
+    "price": 92000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      40
+     ],
+     [
+      500231,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 11,
+    "price": 186000,
+    "recharge_idx": 4800104,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      100081,
+      200
+     ],
+     [
+      200103,
+      80
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 11,
+    "price": 91000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      30
+     ],
+     [
+      200103,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 11,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      50
+     ],
+     [
+      500231,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 11,
+    "price": 277000,
+    "recharge_idx": 4800109,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      100081,
+      300
+     ],
+     [
+      200103,
+      120
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 11,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      40
+     ],
+     [
+      200103,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 11,
+    "price": 155000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      65
+     ],
+     [
+      500231,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 11,
+    "price": 459000,
+    "recharge_idx": 4800105,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      100081,
+      500
+     ],
+     [
+      200103,
+      200
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 11,
+    "price": 182000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      60
+     ],
+     [
+      200103,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 11,
+    "price": 240000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      100
+     ],
+     [
+      500231,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 11,
+    "price": 684500,
+    "recharge_idx": 4800106,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      100081,
+      750
+     ],
+     [
+      200103,
+      300
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 11,
+    "price": 240000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      80
+     ],
+     [
+      200103,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 11,
+    "price": 360000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      150
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 11,
+    "price": 910000,
+    "recharge_idx": 4800107,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      100081,
+      200
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 11,
+    "price": 139000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      100081,
+      150
+     ],
+     [
+      200103,
+      80
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 11,
+    "price": 360000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      150
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 11,
+    "price": 770000,
+    "recharge_idx": 4800108,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      100081,
+      400
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 11,
+    "price": 139000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      100081,
+      150
+     ],
+     [
+      200103,
+      80
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 11,
+    "price": 360000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      150
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "12": {
+   "1": {
+    "order": 1,
+    "reward_group": 12,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 12,
+    "price": 13700,
+    "recharge_idx": 4800110,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      600023,
+      7
+     ],
+     [
+      510000,
+      2
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 12,
+    "price": 4000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      10
+     ],
+     [
+      600021,
+      1000
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 12,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 12,
+    "price": 41100,
+    "recharge_idx": 4800111,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      600023,
+      21
+     ],
+     [
+      510000,
+      6
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 12,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 12,
+    "price": 24000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      60
+     ],
+     [
+      600021,
+      6000
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 12,
+    "price": 63500,
+    "recharge_idx": 4800112,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      600023,
+      30
+     ],
+     [
+      510000,
+      10
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 12,
+    "price": 16000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      40
+     ],
+     [
+      600021,
+      4000
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 12,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      100
+     ],
+     [
+      600021,
+      10000
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 12,
+    "price": 125000,
+    "recharge_idx": 4800113,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      600023,
+      60
+     ],
+     [
+      510000,
+      20
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 12,
+    "price": 32000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      80
+     ],
+     [
+      600021,
+      8000
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 12,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      40
+     ],
+     [
+      600025,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 12,
+    "price": 246000,
+    "recharge_idx": 4800114,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      600023,
+      120
+     ],
+     [
+      510000,
+      40
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 12,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      100
+     ],
+     [
+      600021,
+      10000
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 12,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      50
+     ],
+     [
+      600025,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 12,
+    "price": 352000,
+    "recharge_idx": 4800119,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      600023,
+      165
+     ],
+     [
+      510000,
+      60
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 12,
+    "price": 54000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      135
+     ],
+     [
+      600021,
+      13500
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 12,
+    "price": 130000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      65
+     ],
+     [
+      600025,
+      65
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 12,
+    "price": 559000,
+    "recharge_idx": 4800115,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      600023,
+      250
+     ],
+     [
+      510000,
+      100
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 12,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      200
+     ],
+     [
+      600021,
+      20000
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 12,
+    "price": 200000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      100
+     ],
+     [
+      600025,
+      100
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 12,
+    "price": 834500,
+    "recharge_idx": 4800116,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      600023,
+      375
+     ],
+     [
+      510000,
+      150
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 12,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      250
+     ],
+     [
+      600021,
+      25000
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 12,
+    "price": 300000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      150
+     ],
+     [
+      600025,
+      150
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 12,
+    "price": 910000,
+    "recharge_idx": 4800117,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      100081,
+      200
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 12,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 12,
+    "price": 300000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      150
+     ],
+     [
+      600025,
+      150
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 12,
+    "price": 770000,
+    "recharge_idx": 4800118,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      100081,
+      400
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 12,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 12,
+    "price": 300000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      150
+     ],
+     [
+      600025,
+      150
+     ]
+    ],
+    "free": true
+   }
+  },
+  "13": {
+   "1": {
+    "order": 1,
+    "reward_group": 13,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 13,
+    "price": 10700,
+    "recharge_idx": 4800120,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      100081,
+      12
+     ],
+     [
+      200103,
+      4
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 13,
+    "price": 9100,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      3
+     ],
+     [
+      200103,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 13,
+    "price": 14000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      6
+     ],
+     [
+      500231,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 13,
+    "price": 32100,
+    "recharge_idx": 4800121,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      100081,
+      36
+     ],
+     [
+      200103,
+      12
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 13,
+    "price": 19000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      6
+     ],
+     [
+      200103,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 13,
+    "price": 41000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      18
+     ],
+     [
+      500231,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 13,
+    "price": 53500,
+    "recharge_idx": 4800122,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      100081,
+      60
+     ],
+     [
+      200103,
+      20
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 13,
+    "price": 31400,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      10
+     ],
+     [
+      200103,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 13,
+    "price": 56000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      24
+     ],
+     [
+      500231,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 13,
+    "price": 105000,
+    "recharge_idx": 4800123,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      100081,
+      120
+     ],
+     [
+      200103,
+      40
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 13,
+    "price": 59600,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      20
+     ],
+     [
+      200103,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 13,
+    "price": 108000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      48
+     ],
+     [
+      500231,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 13,
+    "price": 206000,
+    "recharge_idx": 4800124,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      100081,
+      240
+     ],
+     [
+      200103,
+      80
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 13,
+    "price": 91000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      30
+     ],
+     [
+      200103,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 13,
+    "price": 160000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      70
+     ],
+     [
+      500231,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 13,
+    "price": 307000,
+    "recharge_idx": 4800129,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      100081,
+      360
+     ],
+     [
+      200103,
+      120
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 13,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      40
+     ],
+     [
+      200103,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 13,
+    "price": 215000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      95
+     ],
+     [
+      500231,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 13,
+    "price": 509000,
+    "recharge_idx": 4800125,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      100081,
+      600
+     ],
+     [
+      200103,
+      200
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 13,
+    "price": 182000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      60
+     ],
+     [
+      200103,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 13,
+    "price": 320000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      140
+     ],
+     [
+      500231,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 13,
+    "price": 759500,
+    "recharge_idx": 4800126,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      100081,
+      900
+     ],
+     [
+      200103,
+      300
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 13,
+    "price": 240000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      80
+     ],
+     [
+      200103,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 13,
+    "price": 470000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      210
+     ],
+     [
+      500231,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 13,
+    "price": 935000,
+    "recharge_idx": 4800127,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      100081,
+      250
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 13,
+    "price": 164000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      100081,
+      200
+     ],
+     [
+      200103,
+      80
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 13,
+    "price": 460000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      200
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 13,
+    "price": 820000,
+    "recharge_idx": 4800128,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      100081,
+      500
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 13,
+    "price": 164000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      100081,
+      200
+     ],
+     [
+      200103,
+      80
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 13,
+    "price": 460000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      200
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "14": {
+   "1": {
+    "order": 1,
+    "reward_group": 14,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 14,
+    "price": 17300,
+    "recharge_idx": 4800130,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      600023,
+      8
+     ],
+     [
+      510000,
+      3
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 14,
+    "price": 4000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      10
+     ],
+     [
+      600021,
+      1000
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 14,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 14,
+    "price": 51900,
+    "recharge_idx": 4800131,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      600023,
+      24
+     ],
+     [
+      510000,
+      9
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 14,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 14,
+    "price": 24000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      60
+     ],
+     [
+      600021,
+      6000
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 14,
+    "price": 73700,
+    "recharge_idx": 4800132,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      600023,
+      35
+     ],
+     [
+      510000,
+      12
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 14,
+    "price": 16000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      40
+     ],
+     [
+      600021,
+      4000
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 14,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      100
+     ],
+     [
+      600021,
+      10000
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 14,
+    "price": 145400,
+    "recharge_idx": 4800133,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      600023,
+      70
+     ],
+     [
+      510000,
+      24
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 14,
+    "price": 32000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      80
+     ],
+     [
+      600021,
+      8000
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 14,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      40
+     ],
+     [
+      600025,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 14,
+    "price": 286800,
+    "recharge_idx": 4800134,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      600023,
+      140
+     ],
+     [
+      510000,
+      48
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 14,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      100
+     ],
+     [
+      600021,
+      10000
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 14,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      50
+     ],
+     [
+      600025,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 14,
+    "price": 428200,
+    "recharge_idx": 4800139,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      600023,
+      210
+     ],
+     [
+      510000,
+      72
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 14,
+    "price": 54000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      135
+     ],
+     [
+      600021,
+      13500
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 14,
+    "price": 130000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      65
+     ],
+     [
+      600025,
+      65
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 14,
+    "price": 711000,
+    "recharge_idx": 4800135,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      600023,
+      350
+     ],
+     [
+      510000,
+      120
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 14,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      200
+     ],
+     [
+      600021,
+      20000
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 14,
+    "price": 200000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      100
+     ],
+     [
+      600025,
+      100
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 14,
+    "price": 1062500,
+    "recharge_idx": 4800136,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      600023,
+      525
+     ],
+     [
+      510000,
+      180
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 14,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      250
+     ],
+     [
+      600021,
+      25000
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 14,
+    "price": 300000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      150
+     ],
+     [
+      600025,
+      150
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 14,
+    "price": 935000,
+    "recharge_idx": 4800137,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      100081,
+      250
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 14,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 14,
+    "price": 400000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      200
+     ],
+     [
+      600025,
+      200
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 14,
+    "price": 820000,
+    "recharge_idx": 4800138,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      100081,
+      500
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 14,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 14,
+    "price": 400000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      200
+     ],
+     [
+      600025,
+      200
+     ]
+    ],
+    "free": true
+   }
+  },
+  "15": {
+   "1": {
+    "order": 1,
+    "reward_group": 15,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 15,
+    "price": 11700,
+    "recharge_idx": 4800140,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      100081,
+      14
+     ],
+     [
+      200103,
+      4
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 15,
+    "price": 9100,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      3
+     ],
+     [
+      200103,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 15,
+    "price": 16000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      7
+     ],
+     [
+      500231,
+      2
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 15,
+    "price": 35100,
+    "recharge_idx": 4800141,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      100081,
+      42
+     ],
+     [
+      200103,
+      12
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 15,
+    "price": 19000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      6
+     ],
+     [
+      200103,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 15,
+    "price": 47000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      21
+     ],
+     [
+      500231,
+      5
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 15,
+    "price": 58500,
+    "recharge_idx": 4800142,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      100081,
+      70
+     ],
+     [
+      200103,
+      20
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 15,
+    "price": 31400,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      10
+     ],
+     [
+      200103,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 15,
+    "price": 68000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      30
+     ],
+     [
+      500231,
+      8
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 15,
+    "price": 115000,
+    "recharge_idx": 4800143,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      100081,
+      140
+     ],
+     [
+      200103,
+      40
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 15,
+    "price": 59600,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      20
+     ],
+     [
+      200103,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 15,
+    "price": 132000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      60
+     ],
+     [
+      500231,
+      12
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 15,
+    "price": 226000,
+    "recharge_idx": 4800144,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      100081,
+      280
+     ],
+     [
+      200103,
+      80
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 15,
+    "price": 91000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      30
+     ],
+     [
+      200103,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 15,
+    "price": 200000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      90
+     ],
+     [
+      500231,
+      20
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 15,
+    "price": 337000,
+    "recharge_idx": 4800149,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      100081,
+      420
+     ],
+     [
+      200103,
+      120
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 15,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      40
+     ],
+     [
+      200103,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 15,
+    "price": 265000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      120
+     ],
+     [
+      500231,
+      25
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 15,
+    "price": 559000,
+    "recharge_idx": 4800145,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      100081,
+      700
+     ],
+     [
+      200103,
+      200
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 15,
+    "price": 182000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      60
+     ],
+     [
+      200103,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 15,
+    "price": 400000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      180
+     ],
+     [
+      500231,
+      40
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 15,
+    "price": 834500,
+    "recharge_idx": 4800146,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      100081,
+      1050
+     ],
+     [
+      200103,
+      300
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 15,
+    "price": 240000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      500240,
+      80
+     ],
+     [
+      200103,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 15,
+    "price": 590000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      270
+     ],
+     [
+      500231,
+      50
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 15,
+    "price": 960000,
+    "recharge_idx": 4800147,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      100081,
+      300
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 15,
+    "price": 139000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      100081,
+      150
+     ],
+     [
+      200103,
+      80
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 15,
+    "price": 460000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      200
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 15,
+    "price": 870000,
+    "recharge_idx": 4800148,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      100081,
+      600
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 15,
+    "price": 214000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      100081,
+      300
+     ],
+     [
+      200103,
+      80
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 15,
+    "price": 460000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      510001,
+      200
+     ],
+     [
+      500231,
+      60
+     ]
+    ],
+    "free": true
+   }
+  },
+  "16": {
+   "1": {
+    "order": 1,
+    "reward_group": 16,
+    "price": 870,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      101,
+      100
+     ],
+     [
+      200102,
+      10
+     ],
+     [
+      100013,
+      10
+     ],
+     [
+      100023,
+      10
+     ]
+    ],
+    "free": true
+   },
+   "2": {
+    "order": 2,
+    "reward_group": 16,
+    "price": 19300,
+    "recharge_idx": 4800150,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      500
+     ],
+     [
+      600023,
+      10
+     ],
+     [
+      510000,
+      3
+     ],
+     [
+      620001,
+      5
+     ]
+    ],
+    "free": false
+   },
+   "3": {
+    "order": 3,
+    "reward_group": 16,
+    "price": 4000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      10
+     ],
+     [
+      600021,
+      1000
+     ]
+    ],
+    "free": true
+   },
+   "4": {
+    "order": 4,
+    "reward_group": 16,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "5": {
+    "order": 5,
+    "reward_group": 16,
+    "price": 57900,
+    "recharge_idx": 4800151,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      1500
+     ],
+     [
+      600023,
+      30
+     ],
+     [
+      510000,
+      9
+     ],
+     [
+      620001,
+      15
+     ]
+    ],
+    "free": false
+   },
+   "6": {
+    "order": 6,
+    "reward_group": 16,
+    "price": 12000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      30
+     ],
+     [
+      600021,
+      3000
+     ]
+    ],
+    "free": true
+   },
+   "7": {
+    "order": 7,
+    "reward_group": 16,
+    "price": 28000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      70
+     ],
+     [
+      600021,
+      7000
+     ]
+    ],
+    "free": true
+   },
+   "8": {
+    "order": 8,
+    "reward_group": 16,
+    "price": 78700,
+    "recharge_idx": 4800152,
+    "alliance_gift": 90101,
+    "reward": [
+     [
+      101,
+      2500
+     ],
+     [
+      600023,
+      40
+     ],
+     [
+      510000,
+      12
+     ],
+     [
+      620001,
+      25
+     ]
+    ],
+    "free": false
+   },
+   "9": {
+    "order": 9,
+    "reward_group": 16,
+    "price": 24000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      60
+     ],
+     [
+      600021,
+      6000
+     ]
+    ],
+    "free": true
+   },
+   "10": {
+    "order": 10,
+    "reward_group": 16,
+    "price": 48000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      120
+     ],
+     [
+      600021,
+      12000
+     ]
+    ],
+    "free": true
+   },
+   "11": {
+    "order": 11,
+    "reward_group": 16,
+    "price": 155400,
+    "recharge_idx": 4800153,
+    "alliance_gift": 90102,
+    "reward": [
+     [
+      101,
+      5000
+     ],
+     [
+      600023,
+      80
+     ],
+     [
+      510000,
+      24
+     ],
+     [
+      620001,
+      40
+     ]
+    ],
+    "free": false
+   },
+   "12": {
+    "order": 12,
+    "reward_group": 16,
+    "price": 32000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      80
+     ],
+     [
+      600021,
+      8000
+     ]
+    ],
+    "free": true
+   },
+   "13": {
+    "order": 13,
+    "reward_group": 16,
+    "price": 110000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      55
+     ],
+     [
+      600025,
+      55
+     ]
+    ],
+    "free": true
+   },
+   "14": {
+    "order": 14,
+    "reward_group": 16,
+    "price": 306800,
+    "recharge_idx": 4800154,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      10000
+     ],
+     [
+      600023,
+      160
+     ],
+     [
+      510000,
+      48
+     ],
+     [
+      620001,
+      60
+     ]
+    ],
+    "free": false
+   },
+   "15": {
+    "order": 15,
+    "reward_group": 16,
+    "price": 40000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      100
+     ],
+     [
+      600021,
+      10000
+     ]
+    ],
+    "free": true
+   },
+   "16": {
+    "order": 16,
+    "reward_group": 16,
+    "price": 160000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      80
+     ],
+     [
+      600025,
+      80
+     ]
+    ],
+    "free": true
+   },
+   "17": {
+    "order": 17,
+    "reward_group": 16,
+    "price": 458200,
+    "recharge_idx": 4800159,
+    "alliance_gift": 90103,
+    "reward": [
+     [
+      101,
+      15000
+     ],
+     [
+      600023,
+      240
+     ],
+     [
+      510000,
+      72
+     ],
+     [
+      620002,
+      8
+     ]
+    ],
+    "free": false
+   },
+   "18": {
+    "order": 18,
+    "reward_group": 16,
+    "price": 54000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      135
+     ],
+     [
+      600021,
+      13500
+     ]
+    ],
+    "free": true
+   },
+   "19": {
+    "order": 19,
+    "reward_group": 16,
+    "price": 200000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      100
+     ],
+     [
+      600025,
+      100
+     ]
+    ],
+    "free": true
+   },
+   "20": {
+    "order": 20,
+    "reward_group": 16,
+    "price": 761000,
+    "recharge_idx": 4800155,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      25000
+     ],
+     [
+      600023,
+      400
+     ],
+     [
+      510000,
+      120
+     ],
+     [
+      620002,
+      12
+     ]
+    ],
+    "free": false
+   },
+   "21": {
+    "order": 21,
+    "reward_group": 16,
+    "price": 80000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      200
+     ],
+     [
+      600021,
+      20000
+     ]
+    ],
+    "free": true
+   },
+   "22": {
+    "order": 22,
+    "reward_group": 16,
+    "price": 280000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      140
+     ],
+     [
+      600025,
+      140
+     ]
+    ],
+    "free": true
+   },
+   "23": {
+    "order": 23,
+    "reward_group": 16,
+    "price": 1137500,
+    "recharge_idx": 4800156,
+    "alliance_gift": 90104,
+    "reward": [
+     [
+      101,
+      37500
+     ],
+     [
+      600023,
+      600
+     ],
+     [
+      510000,
+      180
+     ],
+     [
+      620002,
+      16
+     ]
+    ],
+    "free": false
+   },
+   "24": {
+    "order": 24,
+    "reward_group": 16,
+    "price": 100000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      250
+     ],
+     [
+      600021,
+      25000
+     ]
+    ],
+    "free": true
+   },
+   "25": {
+    "order": 25,
+    "reward_group": 16,
+    "price": 420000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      210
+     ],
+     [
+      600025,
+      210
+     ]
+    ],
+    "free": true
+   },
+   "26": {
+    "order": 26,
+    "reward_group": 16,
+    "price": 960000,
+    "recharge_idx": 4800157,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      60
+     ],
+     [
+      100081,
+      300
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "27": {
+    "order": 27,
+    "reward_group": 16,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "28": {
+    "order": 28,
+    "reward_group": 16,
+    "price": 400000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      200
+     ],
+     [
+      600025,
+      200
+     ]
+    ],
+    "free": true
+   },
+   "29": {
+    "order": 29,
+    "reward_group": 16,
+    "price": 870000,
+    "recharge_idx": 4800158,
+    "alliance_gift": 90105,
+    "reward": [
+     [
+      101,
+      50000
+     ],
+     [
+      8001,
+      40
+     ],
+     [
+      100081,
+      600
+     ],
+     [
+      620002,
+      20
+     ]
+    ],
+    "free": false
+   },
+   "30": {
+    "order": 30,
+    "reward_group": 16,
+    "price": 120000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600022,
+      300
+     ],
+     [
+      600021,
+      30000
+     ]
+    ],
+    "free": true
+   },
+   "31": {
+    "order": 31,
+    "reward_group": 16,
+    "price": 400000,
+    "recharge_idx": 0,
+    "alliance_gift": 0,
+    "reward": [
+     [
+      600024,
+      200
+     ],
+     [
+      600025,
+      200
+     ]
+    ],
+    "free": true
+   }
+  }
+ },
+ "recharge": {
+  "4800000": {
+   "recharge_idx": 4800000,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800001": {
+   "recharge_idx": 4800001,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800002": {
+   "recharge_idx": 4800002,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800003": {
+   "recharge_idx": 4800003,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800004": {
+   "recharge_idx": 4800004,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800005": {
+   "recharge_idx": 4800005,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800006": {
+   "recharge_idx": 4800006,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800007": {
+   "recharge_idx": 4800007,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800008": {
+   "recharge_idx": 4800008,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800009": {
+   "recharge_idx": 4800009,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800010": {
+   "recharge_idx": 4800010,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800011": {
+   "recharge_idx": 4800011,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800012": {
+   "recharge_idx": 4800012,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800013": {
+   "recharge_idx": 4800013,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800014": {
+   "recharge_idx": 4800014,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800015": {
+   "recharge_idx": 4800015,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800016": {
+   "recharge_idx": 4800016,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800017": {
+   "recharge_idx": 4800017,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800018": {
+   "recharge_idx": 4800018,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800019": {
+   "recharge_idx": 4800019,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800020": {
+   "recharge_idx": 4800020,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800021": {
+   "recharge_idx": 4800021,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800022": {
+   "recharge_idx": 4800022,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800023": {
+   "recharge_idx": 4800023,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800024": {
+   "recharge_idx": 4800024,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800025": {
+   "recharge_idx": 4800025,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800026": {
+   "recharge_idx": 4800026,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800027": {
+   "recharge_idx": 4800027,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800028": {
+   "recharge_idx": 4800028,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800029": {
+   "recharge_idx": 4800029,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800030": {
+   "recharge_idx": 4800030,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800031": {
+   "recharge_idx": 4800031,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800032": {
+   "recharge_idx": 4800032,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800033": {
+   "recharge_idx": 4800033,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800034": {
+   "recharge_idx": 4800034,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800035": {
+   "recharge_idx": 4800035,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800036": {
+   "recharge_idx": 4800036,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800037": {
+   "recharge_idx": 4800037,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800038": {
+   "recharge_idx": 4800038,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800039": {
+   "recharge_idx": 4800039,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800040": {
+   "recharge_idx": 4800040,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800041": {
+   "recharge_idx": 4800041,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800042": {
+   "recharge_idx": 4800042,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800043": {
+   "recharge_idx": 4800043,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800044": {
+   "recharge_idx": 4800044,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800045": {
+   "recharge_idx": 4800045,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800046": {
+   "recharge_idx": 4800046,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800047": {
+   "recharge_idx": 4800047,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800048": {
+   "recharge_idx": 4800048,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800049": {
+   "recharge_idx": 4800049,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800050": {
+   "recharge_idx": 4800050,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800051": {
+   "recharge_idx": 4800051,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800052": {
+   "recharge_idx": 4800052,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800053": {
+   "recharge_idx": 4800053,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800054": {
+   "recharge_idx": 4800054,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800055": {
+   "recharge_idx": 4800055,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800056": {
+   "recharge_idx": 4800056,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800057": {
+   "recharge_idx": 4800057,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800058": {
+   "recharge_idx": 4800058,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800059": {
+   "recharge_idx": 4800059,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800060": {
+   "recharge_idx": 4800060,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800061": {
+   "recharge_idx": 4800061,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800062": {
+   "recharge_idx": 4800062,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800063": {
+   "recharge_idx": 4800063,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800064": {
+   "recharge_idx": 4800064,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800065": {
+   "recharge_idx": 4800065,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800066": {
+   "recharge_idx": 4800066,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800067": {
+   "recharge_idx": 4800067,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800068": {
+   "recharge_idx": 4800068,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800069": {
+   "recharge_idx": 4800069,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800070": {
+   "recharge_idx": 4800070,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800071": {
+   "recharge_idx": 4800071,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800072": {
+   "recharge_idx": 4800072,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800073": {
+   "recharge_idx": 4800073,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800074": {
+   "recharge_idx": 4800074,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800075": {
+   "recharge_idx": 4800075,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800076": {
+   "recharge_idx": 4800076,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800077": {
+   "recharge_idx": 4800077,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800078": {
+   "recharge_idx": 4800078,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800079": {
+   "recharge_idx": 4800079,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800080": {
+   "recharge_idx": 4800080,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800081": {
+   "recharge_idx": 4800081,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800082": {
+   "recharge_idx": 4800082,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800083": {
+   "recharge_idx": 4800083,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800084": {
+   "recharge_idx": 4800084,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800085": {
+   "recharge_idx": 4800085,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800086": {
+   "recharge_idx": 4800086,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800087": {
+   "recharge_idx": 4800087,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800088": {
+   "recharge_idx": 4800088,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800089": {
+   "recharge_idx": 4800089,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800090": {
+   "recharge_idx": 4800090,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800091": {
+   "recharge_idx": 4800091,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800092": {
+   "recharge_idx": 4800092,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800093": {
+   "recharge_idx": 4800093,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800094": {
+   "recharge_idx": 4800094,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800095": {
+   "recharge_idx": 4800095,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800096": {
+   "recharge_idx": 4800096,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800097": {
+   "recharge_idx": 4800097,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800098": {
+   "recharge_idx": 4800098,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800099": {
+   "recharge_idx": 4800099,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800100": {
+   "recharge_idx": 4800100,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800101": {
+   "recharge_idx": 4800101,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800102": {
+   "recharge_idx": 4800102,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800103": {
+   "recharge_idx": 4800103,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800104": {
+   "recharge_idx": 4800104,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800105": {
+   "recharge_idx": 4800105,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800106": {
+   "recharge_idx": 4800106,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800107": {
+   "recharge_idx": 4800107,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800108": {
+   "recharge_idx": 4800108,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800109": {
+   "recharge_idx": 4800109,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800110": {
+   "recharge_idx": 4800110,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800111": {
+   "recharge_idx": 4800111,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800112": {
+   "recharge_idx": 4800112,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800113": {
+   "recharge_idx": 4800113,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800114": {
+   "recharge_idx": 4800114,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800115": {
+   "recharge_idx": 4800115,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800116": {
+   "recharge_idx": 4800116,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800117": {
+   "recharge_idx": 4800117,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800118": {
+   "recharge_idx": 4800118,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800119": {
+   "recharge_idx": 4800119,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800120": {
+   "recharge_idx": 4800120,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800121": {
+   "recharge_idx": 4800121,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800122": {
+   "recharge_idx": 4800122,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800123": {
+   "recharge_idx": 4800123,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800124": {
+   "recharge_idx": 4800124,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800125": {
+   "recharge_idx": 4800125,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800126": {
+   "recharge_idx": 4800126,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800127": {
+   "recharge_idx": 4800127,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800128": {
+   "recharge_idx": 4800128,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800129": {
+   "recharge_idx": 4800129,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800130": {
+   "recharge_idx": 4800130,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800131": {
+   "recharge_idx": 4800131,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800132": {
+   "recharge_idx": 4800132,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800133": {
+   "recharge_idx": 4800133,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800134": {
+   "recharge_idx": 4800134,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800135": {
+   "recharge_idx": 4800135,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800136": {
+   "recharge_idx": 4800136,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800137": {
+   "recharge_idx": 4800137,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800138": {
+   "recharge_idx": 4800138,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800139": {
+   "recharge_idx": 4800139,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800140": {
+   "recharge_idx": 4800140,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800141": {
+   "recharge_idx": 4800141,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800142": {
+   "recharge_idx": 4800142,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800143": {
+   "recharge_idx": 4800143,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800144": {
+   "recharge_idx": 4800144,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800145": {
+   "recharge_idx": 4800145,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800146": {
+   "recharge_idx": 4800146,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800147": {
+   "recharge_idx": 4800147,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800148": {
+   "recharge_idx": 4800148,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800149": {
+   "recharge_idx": 4800149,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  },
+  "4800150": {
+   "recharge_idx": 4800150,
+   "payment_id": 100099,
+   "activity_id": 2510001
+  },
+  "4800151": {
+   "recharge_idx": 4800151,
+   "payment_id": 100299,
+   "activity_id": 2510001
+  },
+  "4800152": {
+   "recharge_idx": 4800152,
+   "payment_id": 100499,
+   "activity_id": 2510001
+  },
+  "4800153": {
+   "recharge_idx": 4800153,
+   "payment_id": 100999,
+   "activity_id": 2510001
+  },
+  "4800154": {
+   "recharge_idx": 4800154,
+   "payment_id": 101999,
+   "activity_id": 2510001
+  },
+  "4800155": {
+   "recharge_idx": 4800155,
+   "payment_id": 104999,
+   "activity_id": 2510001
+  },
+  "4800156": {
+   "recharge_idx": 4800156,
+   "payment_id": 107499,
+   "activity_id": 2510001
+  },
+  "4800157": {
+   "recharge_idx": 4800157,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800158": {
+   "recharge_idx": 4800158,
+   "payment_id": 109999,
+   "activity_id": 2510001
+  },
+  "4800159": {
+   "recharge_idx": 4800159,
+   "payment_id": 102999,
+   "activity_id": 2510001
+  }
+ },
+ "default_payment_id": 109999,
+ "errors": {
+  "err_infinite_box_conf_not_exist": 9901,
+  "err_infinite_box_not_free_reward": 9902,
+  "err_infinite_box_recharge_id_not_match": 9903,
+  "err_infinite_box_already_buy": 9904,
+  "err_infinite_box_group_not_exist": 9905,
+  "err_infinite_box_cur_order_cannot_change": 9906
+ }
+}
