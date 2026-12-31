@@ -1853,7 +1853,7 @@
 - **Regresyon:** 34 `test_natural_*.py` tamamı PASS — Red Packet 47, Infinite Box 35, Truck Escort 122, Early 94, Frostfire 162, Brawl 145, Triangle 130, SLG3 114, Mobilization 102, Polar 70, Guards 73, Fort 71, Fortune 60, Spar Purify 60 (×2 dosya), Refine 51, Lords 51, Unlock 51, Firecrystal Week 48, Spar Lab 47, Arena explore cross 45, Leak 45, Guide 42, Snow 37, Travel 36, Arena SLG cross 34, Capital 31, Arena Unlock 30, Duel 27, Arena SLG season 23, Midgame 23, Arsenal 17, Showdown 16, Arena SLG 60, Gear 8; `smoke_handlers.py` 2086/2086 legacy + `--natural` 2086/2086 (boş istekte red packet iş hata kodları 52/16871..16888 allowlist'e eklendi; doğal smoke state değişim listesinde red_packet yok); `audit_natural_freebies.py red_packet` ve `req_use_item` temiz (çıktısız, exit 0); `test_garden_activity` 34, `test_fresh_e2e` 52, `test_new_player_start` 50, `test_economy_db` 60, `test_main_module_import` 5 PASS.
 - **Limitler / dürüst notlar:** Doğal solo oyunda kendi paketini alma yoktur (16887); inbound claim yolu test fixture'ı ile doğrulanmıştır, canlı çok hesaplı oyuncu yoktur. `guarant`/`original` bonus paket formülü ve küfür filtresi bağlı değildir; özel dil 15 karakter limiti yerine genel 28 uygulanır. Kalan işler: diğer küçük etkinlik aileleri (Balloon, Puzzle, Souvenir, Lost Treasurebox, Thanksgiving, Find Goods vb.), araştırma tabanlı `troop_limit`, tam `battle_report`; Android doğal Fırın 1 E2E, Showdown `UpdateRank` ve canlı 30101 güvenli restart beklemede (PID 16332 ve cihaz oturumuna dokunulmadı).
 
-- **Push:** PENDING — Red Packet / Lucky Pouch (8 req) modül + config + test 47 (31.12.2026).
+- **Push:** `0eb7c27` — Red Packet / Lucky Pouch (8 req) modül + config + test 47 (31.12.2026).
 
 ## Sistem matrisi (özet)
 
