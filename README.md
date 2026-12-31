@@ -117,6 +117,30 @@ a SQLite record/audit layer.
   `req_guide_come_survivor` (3 options, real 308/102 bed requirement,
   healthy/sick survivor push) and `req_guide_dead_survivor` (Plot_StoryLine
   step 8) run on the real client `guide.survivor` config.
+- **Natural Furnace 1 Android E2E fixes (section 53):** (1) Plot_StoryLine
+  step 8: the client tree `Guide_Plot_StoryLine_8` waits for
+  `GUIDE_SURVIVOR_DEAD` via `ReqGuideDeadSurvivor("309;101;66;106")` →
+  `SurvivorSubsystem.GetSidOnFid(bid, fid, nameId, modelId)` → survivor sid 3
+  in the natural seed (img 106/name 66 at 309;101), not
+  `dead_survivor_index=4` (img 107/name 67); `gen_guide_config.py` now emits
+  `survivor.dead_target` parsed from the real btree and `guide.py` validates
+  that target (the old handler rejected sid 3 with 3503 and the tutorial
+  froze after `guide_anim_03`). (2) `req_shop_info_array` now omits stores
+  whose client `StoreRead.GetStoreConf(storeId)` has no active
+  `store_base_conf` LockCondition row (`gen_store_open_config.py` →
+  `store_open_config.json`, 63 rows / 27 store types, condition types 1
+  Stove, 2 VIP, 5 BuildingUnlock, 10 OpenServerDay, 11 BattleFieldDay, 39
+  Timestamp, 49 OpenServerWeekRange): on Furnace 1 the client's 30 requested
+  ids return 22 open stores and skip 601 Mysterious, 801 Vendor, 1101, 1501,
+  2001, 2401, 2601, 3401; sending 801 left `StoreInfo._fresgCostCfs` nil and
+  crashed `StoreHelper.GetRefreshGoodsPrice` / `GetRedPointVendor` every
+  red-point tick. `req_shop_info`/`req_shop_refresh`/`req_shop_buy` now
+  return 3503 for locked stores (module-gated 1101/2401/2601/3401 keep their
+  gates). Verified live on the real Android client: after the fix
+  `req_guide_dead_survivor` returned code 0 (sid 3), guide 100101 reached
+  step 9, survivors [1,2,4], Furnace 1→2, buildings 302/305 built, no
+  StoreHelper/HandleGuideError exceptions in logcat. Tests:
+  `test_natural_guide.py` **43**, `test_natural_store_open.py` **15**.
 - **Early Snowstorm guide:** Client `snowstorm_comming` two waves
   (SnowStormFirst guide step 1 → 3600s countdown; Furnace 6 → 86400s),
   `snowstrom_task` missions (Furnace 5/8 + wood/coal stock),

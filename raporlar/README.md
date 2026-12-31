@@ -449,3 +449,13 @@ dosyasının ilk bölümüne bakın.
   Frozen Soil Pass / Treasure Hunt Drill (bölüm 50), FrozenExchange /
   Emporium of Enigma (bölüm 51) ve Tundra Album / Puzzle (bölüm 52) dahil
   yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
+- **Canlı 30101 güncel durum (01.01.2027 01:43):** ASLAN hesabı silindi (yedek
+  `backups\20270101_aslan_account_deleted\`), yeni doğal Fırın 1 hesabı
+  oluşturuldu; sunucu düzeltmelerle **PID 15332** olarak çalışıyor ve cihaz
+  bağlı. Bölüm 53 (gerçek Android E2E): Plot_StoryLine adım 8 hedefi
+  `Guide_Plot_StoryLine_8` ParamName `309;101;66;106` → sid 3 (`dead_target`)
+  düzeltildi (test 43); `req_shop_info_array` kilitli mağazaları atlar
+  (`store_open_config.json`, 801 Vendor `_fresgCostCfs` nil exception bitti;
+  test 15). Cihazda tutorial takılmadan ilerledi: `guide 100101=9`,
+  `dead_done=true`, survivors [1,2,4], Fırın 2, bina 302/305, logcat'te yeni
+  LuaException/HandleGuideError yok (log `backups\20270101_guide_store_fix\`).
