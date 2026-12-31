@@ -202,6 +202,29 @@ dosyasının ilk bölümüne bakın.
     8 satırı `stage_table` (point_get semantiği bilinmediğinden kullanılmaz);
     `super_reward_idx` estimated; legacy delegasyon;
     `test_natural_balloon.py` 158 check.
+  - Souvenir / Birthday Card (630001..630020; proto 20371/20372/20391)
+    (`souvenir.py` + `souvenir_config.json` + `gen_souvenir_config.py`): 20
+    kart BuildMeta default (type 2023, card_title_01, desc_titile
+    souvenir_title_01, desc_sign hero_name_50012, desc_txt souvenir_desc_01,
+    Npc_photo birthdaycard_bg_007, red_packet 0, reward_1/2/3 =
+    100004+510001+500220+200105 artan miktarlar); override 630002 (2024),
+    630003 (2025), 630004 (2026, red_packet 620285→config 22), 630005 (2027,
+    red_packet 620306→config 25); 630006..630020 default. item_config
+    use_type 31 SOUVENIR, quality 5, use_limit 0, use_way [7],
+    result_condition [] (kart tüketilmez); hatalar 16701/16702/16703.
+    `req_souvenir_get_reward` (bilinmeyen item/kutu 1..3 dışı 16701, kart
+    sahipsiz 16702, kutu alınmış 16703; reward_<index> `experts._grant_pairs`
+    ledger `souvenir_reward`, kart item-only olduğundan varsayılan ledger yok;
+    reward_info + claims + audit `souvenir_get_reward`, backpack/resource add +
+    `notify_souvenir_info` push; kart sayısı sabit); `req_souvenir_get_birthday_wish`
+    (16701/16702; birthday_wish uid/wish_id/name/abbr listesi; solo boş);
+    iç `record_birthday_wish` çok hesaplı hook (yalnız 630004/630005,
+    uid başına tek, wish_id 1..15 = souvenir_chat_01..15; sahte NPC yok);
+    `init_pushes` kart sahiplenilmiş/kayıt varsa read-only notify (taze 56
+    korunur); `req_use_item` kart guard 52 (red packet guard zinciri korunur);
+    legacy delegasyon; `test_natural_souvenir.py` 61 check. Sınır: doğum günü
+    dilekleri gerçek başka oyuncu claim’i ister (solo boş); kart elde etme
+    kaynağı dış akış (sahte grant yok).
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -274,7 +297,7 @@ dosyasının ilk bölümüne bakın.
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
 - Açık ana başlıklar: kalan küçük etkinlik aileleri (Puzzle,
-  Souvenir, Thanksgiving, Find Goods vb.), araştırma tabanlı
+  Thanksgiving, Find Goods vb.), araştırma tabanlı
   `troop_limit` ve tam `battle_report` yaygınlaştırması, Truck Escort expert
   40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal Fırın 1 E2E
   doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
@@ -283,6 +306,6 @@ dosyasının ilk bölümüne bakın.
   Fort War, Triangle War aktivite katmanı + solo warzone harita katmanı, Frostfire
   Mine / Frostfire War, SLG 3 League, Arena SLG cross-server (`arena_type=4`),
   regular explore Arena cross-server (`arena_type=2`), Infinite Box (2510001),
-  Red Packet / Lucky Pouch, Lost Treasurebox / FiveDaysRecharge (2706) ve
-  Balloon / Dead Shot (2965001) dahil
+  Red Packet / Lucky Pouch, Lost Treasurebox / FiveDaysRecharge (2706),
+  Balloon / Dead Shot (2965001) ve Souvenir / Birthday Card (630001..630020) dahil
   yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
