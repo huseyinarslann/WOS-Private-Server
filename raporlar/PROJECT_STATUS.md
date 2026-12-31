@@ -1811,7 +1811,7 @@
 - **Regresyon:** `test_natural_arena_slg.py` **60** (gün 64 init/tick/restart 4/1 ve rank_range cross_groupid 1 beklentileri güncellendi, check sayısı korundu), `test_natural_arena_slg_season.py` **23** (cross config + rollover init 4/1 beklentisi), `test_natural_arena_slg_cross.py` **34**; `test_natural_arena_unlock` 30, `test_natural_midgame` 23, `test_natural_slg3_league` 114, `test_arena` 60, `test_fresh_e2e` 52, `test_new_player_start` 50, `test_main_module_import` 5, `test_garden_activity` 34 PASS; `smoke_handlers.py` 2086/2086 legacy + `--natural` 2086/2086; `audit_natural_freebies.py arena_slg` mutasyon yok (exit 0). Legacy `test_client.py` geniş paketindeki önceden var olan stale beklentiler değiştirilmedi.
 - **Limitler / dürüst notlar:** Cross mod tek gruplu (grup 1) tek gerçek krallıkla sınırlı; gerçek çoklu sunucu eşleşmesi/rakip oyuncu yok. Regular explore arena cross-server modu (`arena_type=2`, explore rank_type 3/4 settlement) ayrı alt sistem olarak bu turda değiştirilmedi; kalan iş. `troop_limit` taban 500, battle_report özet binary, Android istemci doğrulaması (doğal Fırın 1 E2E + Showdown `UpdateRank`) ve canlı 30101 güvenli restart beklemede. Canlı 30101 süreci (PID 16332) ve cihaz oturumu kesilmedi; cross modülü diskte/repoda olup bir sonraki güvenli restart'ta yüklenir.
 
-- **Push:** PENDING — Arena SLG cross-server (`arena_type=4`) modül + config + test 34 (31.12.2026).
+- **Push:** `0b0aeeb` — Arena SLG cross-server (`arena_type=4`) modül + config + test 34 (31.12.2026).
 
 ## Sistem matrisi (özet)
 
