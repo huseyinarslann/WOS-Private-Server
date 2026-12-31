@@ -42,6 +42,10 @@ _orig_shop_items = features_live._shop_items
 
 def _shop_items_with_cheap(store_id: int) -> list[dict]:
     items = list(_orig_shop_items(store_id) or [])
+    # Crystal/spar shop 1101 keeps its real config goods only (100081/100083/
+    # 100082 exchange with per-purchase count and day-window conditions).
+    if int(store_id or 0) == 1101:
+        return items
     pool = _cheap_shop_pool()
     if not pool:
         return items

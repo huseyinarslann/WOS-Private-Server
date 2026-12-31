@@ -184,8 +184,24 @@ a SQLite record/audit layer.
   refund, tick/offline completion, audit/ledger, combat power from `add_combat`,
   and `notify_<...>_all_research` pushed at login only when that tree has
   persisted state (fresh account init stays 56 pushes). Details:
-  `raporlar/PROJECT_STATUS.md` section 23. Limits: natural sources of
-  100082/100083 and the T11/T12 barracks training gate are not wired yet.
+  `raporlar/PROJECT_STATUS.md` sections 23-24.
+- **Crystal sources + T11/T12 barracks gate:** `tools/spar_purify.py` +
+  `tools/spar_purify_config.json` implement the Crystal Refining Lab (building
+  336, natural gate module 32 / server day 155): `req_spar_purify` runs the 9
+  daily purify tiers (102..105 resources -> weighted 100081 x1..5; tiers open at
+  days 155/225/323/491/701; counter per UTC day) and `req_spar_super_purify`
+  turns 100081 into weighted 100082 (weekly cap 100, brackets 20/50/100/130/160,
+  first super purify of the day costs 50 %; counters per Monday UTC week).
+  Client error codes 10051-10055 are used; `notify_spar_info` is pushed from
+  persisted state. Shop 1101 (`tools/shop_catalog.json`: per-purchase `count` +
+  goods `refresh_condition`; `features_live.py`: opens on day 225, per-unit
+  delivery, day windows 1..700 / 701+) sells 100083 for 5000 steel or
+  10x 100081 -> 13x 100083. `features_live._start_barrack` gates natural
+  T11/T12 training and upgrades on the researched crystal unlock tech
+  (7007/8007/9007, 10006/11006/12006 -> 3503 until unlocked). Details:
+  `raporlar/PROJECT_STATUS.md` section 24. Limits: the Spar Laboratory event
+  (activities 2602001-2602004) and Firecrystal Week/mission sources remain
+  generic `features_more` endpoints.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -298,7 +314,11 @@ WOS-Private-Server/
 │  │  legacy_cleanup.py, alliance_chests.py
 │  ├─ refine_science.py             # Firecrystal/Spar + Refine Science trees (shared queue)
 │  ├─ refine_science_config.json    # 30+69 techs, 264+1662 levels, rules
+│  ├─ spar_purify.py                # Crystal Refining Lab 336: purify / super purify
+│  ├─ spar_purify_config.json       # 9 daily tiers, 5 weekly brackets, gates
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
+│  ├─ gen_spar_purify_config.py     # spar purify config generator
+│  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition patch
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
 │  └─ (created at runtime) mock_state.json, mock_state.db, backups_auto/
@@ -555,8 +575,23 @@ katmanı ile çalışır.
   106/100082/100083 sahipli + eksik kaynaklar elmasla), %50 stop iadesi, tick/offline
   tamamlanma, audit/ledger, `add_combat` ile güç ve login'de yalnız o ağaçta kalıcı
   state varsa `notify_<...>_all_research` push'u (taze hesap init 56 push kalır).
-  Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 23. Limitler: 100082/100083 doğal
-  kaynakları ve T11/T12 kışla eğitim kapısı henüz bağlanmadı.
+  Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 23-24.
+- **Crystal kaynakları + T11/T12 kışla kapısı:** `tools/spar_purify.py` +
+  `tools/spar_purify_config.json` Crystal Refining Lab'ı (bina 336; doğal kapı
+  modül 32 / sunucu günü 155) uygular: `req_spar_purify` günlük 9 kademeyi işletir
+  (102..105 kaynakları → ağırlıklı 100081 x1..5; kademeler gün 155/225/323/491/701;
+  sayaç UTC günü) ve `req_spar_super_purify` 100081'i ağırlıklı 100082'ye çevirir
+  (haftalık üst sınır 100, aralıklar 20/50/100/130/160, günün ilk super purify'ı
+  %50 indirimli; sayaç Pazartesi UTC haftası). Client hata kodları 10051-10055
+  kullanılır; `notify_spar_info` kalıcı state'ten push edilir. Mağaza 1101
+  (`tools/shop_catalog.json`: alış başına `count` + ürün `refresh_condition`;
+  `features_live.py`: gün 225'te açılır, ürün başına teslim, gün pencereleri
+  1..700 / 701+) 5000 steel veya 10×100081 → 13×100083 ile 100083 satar.
+  `features_live._start_barrack` doğal T11/T12 eğitim ve yükseltmelerini araştırılan
+  crystal açılış teknolojisine bağlar (7007/8007/9007, 10006/11006/12006 → açılmadan
+  3503). Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 24. Limitler: Spar Laboratory
+  etkinliği (activity 2602001-2602004) ve Firecrystal Week/mission kaynakları hâlâ
+  generic `features_more` uçlarıdır.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -670,7 +705,11 @@ WOS-Private-Server/
 │  │  legacy_cleanup.py, alliance_chests.py
 │  ├─ refine_science.py             # Firecrystal/Spar + Refine Science ağaçları (ortak kuyruk)
 │  ├─ refine_science_config.json    # 30+69 tech, 264+1662 seviye, kurallar
+│  ├─ spar_purify.py                # Crystal Refining Lab 336: purify / super purify
+│  ├─ spar_purify_config.json       # 9 günlük kademe, 5 haftalık aralık, kapılar
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
+│  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
+│  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition eki
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
 │  └─ (çalışma zamanında oluşur) mock_state.json, mock_state.db, backups_auto/

@@ -238,6 +238,26 @@ def natural_unlocked(data: dict, kind: str, now: int | None = None) -> bool:
     return furnace >= _int(op.get("furnace")) and day >= _int(op.get("day"))
 
 
+SOLDIER_TIER_TECH = {
+    (1, 11): ("spar", 7007), (2, 11): ("spar", 8007), (3, 11): ("spar", 9007),
+    (1, 12): ("refine", 10006), (2, 12): ("refine", 11006), (3, 12): ("refine", 12006),
+}
+
+
+def researched_level(data: dict, kind: str, tid: int) -> int:
+    return _researched_lv(data, kind, tid)
+
+
+def soldier_tier_unlocked(data: dict, prefix: int, tier: int) -> bool:
+    """Client GetIsUnlockSoldierT11/T12: a soldier tier is unlocked when the
+    crystal science unlock tech (add_type=2) of that army type is researched
+    (level > 0).  T1..T10 are not part of the crystal trees (always True)."""
+    pair = SOLDIER_TIER_TECH.get((int(prefix), int(tier)))
+    if pair is None:
+        return True
+    return _researched_lv(data, pair[0], pair[1]) > 0
+
+
 def combat_power(data: dict) -> int:
     """Client RefineScienceCtrl:GetSciencePower: sum of add_combat for
     tid*100+level of every researched technology (refine + spar)."""

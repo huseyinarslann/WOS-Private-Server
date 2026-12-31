@@ -265,6 +265,17 @@ def h_upgrade_building(srv, conn, req):
             except Exception:  # noqa: BLE001
                 pass
             return ok(code=3503)
+        # Crystal Refining Lab (336): client build336 unlock_condition = {32, 32}
+        # = module 32 completed (Crystal_4_To_5, BattleFieldDay >= 155); the
+        # building plus spar purify belongs to the crystal era.
+        if st.data.get("natural_start") and int(bid) == 336:
+            try:
+                import unlock_module as _um
+                _entry = (_um.config().get("modules") or {}).get("32")
+                if not _entry or not _um.conditions_met(st.data, _entry, now):
+                    return ok(code=3503)
+            except Exception:  # noqa: BLE001
+                return ok(code=3503)
         pre = lvcfg.get("pre")
         if pre:
             pb, pl = int(pre[0]), int(pre[1])
@@ -882,6 +893,15 @@ def _start_barrack(srv, conn, req, upgrade=False):
         camp_lv = int(b.get("lv") or 0)
         if camp_lv < int(tcfg.get("unlock_camp_level") or 1):
             return ok(code=3503)
+        # T11/T12 soldiers: client FirecrystalScienceHelper.GetIsUnlockSoldierT11
+        # / RefineScienceHelper.GetIsUnlockSoldierT12 require the crystal-science
+        # unlock technology (7007/8007/9007 for T11, 10006/11006/12006 for T12)
+        # to be researched.  Natural accounts are gated; legacy fixtures keep
+        # the previous behaviour.
+        if st.data.get("natural_start") and info["tier"] >= 11:
+            import refine_science as _crystal
+            if not _crystal.soldier_tier_unlocked(st.data, info["prefix"], info["tier"]):
+                return ok(code=3503)
         sold = st.data.setdefault("soldiers", {})
         idle = sold.setdefault("idle", {})
         training = sold.setdefault("training", {})
@@ -2382,14 +2402,53 @@ def _shop_items(store_id: int) -> list[dict]:
             or [])
 
 
-def _shop_goods_list(st, store_id: int) -> list[dict]:
+def _shop_cond_ok(data: dict, cond, now: int) -> bool:
+    """Goods availability condition (populated for the crystal/spar store 1101
+    from client store_item_sp_conf.refresh_condition):
+      type 11 -> BattleFieldDay (server open day, UTC anchor) >= value
+      type 24 -> BattleFieldDayRange [lo, hi] inclusive
+    Empty/absent condition = always available; unknown types are treated as
+    unavailable (never silently granted)."""
+    if not cond:
+        return True
+    if not isinstance(cond, (list, tuple)):
+        return False
+    import unlock_module
+    day = unlock_module.server_day(data, now)
+    t = int(cond[0])
+    if t == 11 and len(cond) >= 2:
+        return day >= int(cond[1])
+    if t == 24 and len(cond) >= 3:
+        return int(cond[1]) <= day <= int(cond[2])
+    return False
+
+
+# Natural accounts: store 1101 (Crystal Refining Lab / spar shop) opens on
+# BattleFieldDay 225 (client store_base_conf[11011].condition = [11, 225]).
+_SHOP_NATURAL_OPEN_DAY = {1101: 225}
+
+
+def _shop_natural_locked(st, store_id: int, now: int) -> bool:
+    if not st.data.get("natural_start"):
+        return False
+    day = _SHOP_NATURAL_OPEN_DAY.get(int(store_id))
+    if not day:
+        return False
+    import unlock_module
+    return unlock_module.server_day(st.data, now) < day
+
+
+def _shop_goods_list(st, store_id: int, now: int | None = None) -> list[dict]:
+    now = _now() if now is None else int(now)
     shop = _shop_state(st)
     out = []
-    for i, it in enumerate(_shop_items(store_id)):
+    for it in _shop_items(store_id):
+        if not _shop_cond_ok(st.data, it.get("refresh_condition"), now):
+            continue
         cid = int(it["conf_id"])
         bought = int(shop["buys"].get("%s:%s" % (store_id, cid), 0))
         out.append({"id": cid, "conf_id": cid, "buy_count": bought, "tag": 0,
-                    "grid_id": i + 1, "unlock_ts": 0})
+                    "grid_id": len(out) + 1, "unlock_ts": 0})
     return out
 
 
@@ -2401,7 +2460,7 @@ def _shop_payload(st, store_id: int, now: int | None = None) -> dict:
         shop["first_refresh"][sid] = now
     return {
         "id": int(store_id),
-        "goods": _shop_goods_list(st, store_id),
+        "goods": _shop_goods_list(st, store_id, now),
         "last_refresh_ts": now,
         "refresh_times": int(shop["refresh"].get(sid, 0)),
         "first_refresh_time": int(shop["first_refresh"][sid]),
@@ -2436,6 +2495,8 @@ def h_shop_info(srv, conn, req):
     st = srv.state
     sid = int((req or {}).get("shop_id") or 101)
     now = _now()
+    if _shop_natural_locked(st, sid, now):
+        return ok(code=3503)
     with st.lock:
         info = _shop_payload(st, sid, now)
         st.save()
@@ -2447,6 +2508,8 @@ def h_shop_refresh(srv, conn, req):
     st = srv.state
     sid = int((req or {}).get("shop_id") or 101)
     now = _now()
+    if _shop_natural_locked(st, sid, now):
+        return ok(code=3503)
     with st.lock:
         shop = _shop_state(st)
         key = str(sid)
@@ -2481,6 +2544,10 @@ def h_shop_buy(srv, conn, req):
                 break
     if it is None:
         return ok(code=3503)  # unknown goods: never grant pseudo-items
+    if _shop_natural_locked(st, sid, now):
+        return ok(code=3503)
+    if not _shop_cond_ok(st.data, it.get("refresh_condition"), now):
+        return ok(code=3503)  # goods not available in the current server-day window
     with st.lock:
         shop = _shop_state(st)
         key = "%s:%s" % (sid, gid)
@@ -2506,18 +2573,23 @@ def h_shop_buy(srv, conn, req):
                 spent_bag = [{"id": cur, "count": -need}]
         shop["buys"][key] = total
         item_id = int(it.get("item_id") or gid)
-        st.add_item(item_id, cnt)
+        # per-purchase item count from store_item_sp_conf (e.g. spar shop 1101:
+        # 10x 100081 -> 13x 100083); defaults to 1 for the base catalog rows
+        per = max(1, int(it.get("count") or 1))
+        give = per * cnt
+        st.add_item(item_id, give)
         st.save()
         st.audit("shop_buy", category="shop", before={"buys": total - cnt},
                  after={"buys": total}, detail={"shop_id": sid, "conf_id": gid,
                                                 "item_id": item_id, "count": cnt,
+                                                "give": give, "per_unit": per,
                                                 "spent_res": spent_res, "spent_bag": spent_bag})
     good = {"id": gid, "conf_id": gid, "buy_count": total, "tag": 0,
             "grid_id": 1, "unlock_ts": 0}
     if spent_res:
         _push(srv, conn, "notify_resource_update", {"type": "del", "data": spent_res})
     _push(srv, conn, "notify_backpack_update",
-          {"type": "add", "data": spent_bag + [{"id": item_id, "count": cnt}]})
+          {"type": "add", "data": spent_bag + [{"id": item_id, "count": give}]})
     return ok(goods=good, new_goods=good)
 
 

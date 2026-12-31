@@ -13,12 +13,21 @@ dosyasının ilk bölümüne bakın.
 
 - Sunucu: doğal Fırın 1 başlangıcı + erken/orta oyun döngüsü, etkinlik sezonları ve
   doğal kapılar; Android `__main__` çift import / `unlock_module` recursion düzeltmesi.
-- Son eklenen gerçek modüller: Hastane 331 + savaş yaralanması, Hero Training Camp F13,
-  Pet F18+gün 25, Hero gear doğal kaynağı (`arena_explore_award 800038` →
-  `equipment.common_gear`), Crystal bilimleri (`refine_science.py`: Firecrystal/Spar 37 +
-  Refine Science 45, 8 uç, ortak kuyruk, test 51).
-- Canlı 30101 sunucusu 31.12.2026 02:51'de kullanıcı isteğiyle kapatıldı; state
-  dosyalarına dokunulmadı.
-- Açık ana başlıklar: 100082/100083 doğal gelir kaynağı, T11/T12 kışla eğitim kapısı,
-  Android 1 GB resmi CDN ek içerik indirmesi ve cihaz üzerinde doğal Fırın 1 E2E,
-  kalan `features_more` etkinlik aileleri.
+  Canlı 30101 sunucusu 31.12.2026 14:01'de açıldı (PID 16332, `0.0.0.0:30101`); cihaz
+  bağlı ve heartbeat akıyor.
+- Son eklenen gerçek modüller:
+  - Hastane 331 + savaş yaralanması, Hero Training Camp F13, Pet F18+gün 25,
+    Hero gear doğal kaynağı (`arena_explore_award 800038` → `equipment.common_gear`).
+  - Crystal bilimleri (`refine_science.py`: Firecrystal/Spar 37 + Refine Science 45,
+    30+69 teknoloji, 264+1662 seviye, ortak tek kuyruk, 8 uç; test 51).
+  - Crystal kaynakları + T11/T12 kışla kapısı (`spar_purify.py`: Crystal Refining Lab
+    336, günlük 9 kademe → 100081, haftalık 100082; mağaza 1101: 106/100081 → 100083,
+    `count` ve gün koşulları; bina 336 gün 155 kapısı; T11 7007/8007/9007 ve
+    T12 10006/11006/12006 araştırma kapısı; test 60).
+- Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
+  30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
+  tamamlandıktan sonra yeniden test edilecek.
+- Açık ana başlıklar: Spar Laboratory etkinliği (activity 2602001-2602004) ve
+  Firecrystal Week/mission ek kaynakları (hâlâ generic `features_more`, doğalda 3503),
+  kalan `features_more` etkinlik aileleri, Arena SLG haftalık sezon/cross-server,
+  Android doğal Fırın 1 E2E doğrulaması.

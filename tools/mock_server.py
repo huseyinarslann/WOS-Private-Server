@@ -72,6 +72,7 @@ import arsenal_war  # noqa: E402,F401  (Arsenal War: real config-driven state, f
 import economy  # noqa: E402,F401  (city production / offline accrual / timer catch-up)
 import research  # noqa: E402,F401  (technology tree: real cost/time, catch-up)
 import refine_science  # noqa: E402,F401  (Firecrystal/Spar + Refine Science trees)
+import spar_purify  # noqa: E402,F401  (Crystal Refining Lab 336: spar purify / super purify)
 import heroes  # noqa: E402  (hero progression rules: shards, furnace level cap)
 import hero_skills  # noqa: E402,F401  (hero skill upgrades: real manual item costs)
 import daily  # noqa: E402,F401  (daily quests: config driven progress/rewards)
@@ -552,10 +553,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         ("notify_opinion_info", live_state.opinion_push(data)),
         ("notify_hero_training_init", hero_train.init_push(data, now)),
         ("notify_hero_search_data", features_live.hero_search_push(data, now)),
-        ("notify_spar_info", {
-            "purify_count": 0, "purify_time": 0,
-            "super_purify_count": 0, "super_purify_time": 0,
-        }),
+        ("notify_spar_info", spar_purify.push_payload(data, now)),
         ("notify_hospital_init", hospital.push_payload(data)),
         ("notify_vip_info", vip.vip_push(data)),
         ("notify_expert_info", experts.init_push(data)),

@@ -24,7 +24,12 @@
 > tamamlandı: `tools/refine_science.py` + `tools/refine_science_config.json` (30+69
 > teknoloji, 264+1662 seviye, ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma,
 > %50 stop iadesi, anında bitirme, tick/offline, audit/ledger, T11/T12 zinciri);
-> `test_natural_refine_science` **51** check. Ayrıntı bölüm 22 (araştırma) ve 23 (modül).
+> `test_natural_refine_science` **51** check. Ardından crystal kaynakları ve asker kapısı:
+> Spar Purify (Crystal Refining Lab 336; günlük 9 kademe 100081, haftalık 100082), spar
+> mağazası 1101 (106/100081 → 100083, `count` alanı ile), bina 336 gün 155 kapısı ve
+> kışla T11/T12 eğitim kapısı (7007/8007/9007, 10006/11006/12006) bağlandı;
+> `test_natural_spar_purify` **60** check. Canlı 30101 sunucusu 31.12.2026 14:01'de
+> yeniden açıldı (PID 16332; cihaz bağlı, heartbeat akıyor). Ayrıntı bölüm 22-24.
 
 ## Durum lejantı
 - ✅ Tamam (gerçek config + state + audit + test + mümkünse canlı doğrulama)
@@ -767,6 +772,95 @@
   - Hızlandırma item'ları yalnız Scientific (200401..200406) + Common (200101..200106);
     `item_use` içindeki diğer tipler (ör. 200601) bu kuyruk için client'ta da kullanılmıyor.
 
+### 24) Crystal kaynakları + T11/T12 kışla kapısı: Spar Purify (bina 336), spar mağazası 1101 — 31.12.2026
+- **Client kanıtı:**
+  - `systemconfig.spar_purify`: `purify_condition=[5,336,1]` (Crystal Refining Lab 336 lv1),
+    `super_purify_condition=[5,336,1, 5,301,55, 32,33]` (bina 336 + Fırın 55 + modül 33).
+  - `spar_purify_cnf` (ConfigMeta.BuildMeta(slot1) varsayılanlarıyla): 9 günlük kademe;
+    kademe 1-5 maliyet 102..105 (5000/10000/20000/30000/40000), kademe 6-9 varsayılan 50000;
+    ödül tüm kademelerde ağırlıklı 100081 (x1..5; 4000/3000/1500/1000/500); koşullar:
+    1-5 `[32,32]` (modül 32 = Crystal_4_To_5, gün 155), 6 `[11,225]`, 7 `[32,33]` (gün 323),
+    8 `[32,34]` (gün 491), 9 `[11,701]`.
+  - `spar_super_purify_cnf`: haftalık üst sınır 100; kademe aralıkları 1..20/21..40/41..60/
+    61..80/81..100 → 100081 x20/50/100/130/160; ödül ağırlıklı 100082 (x1..12); günün ilk
+    super purify'ı %50 indirimli (`floor(x*0.5)`; PurifyCtrl.IsFirstTime/GetSuperPurifyConsume).
+  - Sayaç sıfırlama: `purify_count` UTC gün (`TimeUtil.IsSameDay`), `super_purify_count`
+    Pazartesi 00:00 UTC haftası (`TimeUtil.IsSameWeek`/`MondayZeroTime`, utc_offset=0).
+  - `build336`: lv1 `pre=[301,30]`, cost {}, süre 2s, `unlock_condition={32,32}` (modül 32 →
+    gün 155); `build_levels.json` 336 max_lv 1.
+  - Mağaza 1101 (`store_base_conf[11011]`: condition `[11,225]`, `store_item_sp_conf`):
+    110110101 10×100081 → 13×100083 (limit 200, koşul []); 110110201 5000 steel → 1×100083
+    (limit 20, []); 110110401 10×100081 → 13×100083 (koşul [24,1,700]); 110110402 aynı
+    (koşul [24,701,999999]); 110110102/202/301 `[11,9999]` (pratikte kapalı). `count` alanı
+    (alış başına ürün adedi) temel katalogda yoktu; `gen_shop_sp_fields.py` ile 365 ürün
+    için `count`, 1101 ürünleri için `refresh_condition` eklendi.
+  - Kışla: `FirecrystalScienceHelper.GetIsUnlockSoldierT11` / `RefineScienceHelper.
+    GetIsUnlockSoldierT12` ilgili `add_type=2` teknolojisinin araştırılmış olmasını ister:
+    T11 7007/8007/9007, T12 10006/11006/12006 (piyade/süvari/okçu).
+- **`tools/gen_spar_purify_config.py` → `tools/spar_purify_config.json`** (9 kademe, 5 super
+  aralığı, yapılandırılmış koşullar, kurallar). `tools/gen_shop_sp_fields.py` →
+  `shop_catalog.json` güncellemesi (count + 1101 koşulları).
+- **`tools/spar_purify.py`:** `req_spar_purify` (günlük kademe ilerlemesi; bina 336 yoksa/
+  modül 32 yoksa 10051, kademe bitti 10053, kaynak yok 51; kaynak düşümü + ledger
+  `spar_purify`, ağırlıklı 100081, audit `spar_purify`, resource del + backpack add +
+  `notify_spar_info` push, cevap `items`) ve `req_spar_super_purify {count}` (koşul yoksa
+  10052, hafta bitti 10054, aşım 10055, 100081 yok 51; sıralı aralık maliyeti + günün ilk
+  işlemine %50 indirim; ağırlıklı 100082 toplamı; audit `spar_super_purify`, backpack delta +
+  `notify_spar_info`, cevap `items` + `time`). Login `notify_spar_info` artık
+  `spar_purify.push_payload(data, now)` (taze hesap 56 push, sıfır sayaç). Legacy fixture
+  eski `features_more` aile davranışına delege edilir. Doğal kapı kodları sistemin kendi
+  client hata kodlarıdır (10051/10052), state/audit mutasyonu yoktur.
+- **`tools/features_live.py`:** bina 336 doğal hesapta modül 32 (gün 155) öncesi 3503;
+  `h_shop_info`/`h_shop_refresh`/`h_shop_buy` doğal hesapta mağaza 1101 için gün 225 öncesi
+  3503; `_shop_cond_ok` ürün `refresh_condition` (tip 11 gün≥, tip 24 gün aralığı; bilinmeyen
+  tip = kapalı); `h_shop_buy` ürün başına `count` kadar verir (give = count × alış, push/audit
+  `give`/`per_unit`). `tools/features_gameplay.py`: mağaza 1101'e "ucuz ürün" ekleme kancası
+  atlandı (yalnız gerçek config ürünleri). `features_live._start_barrack`: doğal hesapta
+  T11/T12 eğitim ve yükseltme (T11→T12) araştırma yoksa 3503. `refine_science.py`:
+  `SOLDIER_TIER_TECH`, `researched_level`, `soldier_tier_unlocked` yardımcıları.
+- **`tools/mock_server.py`:** `import spar_purify` (refine_science sonrası, natural_cleanup
+  öncesi) + `notify_spar_info` init push'u modülden. `smoke_handlers.py` iş kuralı kod
+  allowlist'ine 10051..10055 eklendi (natural smoke 2082/2082).
+- **`tools/test_natural_spar_purify.py` → PASS 60:** config kanıtları (9 kademe, super
+  aralıkları, koşullar, mağaza 1101 count/koşul, bina 336, modül günleri); ağırlıklı seçim
+  sınırları; UTC gün / Pazartesi hafta sınırları; günün ilk super işlemi tespiti; taze doğal
+  56 push + sıfır `notify_spar_info`; F1 kilitli (10051/10052/3503, state/audit/ledger yok);
+  F30+gün 1'de 336 → 3503; gün 156'da 336 gerçek kuyrukla (maliyet {}, 1s ölçekli) → lv1;
+  kademe 1/2 (5000/10000, 100081 x2/x3, audit/ledger/push), kaynak yokken 51, kademe 3-5
+  gerçek ağırlıklı çekilişle, 6. istek 10053, gün dönümü sıfırlaması ve tekrar kademe 1,
+  gün 226'da kademe 6 (50000) + 7. istek 10053, gün eşikleri (154→0,155→5,224→5,225→6,323→7,
+  491→8,701→9); super purify: 10052 (F30/gün 226) → gün 324+F55 açık, 100081 yok 51, ilk işlem
+  %50 indirim (10) + 100082 x2 + audit/push/cevap time, ikinci işlem 20, aralık geçişi 20→50
+  (19'dan count=2 → 70), 99'dan count=2 → 10055, 100/100'de 160 maliyet, sonra 10054, hafta
+  sıfırlama + indirim tekrar; mağaza 1101: gün 324 bilgi listesi {110110101,110110201,110110401},
+  5000 steel → 100083 x1 + push/audit, yetersiz 51, 10×100081 → 13×100083 (count), limit 20,
+  gün 702'de 401 kapanır/402 açılır, 402 count=2 → 26×100083; kışla kapısı: araştırmasız
+  T11/T12 eğitim ve T10→T11 yükseltme 3503 (state sabit), T1 eğitim çalışır, 7007 ile T11
+  piyade eğitim + iptal, diğerleri 3503, 7007/8007/9007 + 10006 ile T11 süvari/okçu ve T12
+  piyade eğitim, T11→T12 yükseltme (idle 11100 tüketimi) ve iptal, T12 süvari 11006 yoksa
+  3503; restart kalıcılığı (336, sayaçlar, 100082=53, 100083=14, shop buys, araştırma state,
+  `notify_spar_info`); legacy fixture (spar_purify aile davranışı, mağaza 1101 gün kapısı yok,
+  5000 steel → 100083 x1).
+- **Regresyon:** `test_natural_refine_science` 51, `test_natural_unlock_module` 51,
+  `test_natural_midgame` 23, `test_natural_gear_source` 8, `test_natural_arena_slg` 60,
+  `test_natural_early_game` 94, `test_natural_guards` 73, `test_new_player_start` 50,
+  `test_fresh_e2e` 52, `test_economy_db` 60, `test_research` 34, `test_main_module_import` 5,
+  `test_family_shops` 8, `test_hospital_vip` 61, `test_pets` 97, `smoke_handlers` 2082/2082
+  (legacy + natural) PASS; `audit_natural_freebies` (spar_purify, spar_super_purify,
+  shop_buy, barrack_train, barrack_upgrade) temiz.
+- **Limitler / dürüst notlar:**
+  - Spar Laboratory etkinliği (activity 2602001-2602004: `req_spar_laboratory_exchange/get_
+    quest_reward/buy_gift_by_diamond`, `req_spar_leak_buy`, `notify_spar_laboratory_*`) ve
+    Firecrystal Week/mission etkinlikleri hâlâ generic `features_more` (doğalda 3503);
+    ek 100082/100083 kaynakları ileride bağlanmalı.
+  - Mağaza 1101 ürün `refresh_condition` kuralları yalnız 1101 için uygulanıyor; diğer
+    mağazaların ürün koşulları (stove günü vb.) katalogda yok (davranış değişmedi).
+  - `count` alanı tüm katalog ürünlerine eklendi (56 üründe >1); mevcut mağaza satın alma
+    davranışı bu ürünlerde config'e uygun hale geldi.
+  - Canlı 30101 sunucusu 14:01'de açılan süreçle (PID 16332) çalışıyor; bu turdaki yeni
+    modüller (spar_purify/mağaza/kışla kapısı) ancak sunucu yeniden başlatıldığında yüklenir
+    (cihaz bağlı olduğu için kesinti yapılmadı; legacy canlı state doğal kapıları etkilemez).
+
 ## Sistem matrisi (özet)
 
 | Alan | Durum | Not / Kanıt |
@@ -779,10 +873,10 @@
 | Kaynak üretimi / offline birikim | 🟡 | `economy.py` çalışıyor; output katsayıları `estimated` (client config'te yok) |
 | Survivor atama/çalışma | ✅/🟡 | doğrulama + push + audit; `guide.py` Survivors_Join gerçek yatak (308/102) şartıyla 0/2/3 survivor ekler, Plot_StoryLine step 8 4. survivor'ı öldürür; hastane/ileri cure akışı geniş test bekliyor |
 | Araştırma ağacı | ✅/🟡 | `research.py` config maliyet/süre/ön koşul + tick; 10011 doğal test; tüm ağaç geniş test bekliyor |
-| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Limitler: 100082/100083 doğal gelir kaynağı ve T11/T12 kışla eğitim kapısı henüz bağlanmadı |
+| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Kaynak/kapı (bölüm 24): `spar_purify.py` (bina 336; günlük 9 kademe → 100081, haftalık 100082, %50 ilk işlem indirimi, 10051-10055 kodları), mağaza 1101 (106/100081 → 100083, `count`, gün 225 açılışı, ürün `refresh_condition`), bina 336 gün 155 kapısı, kışla T11/T12 eğitim/yükseltme kapısı (7007/8007/9007, 10006/11006/12006); `test_natural_spar_purify` **60**. Kalan: Spar Laboratory etkinliği (2602001-2602004) ve Firecrystal Week ek kaynakları, UI sıralama/help update testi |
 | Kahraman seviye/yıldız/yetenek/çağırma/search | ✅ | client hero_level + Hero EXP 107; shard ile recruit/star; ücretsiz 5 + epik; skill modülü |
 | Hero gear doğal kaynağı + giyme/güçlendirme | ✅/🟡 | `arena.py` 800038 drop → `equipment.common_gear` (backpack değil) + `equip_common` push; `features.py` uid=0/eid giyme + `hero_gear.py` common gear ile XP güçlendirme; test 8. `quick_wear` doğal 3503; break/temper ileri mekanikleri legacy |
-| Kışla / asker eğitimi | ✅/🟡 | 321-323 T1 config maliyet/süre; hastane/ileri seviye doğal akışı `test_natural_midgame` ile F10/F13/F18 doğrulandı |
+| Kışla / asker eğitimi | ✅/🟡 | 321-323 T1 config maliyet/süre; hastane/ileri seviye doğal akışı `test_natural_midgame` ile F10/F13/F18 doğrulandı; T11/T12 doğal kapısı (spar 7007/8007/9007, refine 10006/11006/12006) `test_natural_spar_purify` 60 ile doğrulandı (legacy serbest) |
 | Hastane / yaralı asker | ✅/🟡 | `hospital.py` + `natural_cleanup.py` bina 331 (F10) kapısı; doğal dünya savaşı %10 `estimated` yaralı + `notify_hospital_wound_soldiers`/audit; gerçek tedavi kuyruğu/maliyet/ledger/tick/restart; test 23. Kapasite buff'ları yok |
 | Dünya haritası / march / gather | 🟡 | doğal guard + asker rezerv/iade + gather; savaş formülleri/hediye dengeleri basitleştirilmiş legacy |
 | İttifak çekirdeği | ✅ | `alliance_core.py`; test 79; gerçek kurma/katılma/başvuru/ayarlar/üyelik |
@@ -803,7 +897,7 @@
 | Erken Snowstorm rehberi | ✅/🟡 | `snow_guide.py` + `snow_guide_config.json`: iki dalga (Fırın 3 cutscene → 3600s, Fırın 6 → 86400s), gerçek görev/ödül configleri, `notify_snow_guide_info`/`notify_update_snowquest`/`notify_snow_end`, `req_get_snow_guide_reward`, fail/auto-success; test 37. Kaynak görev eşlemesi (wood 10000/coal 200000) `estimated`; gerçek istemci UI doğrulaması Android engeli nedeniyle bekliyor |
 | Guide/tutorial | ✅/🟡 | Doğal state `notify_guide_init` boş başlar, `req_guide_set_step` gerçek adım kaydı (137 guide max step, +1, idempotent, audit, restart); `req_guide_come_survivor` (3 seçenek, yatak 308/102 şartı, push) + `req_guide_dead_survivor` (Plot_StoryLine step 8); `test_natural_guide` 42. Legacy fixture eski tamam-işaretli davranışı korur. Gerçek istemcide snow/guide UI doğrulaması Android engeli nedeniyle bekliyor |
 | Android istemci doğrulaması | 🟡 | Cihaz (`com.gof.global` 1.35.46) 31.12.2026 02:20–02:50 arası 30101'e bağlanıp oynadı (`__main__`/unlock_module recursion düzeltmesi sonrası, heartbeat + oyun içi istekler kesintisiz, stderr 0); 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafında tamamlanmadı; Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ı içerik tamamlandıktan sonra yeniden test edilecek; doğal Fırın 1 redirect E2E hâlâ cihaz yönlendirmesi bekliyor (aşağıya bakın) |
-| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: runtime commitleri `e90ade8` (hero gear), `51228e5` (raporlar + generator taslağı), `58265eb` (iki dilli README); bu commit ile crystal bilimleri gerçek modülü (`refine_science.py` + `refine_science_config.json`, `mock_server.py`/`live_state.py` entegrasyonu) ve `raporlar/` klasörü (`README.md`, `PROJECT_STATUS.md`, `DURUM_RAPORU.md`; eski kök `PROJECT_STATUS.md` ve `docs/DURUM_RAPORU.md` kaldırıldı) push edildi (31.12.2026) |
+| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: runtime commitleri `e90ade8` (hero gear), `51228e5` (raporlar + generator taslağı), `58265eb` (iki dilli README); `d0490d1` ile crystal bilimleri gerçek modülü (`refine_science.py` + `refine_science_config.json`, `mock_server.py`/`live_state.py` entegrasyonu) ve `raporlar/` klasörü (`README.md`, `PROJECT_STATUS.md`, `DURUM_RAPORU.md`; eski kök `PROJECT_STATUS.md` ve `docs/DURUM_RAPORU.md` kaldırıldı); bu commit ile crystal kaynakları + T11/T12 kışla kapısı (`spar_purify.py`, `spar_purify_config.json`, `shop_catalog.json`, `features_live.py`, `features_gameplay.py`, `mock_server.py`, `refine_science.py`, `gen_spar_purify_config.py`, `gen_shop_sp_fields.py`) ve güncel raporlar push edildi (31.12.2026) |
 
 ## Android engeli (31.12.2026)
 - Cihaz: TECNO KI7, `com.gof.global` 1.35.46 (`versionCode=401`), ADB `1005954355102605`,
@@ -839,12 +933,15 @@
   Doğal Fırın 1 (redirect ile 30102) E2E'si henüz yapılmadı.
 
 ## Sonraki öncelikler (sırayla)
-0. **Crystal bilimleri devamı**: (a) 100082/100083 (`Firecrystal_Refine`/`Firecrystal_Particle`)
-   doğal gelir kaynakları (Crystal Refining Lab 336 / spar-refine kaynaklı etkinlikler) gerçek
-   config + state ile bağlanmalı; (b) kışla eğitimi T11/T12 kapısı spar 7007/8007/9007 ve
-   refine 10006/11006/12006 `researched` durumuna bağlanmalı (client `GetIsUnlockSoldierT11/
-   T12`); (c) `refine_technology_tree` / `firecrystal_technology_tree` UI sıralaması testi
-   ve `notify_..._research_update` (alliance help) akışı ileride doğrulanmalı.
+0. **Crystal bilimleri devamı**: (a) Spar Laboratory etkinliği (activity 2602001-2602004:
+   `req_spar_laboratory_exchange`, `req_spar_laboratory_get_quest_reward`,
+   `req_spar_laboratory_buy_gift_by_diamond`, `req_spar_leak_buy`, `notify_spar_laboratory_*`,
+   config: `spar_laboratory_exchange/gift/task`; ödüller 100081/ekstra kaynaklar) ve
+   Firecrystal Week/mission (`firecrystal_mission_*`, `firecrystal_points_config` → 100083)
+   gerçek modül olarak bağlanmalı; (b) `refine_technology_tree` / `firecrystal_technology_tree`
+   UI sıralaması testi ve `notify_..._research_update` (alliance help) akışı ileride
+   doğrulanmalı; (c) diğer mağazaların ürün `refresh_condition` koşulları (stove günü,
+   timestamp vb.) istenirse 1101 modeliyle genişletilebilir.
 1. **Android E2E**: 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafından tamamlanınca
    Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ını logcat + payload ile yeniden
    test et; cihaz yönlendirmesi/root erişimi sağlandığında 30102'de izole doğal state
@@ -876,14 +973,17 @@
   ayrı modüllerle yazılmalı.
 - Canlı 30101 state (`tools/mock_state.*`, uid 200217707, legacy Fırın 80 fixture) ve
   `--midgame-start` legacy fixture korunuyor; testler ayrı state/port kullanır. **30101
-  sunucusu 31.12.2026 02:51'de kullanıcı isteğiyle kapatıldı** (PID 24100 durduruldu, port
-  30101 kapalı, çalışan mock_server yok, state dosyaları değişmedi). Yeniden açmak için
-  "Çalıştırma" bölümündeki ilk komut.
-- Crystal bilimleri (bölüm 23): `tools/gen_refine_science_config.py` çalıştırıldı,
-  `tools/refine_science_config.json` üretildi; `tools/refine_science.py` + `mock_server.py`
-  (import, init push, tick) + `live_state.compute_power` entegre edildi. Doğal hesapta
-  100082/100083 envanteri henüz doğal yolla kazanılamıyor; instant-buy süre elması ölçekli
-  süre üzerinden hesaplanır (client diyaloğu ham config süresinden fazla gösterebilir).
+  sunucusu 31.12.2026 14:01'de yeniden açıldı** (PID 16332, `listening on 0.0.0.0:30101`,
+  log `%TEMP%\opencode\wos_30101_run3.log`, err 0 byte; cihaz bağlı ve heartbeat akıyor).
+  Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_purify/mağaza/kışla kapısı
+  değişiklikleri diskte olup bir sonraki yeniden başlatmada yüklenir (cihaz oturumu
+  kesilmedi).
+- Crystal bilimleri (bölüm 23-24): `gen_refine_science_config.py`, `gen_spar_purify_config.py`,
+  `gen_shop_sp_fields.py` çalıştırıldı; `refine_science_config.json`, `spar_purify_config.json`
+  üretildi, `shop_catalog.json` güncellendi. Doğal hesapta 100082 (super purify) ve 100083
+  (mağaza 1101) artık gerçek config ile kazanılıyor; 100081 normal purify'dan gelir.
+  Instant-buy süre elması ölçekli süre üzerinden hesaplanır (client diyaloğu ham config
+  süresinden fazla gösterebilir).
 
 ## Çalıştırma
 ```powershell
@@ -915,6 +1015,9 @@ python -X utf8 tools\test_main_module_import.py
 python -X utf8 tools\test_natural_midgame.py
 python -X utf8 tools\test_natural_gear_source.py
 python -X utf8 tools\test_natural_refine_science.py
-# crystal bilimleri config üreticisi (client chunk decompile önbelleği gerekir)
+python -X utf8 tools\test_natural_spar_purify.py
+# crystal bilimleri config üreticileri (client chunk decompile önbelleği gerekir)
 python -X utf8 tools\gen_refine_science_config.py
+python -X utf8 tools\gen_spar_purify_config.py
+python -X utf8 tools\gen_shop_sp_fields.py
 ```
