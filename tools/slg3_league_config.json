@@ -1,0 +1,5292 @@
+{
+ "meta": {
+  "source": "client v1.35.46 slg_3_league_* (11 tables) + slg3_team_champ_process + activity_prefab[2980001] + systemconfig.world_march + game_proto_errcode",
+  "activity_id": 2980001,
+  "activity_type": 2980,
+  "activity_name": "slg_3team_champion_ui_42",
+  "duration": [
+   86400,
+   172800,
+   86400,
+   86400,
+   126000,
+   133200
+  ],
+  "cycle_seconds": 691200,
+  "stage_end_offsets": [
+   86400,
+   259200,
+   345600,
+   432000,
+   558000,
+   691200
+  ],
+  "schedule_estimated": true,
+  "combat_estimated": true,
+  "notes": [
+   "8-day cycle (sum of activity_prefab[2980001].duration) anchored at the server open UTC midnight (data.created - created % 86400): stage 1 preview 86400s, stage 2 sign-up 172800s, stage 3 qualifiers 86400s, stage 4 knockout 86400s, stage 5 finals 126000s, stage 6 display 133200s.",
+   "Qualifier rounds start at stage3_start + qualifiers_start(43200) + qualifiers_coolown(3600)*(round-1) for rounds 1..10; knockout rounds at stage4_start + eliminations_timeline [36000,57600,79200]; finals rounds at stage5_start + finals_timeline [39600,82800,126000] (round 3 starts at the display boundary); matches settle at round_start + battle_settlement_waiting_time(900).",
+   "Single real account: no rival Chiefs are invented. The local player enters bye/walkover matches; 3v3 relay battle simulation is implemented for real two-side matches (formation powers from hero+soldier state) and marked estimated.",
+   "qualifiers battle points [0.0015, 0.001, 500000] interpreted as win rate, loss rate and cap (estimated).",
+   "guess odds 2 (win payout 2x stake) and loss_return_rate 100 interpreted as 100% of stake lost (estimated); bet cancellation allowed after bet_interval 300s.",
+   "formation capacity = world_march.default_troop_limit (500) + hero_soldier_num (100000) = 100500; attribute/research troop-limit bonuses are not modelled.",
+   "task types: 105 login days, 120 alliance donate count, 137 meat(102) gathered, 160 Polar Terrors defeated, 133 speedup minutes (empty condition = any speedup)."
+  ]
+ },
+ "activity": {
+  "priority": 6,
+  "activity_type": 2980,
+  "calendar_desc": "slg_3team_champion_tips_30",
+  "main_icon_id": 442,
+  "calendar_color": "calendar_bg_007",
+  "activity_name": "slg_3team_champion_ui_42",
+  "activity_icon": "activity_icon_2980001",
+  "calendar_show_rule": 1,
+  "duration": [
+   86400,
+   172800,
+   86400,
+   86400,
+   126000,
+   133200
+  ],
+  "calendar_show_reward": [
+   100081,
+   500240,
+   500231
+  ],
+  "ending_reminder_item": 0,
+  "location_rule": 0,
+  "slogan": "",
+  "func_des": 0,
+  "banner": "",
+  "always_jump": 0,
+  "show_cumulative_recharge": 0,
+  "preview_banner": "",
+  "duration_ru": [],
+  "open_condiftion": [],
+  "show_currency": [],
+  "show_currency_hide_add": [],
+  "ending_reminder_seconds": []
+ },
+ "sub_activities": {
+  "37": {
+   "priority": 4,
+   "activity_type": 37,
+   "calendar_desc": "slg_3team_champion_tips_31",
+   "main_icon_id": 442,
+   "calendar_color": "calendar_bg_007",
+   "activity_name": "slg_3team_champion_ui_43",
+   "activity_icon": "activity_icon_2980391",
+   "duration": [
+    172800,
+    86400,
+    86400,
+    129600
+   ],
+   "calendar_show_reward": [
+    302748,
+    302749,
+    7111,
+    7112
+   ],
+   "calendar_show_rule": 2,
+   "ending_reminder_item": 0,
+   "location_rule": 0,
+   "slogan": "",
+   "func_des": 0,
+   "banner": "",
+   "always_jump": 0,
+   "show_cumulative_recharge": 0,
+   "preview_banner": "",
+   "duration_ru": [],
+   "open_condiftion": [],
+   "show_currency": [],
+   "show_currency_hide_add": [],
+   "ending_reminder_seconds": []
+  },
+  "38": {
+   "activity_type": 38,
+   "priority": 2,
+   "calendar_desc": "slg_3team_champion_tips_32",
+   "main_icon_id": 442,
+   "calendar_color": "calendar_bg_007",
+   "activity_name": "slg_3team_champion_ui_44",
+   "activity_icon": "activity_icon_2980401",
+   "slogan": "slg_3team_champion_desc_16",
+   "func_des": 281,
+   "duration": [
+    604800
+   ],
+   "calendar_show_reward": [
+    700101,
+    500240,
+    510001
+   ],
+   "calendar_show_rule": 2,
+   "ending_reminder_item": 0,
+   "location_rule": 0,
+   "banner": "",
+   "always_jump": 0,
+   "show_cumulative_recharge": 0,
+   "preview_banner": "",
+   "duration_ru": [],
+   "open_condiftion": [],
+   "show_currency": [],
+   "show_currency_hide_add": [],
+   "ending_reminder_seconds": []
+  },
+  "39": {
+   "activity_type": 39,
+   "priority": 3,
+   "calendar_desc": "slg_3team_champion_tips_33",
+   "main_icon_id": 442,
+   "activity_name": "slg_3team_champion_ui_45",
+   "calendar_color": "calendar_bg_007",
+   "activity_icon": "activity_icon_2980411",
+   "func_des": 282,
+   "duration": [
+    216000
+   ],
+   "show_currency": [
+    700101
+   ],
+   "calendar_show_reward": [
+    700101
+   ],
+   "calendar_show_rule": 2,
+   "ending_reminder_item": 0,
+   "location_rule": 0,
+   "slogan": "",
+   "banner": "",
+   "always_jump": 0,
+   "show_cumulative_recharge": 0,
+   "preview_banner": "",
+   "duration_ru": [],
+   "open_condiftion": [],
+   "show_currency_hide_add": [],
+   "ending_reminder_seconds": []
+  },
+  "40": {
+   "activity_type": 40,
+   "priority": 1,
+   "activity_icon": "activity_icon_2980381",
+   "calendar_show_rule": 0,
+   "main_icon_id": 442,
+   "activity_name": "slg_3team_champion_ui_46",
+   "func_des": 280,
+   "duration": [
+    604800
+   ],
+   "calendar_desc": "",
+   "ending_reminder_item": 0,
+   "location_rule": 0,
+   "calendar_color": "",
+   "slogan": "",
+   "banner": "",
+   "always_jump": 0,
+   "show_cumulative_recharge": 0,
+   "preview_banner": "",
+   "duration_ru": [],
+   "open_condiftion": [],
+   "show_currency": [],
+   "show_currency_hide_add": [],
+   "calendar_show_reward": [],
+   "ending_reminder_seconds": []
+  },
+  "41": {
+   "activity_type": 41,
+   "priority": 5,
+   "activity_icon": "activity_icon_2980371",
+   "calendar_show_rule": 0,
+   "main_icon_id": 442,
+   "activity_name": "slg_3team_champion_ui_47",
+   "duration": [
+    129600
+   ],
+   "calendar_desc": "",
+   "ending_reminder_item": 0,
+   "location_rule": 0,
+   "calendar_color": "",
+   "slogan": "",
+   "func_des": 0,
+   "banner": "",
+   "always_jump": 0,
+   "show_cumulative_recharge": 0,
+   "preview_banner": "",
+   "duration_ru": [],
+   "open_condiftion": [],
+   "show_currency": [],
+   "show_currency_hide_add": [],
+   "calendar_show_reward": [],
+   "ending_reminder_seconds": []
+  }
+ },
+ "config": {
+  "goal_rank_show_count": 200,
+  "arena_bet_loss_reward_mail": 10342,
+  "arena_qualifiers_reissue_mail": 10340,
+  "qualifiers_coolown": 3600,
+  "qualifiers_defeat_times": 3,
+  "arena_qualifiers_participate_mail": 10378,
+  "loss_return_rate": 100,
+  "bet_item": 700101,
+  "arena_elimination_notice_mail": 10344,
+  "activity_id": 2980001,
+  "declaration_cd": 300,
+  "arena_qualifiers_advance_mail": 10343,
+  "like_num": 3,
+  "battle_settlement_match_show_time": 300,
+  "declare_playback_interval": 20,
+  "arena_64_failure_mail": 10371,
+  "arena_champion_publicize": 10354,
+  "qualifiers_enemy_show": 3600,
+  "same_server_mail": 10374,
+  "battle_settlement_waiting_time": 900,
+  "task_reissue_mail": 10356,
+  "bet_close_waiting_time": 46800,
+  "declare_play_time": 5,
+  "bet_interval": 300,
+  "bet_max": 200,
+  "arena_top4_advance_mail": 10345,
+  "arena_64_victory_mail": 10370,
+  "qualifiers_start": 43200,
+  "finals_coolown": 1,
+  "preview_mail": 10393,
+  "hero_soldier_num": 100000,
+  "bet_mininum": 1,
+  "level_require": 30,
+  "pre_war_deadline": 60,
+  "qualifiers_max_round": 10,
+  "bet_limit": 5,
+  "arena_champion_victory_mail": 10346,
+  "arena_qualifiers_failure": 10355,
+  "eliminations_bet_odds": 2,
+  "arena_bet_win_reward_mail": 10341,
+  "finals_bet_odds": 2,
+  "qualifiers_battle_points": [
+   0.0015,
+   0.001,
+   500000
+  ],
+  "eliminations_timeline": [
+   36000,
+   57600,
+   79200
+  ],
+  "finals_timeline": [
+   39600,
+   82800,
+   126000
+  ],
+  "like_reward": [
+   100003,
+   1
+  ],
+  "arena_qualifiers_participate_mail_reward": [
+   700101,
+   300,
+   510001,
+   3,
+   510027,
+   3,
+   500231,
+   3
+  ],
+  "arena_64_victory_mail_reward": [
+   700101,
+   200,
+   510001,
+   2,
+   510027,
+   2,
+   500231,
+   2
+  ],
+  "arena_64_failure_mail_reward": [
+   700101,
+   100,
+   510001,
+   1,
+   510027,
+   1,
+   500231,
+   1
+  ],
+  "server_reward_conditions": [
+   1,
+   20
+  ],
+  "module_associated_type": [
+   4,
+   5,
+   6,
+   7,
+   10,
+   9,
+   8
+  ]
+ },
+ "mail_ids": {
+  "arena_bet_loss_reward_mail": 10342,
+  "arena_qualifiers_reissue_mail": 10340,
+  "arena_qualifiers_participate_mail": 10378,
+  "arena_elimination_notice_mail": 10344,
+  "arena_qualifiers_advance_mail": 10343,
+  "arena_64_failure_mail": 10371,
+  "arena_champion_publicize": 10354,
+  "same_server_mail": 10374,
+  "task_reissue_mail": 10356,
+  "arena_top4_advance_mail": 10345,
+  "arena_64_victory_mail": 10370,
+  "preview_mail": 10393,
+  "arena_champion_victory_mail": 10346,
+  "arena_bet_win_reward_mail": 10341
+ },
+ "match_plan": [
+  {
+   "blue_legion": [
+    1,
+    1
+   ],
+   "red_legion": [
+    1,
+    2
+   ],
+   "group": 1,
+   "stage": 4,
+   "round": 1,
+   "schedule": 1,
+   "id": 1
+  },
+  {
+   "schedule": 2,
+   "blue_legion": [
+    1,
+    3
+   ],
+   "red_legion": [
+    1,
+    4
+   ],
+   "group": 1,
+   "stage": 4,
+   "round": 1,
+   "id": 2
+  },
+  {
+   "schedule": 3,
+   "blue_legion": [
+    1,
+    5
+   ],
+   "red_legion": [
+    1,
+    6
+   ],
+   "group": 1,
+   "stage": 4,
+   "round": 1,
+   "id": 3
+  },
+  {
+   "schedule": 4,
+   "blue_legion": [
+    1,
+    7
+   ],
+   "red_legion": [
+    1,
+    8
+   ],
+   "group": 1,
+   "stage": 4,
+   "round": 1,
+   "id": 4
+  },
+  {
+   "round": 2,
+   "blue_legion": [
+    1
+   ],
+   "red_legion": [
+    2
+   ],
+   "group": 1,
+   "stage": 4,
+   "schedule": 1,
+   "id": 5
+  },
+  {
+   "schedule": 2,
+   "round": 2,
+   "blue_legion": [
+    3
+   ],
+   "red_legion": [
+    4
+   ],
+   "group": 1,
+   "stage": 4,
+   "id": 6
+  },
+  {
+   "round": 3,
+   "blue_legion": [
+    5
+   ],
+   "red_legion": [
+    6
+   ],
+   "group": 1,
+   "stage": 4,
+   "schedule": 1,
+   "id": 7
+  },
+  {
+   "group": 2,
+   "blue_legion": [
+    1,
+    9
+   ],
+   "red_legion": [
+    1,
+    10
+   ],
+   "stage": 4,
+   "round": 1,
+   "schedule": 1,
+   "id": 8
+  },
+  {
+   "group": 2,
+   "schedule": 2,
+   "blue_legion": [
+    1,
+    11
+   ],
+   "red_legion": [
+    1,
+    12
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 9
+  },
+  {
+   "group": 2,
+   "schedule": 3,
+   "blue_legion": [
+    1,
+    13
+   ],
+   "red_legion": [
+    1,
+    14
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 10
+  },
+  {
+   "group": 2,
+   "schedule": 4,
+   "blue_legion": [
+    1,
+    15
+   ],
+   "red_legion": [
+    1,
+    16
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 11
+  },
+  {
+   "group": 2,
+   "round": 2,
+   "blue_legion": [
+    8
+   ],
+   "red_legion": [
+    9
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 12
+  },
+  {
+   "schedule": 2,
+   "group": 2,
+   "round": 2,
+   "blue_legion": [
+    10
+   ],
+   "red_legion": [
+    11
+   ],
+   "stage": 4,
+   "id": 13
+  },
+  {
+   "group": 2,
+   "round": 3,
+   "blue_legion": [
+    12
+   ],
+   "red_legion": [
+    13
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 14
+  },
+  {
+   "group": 3,
+   "blue_legion": [
+    1,
+    17
+   ],
+   "red_legion": [
+    1,
+    18
+   ],
+   "stage": 4,
+   "round": 1,
+   "schedule": 1,
+   "id": 15
+  },
+  {
+   "group": 3,
+   "schedule": 2,
+   "blue_legion": [
+    1,
+    19
+   ],
+   "red_legion": [
+    1,
+    20
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 16
+  },
+  {
+   "group": 3,
+   "schedule": 3,
+   "blue_legion": [
+    1,
+    21
+   ],
+   "red_legion": [
+    1,
+    22
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 17
+  },
+  {
+   "group": 3,
+   "schedule": 4,
+   "blue_legion": [
+    1,
+    23
+   ],
+   "red_legion": [
+    1,
+    24
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 18
+  },
+  {
+   "group": 3,
+   "round": 2,
+   "blue_legion": [
+    15
+   ],
+   "red_legion": [
+    16
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 19
+  },
+  {
+   "schedule": 2,
+   "group": 3,
+   "round": 2,
+   "blue_legion": [
+    17
+   ],
+   "red_legion": [
+    18
+   ],
+   "stage": 4,
+   "id": 20
+  },
+  {
+   "group": 3,
+   "round": 3,
+   "blue_legion": [
+    19
+   ],
+   "red_legion": [
+    20
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 21
+  },
+  {
+   "group": 4,
+   "blue_legion": [
+    1,
+    25
+   ],
+   "red_legion": [
+    1,
+    26
+   ],
+   "stage": 4,
+   "round": 1,
+   "schedule": 1,
+   "id": 22
+  },
+  {
+   "group": 4,
+   "schedule": 2,
+   "blue_legion": [
+    1,
+    27
+   ],
+   "red_legion": [
+    1,
+    28
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 23
+  },
+  {
+   "group": 4,
+   "schedule": 3,
+   "blue_legion": [
+    1,
+    29
+   ],
+   "red_legion": [
+    1,
+    30
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 24
+  },
+  {
+   "group": 4,
+   "schedule": 4,
+   "blue_legion": [
+    1,
+    31
+   ],
+   "red_legion": [
+    1,
+    32
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 25
+  },
+  {
+   "group": 4,
+   "round": 2,
+   "blue_legion": [
+    22
+   ],
+   "red_legion": [
+    23
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 26
+  },
+  {
+   "schedule": 2,
+   "group": 4,
+   "round": 2,
+   "blue_legion": [
+    24
+   ],
+   "red_legion": [
+    25
+   ],
+   "stage": 4,
+   "id": 27
+  },
+  {
+   "group": 4,
+   "round": 3,
+   "blue_legion": [
+    26
+   ],
+   "red_legion": [
+    27
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 28
+  },
+  {
+   "group": 5,
+   "blue_legion": [
+    1,
+    33
+   ],
+   "red_legion": [
+    1,
+    34
+   ],
+   "stage": 4,
+   "round": 1,
+   "schedule": 1,
+   "id": 29
+  },
+  {
+   "group": 5,
+   "schedule": 2,
+   "blue_legion": [
+    1,
+    35
+   ],
+   "red_legion": [
+    1,
+    36
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 30
+  },
+  {
+   "group": 5,
+   "schedule": 3,
+   "blue_legion": [
+    1,
+    37
+   ],
+   "red_legion": [
+    1,
+    38
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 31
+  },
+  {
+   "group": 5,
+   "schedule": 4,
+   "blue_legion": [
+    1,
+    39
+   ],
+   "red_legion": [
+    1,
+    40
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 32
+  },
+  {
+   "group": 5,
+   "round": 2,
+   "blue_legion": [
+    29
+   ],
+   "red_legion": [
+    30
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 33
+  },
+  {
+   "schedule": 2,
+   "group": 5,
+   "round": 2,
+   "blue_legion": [
+    31
+   ],
+   "red_legion": [
+    32
+   ],
+   "stage": 4,
+   "id": 34
+  },
+  {
+   "group": 5,
+   "round": 3,
+   "blue_legion": [
+    33
+   ],
+   "red_legion": [
+    34
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 35
+  },
+  {
+   "group": 6,
+   "blue_legion": [
+    1,
+    41
+   ],
+   "red_legion": [
+    1,
+    42
+   ],
+   "stage": 4,
+   "round": 1,
+   "schedule": 1,
+   "id": 36
+  },
+  {
+   "group": 6,
+   "schedule": 2,
+   "blue_legion": [
+    1,
+    43
+   ],
+   "red_legion": [
+    1,
+    44
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 37
+  },
+  {
+   "group": 6,
+   "schedule": 3,
+   "blue_legion": [
+    1,
+    45
+   ],
+   "red_legion": [
+    1,
+    46
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 38
+  },
+  {
+   "group": 6,
+   "schedule": 4,
+   "blue_legion": [
+    1,
+    47
+   ],
+   "red_legion": [
+    1,
+    48
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 39
+  },
+  {
+   "group": 6,
+   "round": 2,
+   "blue_legion": [
+    36
+   ],
+   "red_legion": [
+    37
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 40
+  },
+  {
+   "schedule": 2,
+   "group": 6,
+   "round": 2,
+   "blue_legion": [
+    38
+   ],
+   "red_legion": [
+    39
+   ],
+   "stage": 4,
+   "id": 41
+  },
+  {
+   "group": 6,
+   "round": 3,
+   "blue_legion": [
+    40
+   ],
+   "red_legion": [
+    41
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 42
+  },
+  {
+   "group": 7,
+   "blue_legion": [
+    1,
+    49
+   ],
+   "red_legion": [
+    1,
+    50
+   ],
+   "stage": 4,
+   "round": 1,
+   "schedule": 1,
+   "id": 43
+  },
+  {
+   "group": 7,
+   "schedule": 2,
+   "blue_legion": [
+    1,
+    51
+   ],
+   "red_legion": [
+    1,
+    52
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 44
+  },
+  {
+   "group": 7,
+   "schedule": 3,
+   "blue_legion": [
+    1,
+    53
+   ],
+   "red_legion": [
+    1,
+    54
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 45
+  },
+  {
+   "group": 7,
+   "schedule": 4,
+   "blue_legion": [
+    1,
+    55
+   ],
+   "red_legion": [
+    1,
+    56
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 46
+  },
+  {
+   "group": 7,
+   "round": 2,
+   "blue_legion": [
+    43
+   ],
+   "red_legion": [
+    44
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 47
+  },
+  {
+   "schedule": 2,
+   "group": 7,
+   "round": 2,
+   "blue_legion": [
+    45
+   ],
+   "red_legion": [
+    46
+   ],
+   "stage": 4,
+   "id": 48
+  },
+  {
+   "group": 7,
+   "round": 3,
+   "blue_legion": [
+    47
+   ],
+   "red_legion": [
+    48
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 49
+  },
+  {
+   "group": 8,
+   "blue_legion": [
+    1,
+    57
+   ],
+   "red_legion": [
+    1,
+    58
+   ],
+   "stage": 4,
+   "round": 1,
+   "schedule": 1,
+   "id": 50
+  },
+  {
+   "group": 8,
+   "schedule": 2,
+   "blue_legion": [
+    1,
+    59
+   ],
+   "red_legion": [
+    1,
+    60
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 51
+  },
+  {
+   "group": 8,
+   "schedule": 3,
+   "blue_legion": [
+    1,
+    61
+   ],
+   "red_legion": [
+    1,
+    62
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 52
+  },
+  {
+   "group": 8,
+   "schedule": 4,
+   "blue_legion": [
+    1,
+    63
+   ],
+   "red_legion": [
+    1,
+    64
+   ],
+   "stage": 4,
+   "round": 1,
+   "id": 53
+  },
+  {
+   "group": 8,
+   "round": 2,
+   "blue_legion": [
+    50
+   ],
+   "red_legion": [
+    51
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 54
+  },
+  {
+   "schedule": 2,
+   "group": 8,
+   "round": 2,
+   "blue_legion": [
+    52
+   ],
+   "red_legion": [
+    53
+   ],
+   "stage": 4,
+   "id": 55
+  },
+  {
+   "group": 8,
+   "round": 3,
+   "blue_legion": [
+    54
+   ],
+   "red_legion": [
+    55
+   ],
+   "stage": 4,
+   "schedule": 1,
+   "id": 56
+  },
+  {
+   "stage": 5,
+   "blue_legion": [
+    4,
+    1
+   ],
+   "red_legion": [
+    4,
+    8
+   ],
+   "group": 1,
+   "round": 1,
+   "schedule": 1,
+   "id": 57
+  },
+  {
+   "stage": 5,
+   "schedule": 2,
+   "blue_legion": [
+    4,
+    4
+   ],
+   "red_legion": [
+    4,
+    5
+   ],
+   "group": 1,
+   "round": 1,
+   "id": 58
+  },
+  {
+   "stage": 5,
+   "schedule": 3,
+   "blue_legion": [
+    4,
+    2
+   ],
+   "red_legion": [
+    4,
+    7
+   ],
+   "group": 1,
+   "round": 1,
+   "id": 59
+  },
+  {
+   "stage": 5,
+   "schedule": 4,
+   "blue_legion": [
+    4,
+    3
+   ],
+   "red_legion": [
+    4,
+    6
+   ],
+   "group": 1,
+   "round": 1,
+   "id": 60
+  },
+  {
+   "stage": 5,
+   "round": 2,
+   "blue_legion": [
+    57
+   ],
+   "red_legion": [
+    58
+   ],
+   "group": 1,
+   "schedule": 1,
+   "id": 61
+  },
+  {
+   "schedule": 2,
+   "stage": 5,
+   "round": 2,
+   "blue_legion": [
+    59
+   ],
+   "red_legion": [
+    60
+   ],
+   "group": 1,
+   "id": 62
+  },
+  {
+   "stage": 5,
+   "round": 3,
+   "blue_legion": [
+    61
+   ],
+   "red_legion": [
+    62
+   ],
+   "group": 1,
+   "schedule": 1,
+   "id": 63
+  }
+ ],
+ "pq_rewards": [
+  {
+   "round": 1,
+   "victory_reward": [
+    [
+     700101,
+     100
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500231,
+     1
+    ]
+   ],
+   "mail_defeat_reward": [
+    [
+     700101,
+     50
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500230,
+     5
+    ]
+   ]
+  },
+  {
+   "round": 2,
+   "victory_reward": [
+    [
+     700101,
+     100
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500231,
+     1
+    ]
+   ],
+   "mail_defeat_reward": [
+    [
+     700101,
+     50
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500230,
+     5
+    ]
+   ]
+  },
+  {
+   "round": 3,
+   "victory_reward": [
+    [
+     700101,
+     100
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500231,
+     1
+    ]
+   ],
+   "mail_defeat_reward": [
+    [
+     700101,
+     50
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500230,
+     5
+    ]
+   ]
+  },
+  {
+   "round": 4,
+   "victory_reward": [
+    [
+     700101,
+     100
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500231,
+     1
+    ]
+   ],
+   "mail_defeat_reward": [
+    [
+     700101,
+     50
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500230,
+     5
+    ]
+   ]
+  },
+  {
+   "round": 5,
+   "victory_reward": [
+    [
+     700101,
+     100
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500231,
+     1
+    ]
+   ],
+   "mail_defeat_reward": [
+    [
+     700101,
+     50
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500230,
+     5
+    ]
+   ]
+  },
+  {
+   "round": 6,
+   "victory_reward": [
+    [
+     700101,
+     100
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500231,
+     1
+    ]
+   ],
+   "mail_defeat_reward": [
+    [
+     700101,
+     50
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500230,
+     5
+    ]
+   ]
+  },
+  {
+   "round": 7,
+   "victory_reward": [
+    [
+     700101,
+     100
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500231,
+     1
+    ]
+   ],
+   "mail_defeat_reward": [
+    [
+     700101,
+     50
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500230,
+     5
+    ]
+   ]
+  },
+  {
+   "round": 8,
+   "victory_reward": [
+    [
+     700101,
+     100
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500231,
+     1
+    ]
+   ],
+   "mail_defeat_reward": [
+    [
+     700101,
+     50
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500230,
+     5
+    ]
+   ]
+  },
+  {
+   "round": 9,
+   "victory_reward": [
+    [
+     700101,
+     100
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500231,
+     1
+    ]
+   ],
+   "mail_defeat_reward": [
+    [
+     700101,
+     50
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500230,
+     5
+    ]
+   ]
+  },
+  {
+   "round": 10,
+   "victory_reward": [
+    [
+     700101,
+     100
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500231,
+     1
+    ]
+   ],
+   "mail_defeat_reward": [
+    [
+     700101,
+     50
+    ],
+    [
+     510027,
+     1
+    ],
+    [
+     500230,
+     5
+    ]
+   ]
+  }
+ ],
+ "rank_rewards": [
+  {
+   "rank_range": [
+    1
+   ],
+   "reward": [
+    [
+     7135,
+     5
+    ],
+    [
+     302685,
+     1
+    ],
+    [
+     100003,
+     500
+    ],
+    [
+     700101,
+     12000
+    ],
+    [
+     500220,
+     40
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  },
+  {
+   "rank_range": [
+    2
+   ],
+   "reward": [
+    [
+     7135,
+     4
+    ],
+    [
+     302686,
+     1
+    ],
+    [
+     100003,
+     400
+    ],
+    [
+     700101,
+     10000
+    ],
+    [
+     500220,
+     30
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  },
+  {
+   "rank_range": [
+    3,
+    4
+   ],
+   "reward": [
+    [
+     7135,
+     3
+    ],
+    [
+     302687,
+     1
+    ],
+    [
+     100003,
+     300
+    ],
+    [
+     700101,
+     8000
+    ],
+    [
+     500220,
+     25
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  },
+  {
+   "rank_range": [
+    5,
+    8
+   ],
+   "reward": [
+    [
+     7135,
+     2
+    ],
+    [
+     100003,
+     200
+    ],
+    [
+     700101,
+     6000
+    ],
+    [
+     500220,
+     20
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  },
+  {
+   "rank_range": [
+    9,
+    16
+   ],
+   "reward": [
+    [
+     7135,
+     1
+    ],
+    [
+     100003,
+     150
+    ],
+    [
+     700101,
+     4000
+    ],
+    [
+     500220,
+     15
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  },
+  {
+   "rank_range": [
+    17,
+    32
+   ],
+   "reward": [
+    [
+     7135,
+     1
+    ],
+    [
+     100003,
+     100
+    ],
+    [
+     700101,
+     2000
+    ],
+    [
+     500220,
+     10
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  },
+  {
+   "rank_range": [
+    33,
+    64
+   ],
+   "reward": [
+    [
+     7135,
+     1
+    ],
+    [
+     100003,
+     50
+    ],
+    [
+     700101,
+     1000
+    ],
+    [
+     500220,
+     5
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  }
+ ],
+ "server_rewards": [
+  {
+   "rank_range": [
+    1
+   ],
+   "reward": [
+    [
+     100081,
+     25
+    ],
+    [
+     500220,
+     3
+    ],
+    [
+     500231,
+     5
+    ],
+    [
+     510027,
+     5
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  },
+  {
+   "rank_range": [
+    2
+   ],
+   "reward": [
+    [
+     100081,
+     20
+    ],
+    [
+     500220,
+     2
+    ],
+    [
+     500231,
+     4
+    ],
+    [
+     510027,
+     4
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  },
+  {
+   "rank_range": [
+    3,
+    4
+   ],
+   "reward": [
+    [
+     100081,
+     15
+    ],
+    [
+     500220,
+     1
+    ],
+    [
+     500231,
+     3
+    ],
+    [
+     510027,
+     3
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  },
+  {
+   "rank_range": [
+    5,
+    8
+   ],
+   "reward": [
+    [
+     100081,
+     10
+    ],
+    [
+     500231,
+     2
+    ],
+    [
+     510027,
+     2
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  },
+  {
+   "rank_range": [
+    9,
+    16
+   ],
+   "reward": [
+    [
+     100081,
+     5
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     510027,
+     1
+    ]
+   ],
+   "season": [
+    1,
+    9999
+   ]
+  }
+ ],
+ "honors": [
+  {
+   "module_sort": 1,
+   "module_pic1": "arsenal_league_base_pic_champion",
+   "module_title": "slg_3team_champion_ui_47",
+   "module_pic2": "arsenal_league_flag_pic_champion",
+   "module_pic2_des": "slg_3team_champion_ui_50",
+   "module_pic1_des": "slg_3team_champion_ui_49",
+   "background": ""
+  },
+  {
+   "module_sort": 2,
+   "module_pic1": "arsenal_league_build_pic_fourth",
+   "module_title": "slg_3team_champion_ui_48",
+   "module_pic2": "arsenal_league_flag_fourth",
+   "module_pic2_des": "slg_3team_champion_ui_50",
+   "module_pic1_des": "slg_3team_champion_ui_49",
+   "background": ""
+  }
+ ],
+ "process": [
+  {
+   "stage_des": "slg_3team_champion_desc_12",
+   "stage_icon": "slg3league_icon_602_001",
+   "node_des": "slg_3team_champion_ui_96",
+   "stage": 1,
+   "stage_name": "slg_3team_champion_ui_52",
+   "node_time": 0,
+   "node_order": 1
+  },
+  {
+   "stage_des": "slg_3team_champion_desc_13",
+   "stage_icon": "slg3league_icon_602_002",
+   "node_des": "slg_3team_champion_ui_101||1",
+   "stage": 2,
+   "stage_name": "slg_3team_champion_ui_53",
+   "node_time": 4920,
+   "node_order": 1
+  },
+  {
+   "stage_des": "slg_3team_champion_desc_13",
+   "stage_icon": "slg3league_icon_602_002",
+   "node_order": 2,
+   "node_des": "slg_3team_champion_ui_101||2",
+   "stage": 2,
+   "stage_name": "slg_3team_champion_ui_53",
+   "node_time": 5280
+  },
+  {
+   "stage_des": "slg_3team_champion_desc_13",
+   "stage_icon": "slg3league_icon_602_002",
+   "node_order": 3,
+   "stage": 2,
+   "stage_name": "slg_3team_champion_ui_53",
+   "node_time": 5640,
+   "node_des": "slg_3team_champion_ui_101||3"
+  },
+  {
+   "node_des": "slg_3team_champion_ui_101||1",
+   "node_time": 6420,
+   "stage_des": "slg_3team_champion_desc_14",
+   "stage_icon": "slg3league_icon_602_003",
+   "node_order": 1,
+   "stage": 3,
+   "stage_name": "slg_3team_champion_ui_54"
+  },
+  {
+   "node_des": "slg_3team_champion_ui_101||2",
+   "node_order": 2,
+   "node_time": 7140,
+   "stage_des": "slg_3team_champion_desc_14",
+   "stage_icon": "slg3league_icon_602_003",
+   "stage": 3,
+   "stage_name": "slg_3team_champion_ui_54"
+  },
+  {
+   "node_order": 3,
+   "node_time": 7860,
+   "stage_des": "slg_3team_champion_desc_14",
+   "stage_icon": "slg3league_icon_602_003",
+   "node_des": "slg_3team_champion_ui_101||3",
+   "stage": 3,
+   "stage_name": "slg_3team_champion_ui_54"
+  }
+ ],
+ "war_groups": [
+  {
+   "group_id": 1,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 2,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 3,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 4,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 5,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 6,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 7,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 8,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 9,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 10,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 11,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 12,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 13,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 14,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 15,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 16,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 17,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 18,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 19,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 20,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 21,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 22,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 23,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 24,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 25,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  },
+  {
+   "group_id": 26,
+   "show_reward": [
+    302685,
+    7134,
+    7135
+   ]
+  }
+ ],
+ "task_groups": [
+  {
+   "server_condition": [
+    24.0,
+    0.0,
+    224.0
+   ],
+   "group_idx": 1
+  },
+  {
+   "server_condition": [
+    24.0,
+    225.0,
+    9999999999.0
+   ],
+   "group_idx": 2
+  }
+ ],
+ "tasks": {
+  "1510000": {
+   "task_group": 1,
+   "task_type": 105,
+   "num": 1,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "preconditions": 0,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510000
+  },
+  "1510001": {
+   "num": 2,
+   "task_group": 1,
+   "task_type": 105,
+   "preconditions": 1510000,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510001
+  },
+  "1510002": {
+   "num": 3,
+   "task_group": 1,
+   "task_type": 105,
+   "preconditions": 1510001,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510002
+  },
+  "1510003": {
+   "num": 4,
+   "task_group": 1,
+   "task_type": 105,
+   "preconditions": 1510002,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510003
+  },
+  "1510004": {
+   "num": 5,
+   "task_group": 1,
+   "task_type": 105,
+   "preconditions": 1510003,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510004
+  },
+  "1510005": {
+   "num": 6,
+   "task_group": 1,
+   "task_type": 105,
+   "preconditions": 1510004,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510005
+  },
+  "1510006": {
+   "num": 7,
+   "task_group": 1,
+   "task_type": 105,
+   "preconditions": 1510005,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510006
+  },
+  "1510007": {
+   "task_type": 120,
+   "task_group": 1,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "num": 20,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "preconditions": 0,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510007
+  },
+  "1510008": {
+   "num": 40,
+   "task_group": 1,
+   "task_type": 120,
+   "preconditions": 1510007,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510008
+  },
+  "1510009": {
+   "num": 60,
+   "task_group": 1,
+   "task_type": 120,
+   "preconditions": 1510008,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510009
+  },
+  "1510010": {
+   "num": 80,
+   "task_group": 1,
+   "task_type": 120,
+   "preconditions": 1510009,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510010
+  },
+  "1510011": {
+   "num": 100,
+   "task_group": 1,
+   "task_type": 120,
+   "preconditions": 1510010,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510011
+  },
+  "1510012": {
+   "num": 120,
+   "task_group": 1,
+   "task_type": 120,
+   "preconditions": 1510011,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510012
+  },
+  "1510013": {
+   "num": 150,
+   "task_group": 1,
+   "task_type": 120,
+   "preconditions": 1510012,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510013
+  },
+  "1510014": {
+   "task_group": 1,
+   "task_type": 137,
+   "num": 10000000,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "preconditions": 0,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510014
+  },
+  "1510015": {
+   "num": 20000000,
+   "task_group": 1,
+   "task_type": 137,
+   "preconditions": 1510014,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510015
+  },
+  "1510016": {
+   "num": 30000000,
+   "task_group": 1,
+   "task_type": 137,
+   "preconditions": 1510015,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510016
+  },
+  "1510017": {
+   "num": 40000000,
+   "task_group": 1,
+   "task_type": 137,
+   "preconditions": 1510016,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510017
+  },
+  "1510018": {
+   "num": 50000000,
+   "task_group": 1,
+   "task_type": 137,
+   "preconditions": 1510017,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510018
+  },
+  "1510019": {
+   "num": 60000000,
+   "task_group": 1,
+   "task_type": 137,
+   "preconditions": 1510018,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510019
+  },
+  "1510020": {
+   "num": 70000000,
+   "task_group": 1,
+   "task_type": 137,
+   "preconditions": 1510019,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510020
+  },
+  "1510021": {
+   "task_group": 1,
+   "task_type": 160,
+   "num": 5,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "preconditions": 0,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510021
+  },
+  "1510022": {
+   "num": 10,
+   "task_group": 1,
+   "task_type": 160,
+   "preconditions": 1510021,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510022
+  },
+  "1510023": {
+   "num": 15,
+   "task_group": 1,
+   "task_type": 160,
+   "preconditions": 1510022,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510023
+  },
+  "1510024": {
+   "task_group": 1,
+   "task_type": 160,
+   "preconditions": 1510023,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "num": 20,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510024
+  },
+  "1510025": {
+   "num": 25,
+   "task_group": 1,
+   "task_type": 160,
+   "preconditions": 1510024,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510025
+  },
+  "1510026": {
+   "num": 30,
+   "task_group": 1,
+   "task_type": 160,
+   "preconditions": 1510025,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510026
+  },
+  "1510027": {
+   "num": 35,
+   "task_group": 1,
+   "task_type": 160,
+   "preconditions": 1510026,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510027
+  },
+  "1510028": {
+   "task_group": 1,
+   "num": 1000,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "preconditions": 0,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510028
+  },
+  "1510029": {
+   "num": 2000,
+   "preconditions": 1510028,
+   "task_group": 1,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510029
+  },
+  "1510030": {
+   "num": 3000,
+   "preconditions": 1510029,
+   "task_group": 1,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510030
+  },
+  "1510031": {
+   "num": 4000,
+   "preconditions": 1510030,
+   "task_group": 1,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510031
+  },
+  "1510032": {
+   "num": 5000,
+   "preconditions": 1510031,
+   "task_group": 1,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510032
+  },
+  "1510033": {
+   "num": 6000,
+   "preconditions": 1510032,
+   "task_group": 1,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510033
+  },
+  "1510034": {
+   "num": 7000,
+   "preconditions": 1510033,
+   "task_group": 1,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510034
+  },
+  "1510500": {
+   "num": 1,
+   "task_type": 105,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "preconditions": 0,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510500
+  },
+  "1510501": {
+   "num": 2,
+   "task_type": 105,
+   "preconditions": 1510500,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510501
+  },
+  "1510502": {
+   "num": 3,
+   "task_type": 105,
+   "preconditions": 1510501,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510502
+  },
+  "1510503": {
+   "num": 4,
+   "task_type": 105,
+   "preconditions": 1510502,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510503
+  },
+  "1510504": {
+   "num": 5,
+   "task_type": 105,
+   "preconditions": 1510503,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510504
+  },
+  "1510505": {
+   "num": 6,
+   "task_type": 105,
+   "preconditions": 1510504,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510505
+  },
+  "1510506": {
+   "num": 7,
+   "task_type": 105,
+   "preconditions": 1510505,
+   "des": "task_desc_031",
+   "reward": [
+    [
+     700101,
+     20
+    ],
+    [
+     100004,
+     1
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "id": 1510506
+  },
+  "1510507": {
+   "task_type": 120,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "num": 20,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "preconditions": 0,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510507
+  },
+  "1510508": {
+   "num": 40,
+   "task_type": 120,
+   "preconditions": 1510507,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510508
+  },
+  "1510509": {
+   "num": 60,
+   "task_type": 120,
+   "preconditions": 1510508,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510509
+  },
+  "1510510": {
+   "num": 80,
+   "task_type": 120,
+   "preconditions": 1510509,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510510
+  },
+  "1510511": {
+   "num": 100,
+   "task_type": 120,
+   "preconditions": 1510510,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510511
+  },
+  "1510512": {
+   "num": 120,
+   "task_type": 120,
+   "preconditions": 1510511,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510512
+  },
+  "1510513": {
+   "num": 150,
+   "task_type": 120,
+   "preconditions": 1510512,
+   "des": "task_title_25",
+   "jump": [
+    40024
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     500240,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510513
+  },
+  "1510514": {
+   "task_type": 137,
+   "num": 10000000,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "preconditions": 0,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510514
+  },
+  "1510515": {
+   "num": 20000000,
+   "task_type": 137,
+   "preconditions": 1510514,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510515
+  },
+  "1510516": {
+   "num": 30000000,
+   "task_type": 137,
+   "preconditions": 1510515,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510516
+  },
+  "1510517": {
+   "num": 40000000,
+   "task_type": 137,
+   "preconditions": 1510516,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510517
+  },
+  "1510518": {
+   "num": 50000000,
+   "task_type": 137,
+   "preconditions": 1510517,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510518
+  },
+  "1510519": {
+   "num": 60000000,
+   "task_type": 137,
+   "preconditions": 1510518,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510519
+  },
+  "1510520": {
+   "num": 70000000,
+   "task_type": 137,
+   "preconditions": 1510519,
+   "des": "task_title_26",
+   "jump": [
+    40031,
+    102
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     100114,
+     10
+    ],
+    [
+     100124,
+     10
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510520
+  },
+  "1510521": {
+   "task_type": 160,
+   "num": 5,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "preconditions": 0,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510521
+  },
+  "1510522": {
+   "num": 10,
+   "task_type": 160,
+   "preconditions": 1510521,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510522
+  },
+  "1510523": {
+   "num": 15,
+   "task_type": 160,
+   "preconditions": 1510522,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510523
+  },
+  "1510524": {
+   "task_type": 160,
+   "preconditions": 1510523,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "num": 20,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510524
+  },
+  "1510525": {
+   "num": 25,
+   "task_type": 160,
+   "preconditions": 1510524,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510525
+  },
+  "1510526": {
+   "num": 30,
+   "task_type": 160,
+   "preconditions": 1510525,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510526
+  },
+  "1510527": {
+   "num": 35,
+   "task_type": 160,
+   "preconditions": 1510526,
+   "des": "integral_task_desc_29",
+   "jump": [
+    40028
+   ],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     510001,
+     1
+    ],
+    [
+     100133,
+     20
+    ],
+    [
+     100143,
+     5
+    ]
+   ],
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "task_unlock": [],
+   "condition": [],
+   "jump_unlock": [],
+   "id": 1510527
+  },
+  "1510528": {
+   "num": 1000,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "preconditions": 0,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510528
+  },
+  "1510529": {
+   "num": 2000,
+   "preconditions": 1510528,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510529
+  },
+  "1510530": {
+   "num": 3000,
+   "preconditions": 1510529,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510530
+  },
+  "1510531": {
+   "num": 4000,
+   "preconditions": 1510530,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510531
+  },
+  "1510532": {
+   "num": 5000,
+   "preconditions": 1510531,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510532
+  },
+  "1510533": {
+   "num": 6000,
+   "preconditions": 1510532,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510533
+  },
+  "1510534": {
+   "num": 7000,
+   "preconditions": 1510533,
+   "task_tips_desc": "",
+   "task_tips": 0,
+   "task_type": 133,
+   "task_group": 2,
+   "jump_unlock_desc": "",
+   "rule": 1,
+   "category": 51,
+   "des": "task_desc_041",
+   "task_unlock": [],
+   "condition": [],
+   "jump": [],
+   "jump_unlock": [],
+   "reward": [
+    [
+     700101,
+     10
+    ],
+    [
+     100081,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     100093,
+     10
+    ]
+   ],
+   "id": 1510534
+  }
+ },
+ "skins": {
+  "58": {
+   "skin_id": 6000560,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "59": {
+   "skin_id": 6000570,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "60": {
+   "skin_id": 6000580,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "61": {
+   "skin_id": 6000590,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "62": {
+   "skin_id": 6000600,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "63": {
+   "skin_id": 6000610,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "64": {
+   "skin_id": 6000620,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "65": {
+   "skin_id": 6000630,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "66": {
+   "skin_id": 6000640,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "67": {
+   "skin_id": 6000650,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "68": {
+   "skin_id": 6000670,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "73": {
+   "skin_id": 6000720,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "76": {
+   "skin_id": 6000750,
+   "module_scale_x": 0.4,
+   "module_scale_z": 0.4,
+   "module_scale_y": 0.4
+  },
+  "_list": [
+   {
+    "skin_id": 6000010,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000020,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000030,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000040,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000050,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000060,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000070,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000080,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000090,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000100,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000110,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000120,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000130,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000140,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000150,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000180,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000160,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000170,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000190,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000200,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000210,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000220,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000230,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000240,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000250,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000260,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000270,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000280,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000290,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000300,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000310,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000320,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000330,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000340,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000350,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000360,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000370,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000380,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000390,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000400,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000410,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000420,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000430,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000440,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000450,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000000,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000460,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000470,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000480,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000490,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000500,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   [],
+   [],
+   {
+    "skin_id": 6000520,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000530,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   },
+   {
+    "skin_id": 6000540,
+    "module_scale_x": 0.4,
+    "module_scale_z": 0.4,
+    "module_scale_y": 0.4
+   }
+  ]
+ },
+ "guess": {
+  "bet_item": 700101,
+  "bet_mininum": 1,
+  "bet_max": 200,
+  "bet_limit": 5,
+  "bet_interval": 300,
+  "bet_close_waiting_time": 46800,
+  "eliminations_bet_odds": 2,
+  "finals_bet_odds": 2,
+  "loss_return_rate": 100
+ },
+ "like": {
+  "like_num": 3,
+  "like_reward": [
+   [
+    100003,
+    1
+   ]
+  ]
+ },
+ "errors": {
+  "err_slg_3_league_timeout": 40969,
+  "err_slg_3_league_guess_match_stage_err": 40934,
+  "err_slg_3_league_battle_report_not_shared": 40977,
+  "err_slg_3_league_formation_locked": 40980,
+  "err_slg_3_league_guess_num_err": 40930,
+  "err_slg_3_league_qualifiers_not_win": 40972,
+  "err_slg_3_league_rank_cache_not_found": 40953,
+  "err_slg_3_league_already_apply": 40970,
+  "err_slg_3_league_like_data_query_err": 40967,
+  "err_slg_3_league_qualifiers_win_reward_already_get": 40973,
+  "err_slg_3_league_manifesto_cd": 40947,
+  "err_slg_3_league_champion_not_set": 40975,
+  "err_slg_3_league_guess_not_found": 40984,
+  "err_slg_3_league_guess_side_err": 40936,
+  "err_slg_3_league_out": 40957,
+  "err_slg_3_league_guess_stage_err": 40938,
+  "err_slg_3_league_level_not_enough": 40946,
+  "err_slg_3_league_guess_num_max": 40931,
+  "err_slg_3_league_battle_report_not_found": 40960,
+  "err_slg_3_league_match_not_found": 40932,
+  "err_slg_3_league_guess_limit_reached": 40935,
+  "err_slg_3_league_match_gid_err": 40937,
+  "err_slg_3_league_guess_remote_err": 40939,
+  "err_slg_3_league_guess_self_err": 40940,
+  "err_slg_3_league_not_open": 40941,
+  "err_slg_3_league_manifesto_len_err": 40943,
+  "err_slg_3_league_manifesto_illegal": 40945,
+  "err_slg_3_league_manifesto_ban_ts": 40948,
+  "err_slg_3_league_manifesto_same": 40949,
+  "err_slg_3_league_self_match_nil": 40951,
+  "err_slg_3_league_cache_not_found": 40954,
+  "err_slg_3_league_formation_num_decrease": 40955,
+  "err_slg_3_league_formation_not_in_change_time": 40959,
+  "err_slg_3_league_battle_report_overview_not_found": 40961,
+  "err_slg_3_league_match_side_not_found": 40962,
+  "err_slg_3_league_like_max_count": 40964,
+  "err_slg_3_league_like_remote_err": 40966,
+  "err_slg_3_league_not_champion": 40968,
+  "err_slg_3_league_stage_not_match": 40971,
+  "err_slg_3_league_champion_like_self": 40976,
+  "err_slg_3_league_formation_pos_invalid": 40978,
+  "err_slg_3_league_server_stopped": 40979,
+  "err_slg_3_league_guess_freeze_fail": 40981,
+  "err_slg_3_league_guess_cancel_match_started": 40982,
+  "err_slg_3_league_guess_cancel_cd": 40983,
+  "err_slg_3_league_task_not_init": 40942,
+  "err_slg_3_league_not_in_display_stage": 40963,
+  "err_slg_3_league_manifesto_character_err": 40944,
+  "err_slg_3_league_gid_err": 40974,
+  "err_slg_3_league_not_apply": 40956,
+  "err_slg_3_league_not_self_match": 40950,
+  "err_slg_3_league_like_champion_not_set": 40965,
+  "err_slg_3_league_player_not_found": 40958,
+  "err_slg_3_league_match_cache_not_found": 40952,
+  "err_slg_3_league_match_is_start": 40933
+ },
+ "system": {
+  "default_troop_limit": 500,
+  "hero_soldier_num": 100000,
+  "formation_count": 3,
+  "team_member_count": 3,
+  "battlefield_max_round": 5,
+  "primary_advancement_rank": 64,
+  "disuse_advancement_rank": 8,
+  "primary_match_base": 100,
+  "manifesto_min": 3,
+  "manifesto_max": 30,
+  "qualifiers_match_base": 100
+ }
+}

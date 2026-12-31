@@ -2474,6 +2474,15 @@ def _shop_natural_locked(st, store_id: int, now: int) -> bool:
             return not _bw.store_open(st.data, now)
         except Exception:  # noqa: BLE001
             return True
+    if int(store_id) == 2601:
+        # SLG 3 League store (League Coin 700101): open only during the
+        # 8-day SLG 3 League window (sign-up start .. display end) and
+        # Furnace >= 30 (same gate as the event init push).
+        try:
+            import slg3_league as _slg3
+            return not _slg3.store_open(st.data, now)
+        except Exception:  # noqa: BLE001
+            return True
     day = _SHOP_NATURAL_OPEN_DAY.get(int(store_id))
     if not day:
         return False
@@ -2843,6 +2852,11 @@ def tick(srv, conn, now: int | None = None):
                         _mob.on_gather(st, res_id, amt, now)
                     except Exception:  # noqa: BLE001
                         pass
+                    try:
+                        import slg3_league as _slg3
+                        _slg3.on_hook(st, "gather_resource", amt, now, res_id=res_id)
+                    except Exception:  # noqa: BLE001
+                        pass
                 elif mtype in (2, 3, 20, 25, 100, 101):
                     st.add_res(101, 5)
                     st.add_res(102, 200)
@@ -2867,6 +2881,14 @@ def tick(srv, conn, now: int | None = None):
                         except Exception as _e:  # noqa: BLE001
                             try:
                                 srv.log("[firecrystal_week] polar hook failed: %r" % (_e,))
+                            except Exception:  # noqa: BLE001
+                                pass
+                        try:
+                            import slg3_league as _slg3
+                            _slg3.on_hook(st, "defeat_polar_terror", 1, now)
+                        except Exception as _e:  # noqa: BLE001
+                            try:
+                                srv.log("[slg3_league] polar hook failed: %r" % (_e,))
                             except Exception:  # noqa: BLE001
                                 pass
                     try:

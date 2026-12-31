@@ -154,15 +154,33 @@ dosyasının ilk bölümüne bakın.
     audit/ledger; legacy delegasyon; `test_natural_frostfire_war.py` 162 check. Etkinlik
     günü 7 günlük çapa, harita yerleşimi, 4.0 hücre/s taban hız, deterministik savaş,
     skill 5/6 tetikleyicileri ve Kathy yüzdeleri estimated; rakip Chief yoktur.
+  - SLG 3 League / 3-Team Champion (activity 2980001, tip 2980) (`slg3_league.py` +
+    `slg3_league_config.json`): 24 istek ucu + 7 cheat (doğalda 3503) + 6 notify;
+    8 günlük döngü (1g önizleme + 2g başvuru + 1g eleme + 1g nakavt + 35s final +
+    37s gösterim; sunucu açılış UTC gece yarısı çapası estimated), Fırın 30 kapısı;
+    63 maçlık plan (nakavt 8×7 id 1..56, final 57..63), 10 eleme turu (+12s'den
+    itibaren 1s aralık, 900s settlement), nakavt +10/16/22s, final +11/23/35s,
+    formasyon kilidi 60s önce/900s; 3 formasyon × 3 kahraman + 3 asker tipi,
+    kapasite 100500, güç kahraman+asker tier, gerçek sahiplik doğrulaması; hükmen
+    galibiyet / 3 yenilgide eleme, galibiyet ödülü toplu talebi, katılım/Top64/
+    eleme/şampiyon/rank1 postaları (343/355/344/371/370/354/346); deterministik 3v3
+    röle savaş motoru + overview/battle_report/share; 70 görev (105 giriş, 120 bağış,
+    137 meat 102, 160 Polar Terror, 133 hızlandırma) ve kancalar; guess (700101,
+    min1/max200/limit5, 300s iptal cd, odds 2, posta 341/342), like (3×100003, kendine
+    40976); mağaza 2601 16 gerçek ürün + sezon sıfırlama; SQLite/JSON kalıcılık,
+    offline catch-up, audit; legacy delegasyon; `test_natural_slg3_league.py` 114
+    check. Tek hesapta rakip Chief yok: maçlar hükmen ilerler, guess paneli boş,
+    kendi şampiyonuna like 40976, krallık sıralama ödülü postalanmaz.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (SLG 3 League, kalan
-  küçük etkinlikler), Arena SLG cross-server (`arena_type=4`), araştırma tabanlı
-  `troop_limit` ve tam `battle_report`, Truck Escort expert 40/41/42/44 ve 2426002 çok
+- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (küçük etkinlikler), Arena
+  SLG cross-server (`arena_type=4`), araştırma tabanlı `troop_limit` ve tam
+  `battle_report` yaygınlaştırması, Truck Escort expert 40/41/42/44 ve 2426002 çok
   sunuculu zamanlama, Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank`
   hatasının yeniden testi.
   Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune,
   Başkomutan Ekipmanı/Tılsımı, Arena SLG haftalık sezon settlement, Fortress /
-  Fort War, Triangle War aktivite katmanı + solo warzone harita katmanı ve Frostfire
-  Mine / Frostfire War dahil yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
+  Fort War, Triangle War aktivite katmanı + solo warzone harita katmanı, Frostfire
+  Mine / Frostfire War ve SLG 3 League dahil yeni modüller diskte/repoda olup yeniden
+  başlatmada yüklenir.

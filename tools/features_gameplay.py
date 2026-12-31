@@ -42,9 +42,9 @@ _orig_shop_items = features_live._shop_items
 
 def _shop_items_with_cheap(store_id: int) -> list[dict]:
     items = list(_orig_shop_items(store_id) or [])
-    # Crystal/spar shop 1101 keeps its real config goods only (100081/100083/
-    # 100082 exchange with per-purchase count and day-window conditions).
-    if int(store_id or 0) == 1101:
+    # Crystal/spar shop 1101 and SLG 3 League shop 2601 keep their real config
+    # goods only (100081/100083 exchange; SLG3 League Coin 700101 goods).
+    if int(store_id or 0) in (1101, 2601):
         return items
     pool = _cheap_shop_pool()
     if not pool:
@@ -188,6 +188,11 @@ def _donate(srv, conn, req, diamond: bool):
     if int(res.get("code") or 0) != 0:
         return ok(code=int(res.get("code")), multiple=1,
                   rank_data={"rank": 1, "value": int(res.get("value") or 0)})
+    try:
+        import slg3_league as _slg3
+        _slg3.on_hook(st, "alliance_donate", 1)
+    except Exception:  # noqa: BLE001
+        pass
     if res.get("completed"):
         try:
             push(srv, conn, "notify_alliance_science_research_finish",

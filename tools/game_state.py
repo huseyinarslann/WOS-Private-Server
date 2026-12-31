@@ -521,6 +521,11 @@ class GameState:
                 _mob.on_speedup(self, int(iid), -int(n))
             except Exception:  # noqa: BLE001
                 pass
+            try:
+                import slg3_league as _slg3
+                _slg3.on_speedup_item(self, int(iid), -int(n))
+            except Exception:  # noqa: BLE001
+                pass
         return out
 
     # -- buildings ---------------------------------------------------------

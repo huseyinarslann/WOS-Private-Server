@@ -84,6 +84,7 @@ import fortune_card  # noqa: E402,F401  (Mia's Fortune / Divination Room 2703001
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
 import frostfire_war  # noqa: E402,F401  (Frostfire Mine / MineWar 2417001)
+import slg3_league  # noqa: E402,F401  (SLG 3 League / 3-Team Champion 2980001)
 import lords_equipment  # noqa: E402,F401  (Chief Gear & Chief Charm: real config progression)
 import heroes  # noqa: E402  (hero progression rules: shards, furnace level cap)
 import hero_skills  # noqa: E402,F401  (hero skill upgrades: real manual item costs)
@@ -570,6 +571,14 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[frostfire_war init] failed: %r" % (_e,), flush=True)
         frostfire_pushes = []
+    # SLG 3 League (2980001): init push only for natural accounts Furnace >= 30
+    # (fresh Furnace-1 accounts keep the 56-push baseline).
+    slg3_pushes = []
+    try:
+        slg3_pushes = slg3_league.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[slg3_league init] failed: %r" % (_e,), flush=True)
+        slg3_pushes = []
     try:
         _showdown_payloads = alliance_showdown.init_payloads(data, now)
     except Exception as _e:  # noqa: BLE001
@@ -659,6 +668,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *fort_pushes,
         *triangle_pushes,
         *frostfire_pushes,
+        *slg3_pushes,
         ("notify_dailyquests", daily.push_payload(data)),
         ("notify_pet_info", pets.pet_info_push(data)),
         ("notify_pet_ex_info", pets.pet_ex_push(data)),
@@ -1493,6 +1503,11 @@ class MockServer:
                 frostfire_war.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[frostfire_war tick] failed: %r" % (e,))
+
+            try:
+                slg3_league.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[slg3_league tick] failed: %r" % (e,))
 
             try:
                 if homeland.maybe_unlock(self.state, now):
