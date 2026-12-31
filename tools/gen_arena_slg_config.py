@@ -23,6 +23,10 @@ Sources (client Lua chunks decompiled by tools/gen_pet_config.py cache):
   * soldiers                     : id -> soldier_type (1 infantry/shield,
                                    2 cavalry/spear, 3 archer), lv, quality,
                                    free_weight
+  * systemconfig.arena           : shared ArenaRead system block
+                                   (cross_server_open_time 30,
+                                   cross_server_mail_rank 500, elo_k_value,
+                                   reward_mail_id 10056..10059, ...)
 
 LockConditionDefine.CONDITION_TYPE.BattleFieldDay = 11 and the client
 BattleFieldDay check compares GetBattleFieldOpenDay() >= value; with the
@@ -72,15 +76,18 @@ def groups(v, width: int) -> list[list[int]]:
     return out
 
 
-def _systemconfig_value(key: str, subkey: str):
+def _systemconfig_block(key: str) -> dict:
     text = (TMP / "game_config_default_systemconfig.lua").read_text("utf-8", errors="replace")
     m = re.search(r"(?m)^\t%s = \{" % re.escape(key), text)
     if not m:
         raise KeyError(key)
     ob = text.find("{", m.start())
     end = G._balanced(text, ob)
-    data = G._parse_table_value(text[ob + 1:end], {})
-    return data[subkey]
+    return G._parse_table_value(text[ob + 1:end], {})
+
+
+def _systemconfig_value(key: str, subkey: str):
+    return _systemconfig_block(key)[subkey]
 
 
 def main():
@@ -132,10 +139,10 @@ def main():
         else:
             refresh_prices.append(0)
 
-    # arena_explore_ranking_award (50 rows, slot2 BuildMeta): rank_type 1=daily
-    # local, 2=cross weekly?, 3=cross daily, 4=season (local + cross use type 4
-    # per ArenaSlgHelper.GetRankAwardList). Local mode uses type 1 (daily list)
-    # and type 4 (season list).
+    # arena_explore_ranking_award (50 rows, slot2 BuildMeta): rank_type 1=local
+    # daily, 2=local season (ArenaHelper.GetRankAwardList non-cross 1+2),
+    # 3=cross daily (ArenaHelper cross 3+4, ArenaSlgHelper.IsCrossSlg 3+4),
+    # 4=season (ArenaSlgHelper local SLG 1+4, cross SLG 3+4).
     rank_ref = G.parse_lua_data("game_config_default_arena_explore_ranking_award",
                                 apply_buildmeta=True)
     rank_awards = []
@@ -178,6 +185,18 @@ def main():
     except Exception:  # noqa: BLE001
         troop_base = 500
 
+    shared_raw = _systemconfig_block("arena")
+    shared_arena = {}
+    for k, v in shared_raw.items():
+        if isinstance(v, (int, float, str, list)):
+            shared_arena[str(k)] = copy.deepcopy(v)
+    if int(shared_arena.get("cross_server_open_time") or 0) != 30:
+        raise SystemExit("unexpected systemconfig.arena.cross_server_open_time %r"
+                         % (shared_arena.get("cross_server_open_time"),))
+    if int(shared_arena.get("cross_server_mail_rank") or 0) != 500:
+        raise SystemExit("unexpected systemconfig.arena.cross_server_mail_rank %r"
+                         % (shared_arena.get("cross_server_mail_rank"),))
+
     out = {
         "meta": {
             "source": "client arena_slg_system_config + arena_slg_robot_atb + "
@@ -206,13 +225,35 @@ def main():
                 "daily reward requires 5 completed challenges: [109,100]+[560000,1], mail 10425",
                 "fight rewards: arena_explore_award victory/lose by furnace level "
                 "(shared arena_config.json via ArenaRead)",
-                "local rank lists (ArenaSlgHelper.GetRankAwardList): daily=rank_type 1, "
-                "season=rank_type 4; weekly season boundary Monday 00:00 UTC, season "
-                "settlement computes the previous rank and mails the matching rank_type 4 "
-                "award, then resets score/robot_scores/players/opponents/reports",
+                "rank lists (ArenaSlgHelper.GetRankAwardList): local SLG daily=rank_type 1 "
+                "+ season=rank_type 4; cross SLG daily=rank_type 3 + season=rank_type 4; "
+                "weekly season boundary Monday 00:00 UTC, settlement computes the previous "
+                "rank and mails the matching rank_type 4 award, then resets "
+                "score/robot_scores/players/opponents/reports",
+                "cross-server mode (ArenaCtrl.IsOpenCrossArena): arena_type 4, "
+                "cross_groupid 1; natural SLG unlock day 64 is always after the "
+                "cross_server_open_time=30 condition, so natural accounts enter 4/1; "
+                "cross settlement mail applies to ranks <= cross_server_mail_rank (500, "
+                "estimated eligibility cutoff); a mode change settles the old mode on "
+                "Monday first or archives+resets mid-week",
             ],
         },
         "system": system,
+        "shared_arena": shared_arena,
+        "cross_server": {
+            "open_time_days": int(shared_arena.get("cross_server_open_time") or 30),
+            "mail_rank_limit": int(shared_arena.get("cross_server_mail_rank") or 500),
+            "group_id": 1,
+            "group_id_estimated": True,
+            "rule": "Client ArenaCtrl.IsOpenCrossArena: cross_server_open_time <= "
+                    "TimeUtil.DayCount(TimeUtil.GetSeverOpenTime(), "
+                    "ArenaHelper.GetSeasonEndTime() - 604800); "
+                    "GetSeasonEndTime = NextMondayZeroTime(now) + 604800 only while "
+                    "IsOpenWeekendWeek (opened Sat/Sun and same week). ArenaSlg unlocks "
+                    "server day 64 (week Monday day count >= 58 > 30), so natural "
+                    "accounts enter arena_type 4 with cross_groupid 1 (single real "
+                    "kingdom group; no rival servers or players invented).",
+        },
         "open_condition": {
             "condition_type": open_limit[0],
             "condition": "battlefield_day",

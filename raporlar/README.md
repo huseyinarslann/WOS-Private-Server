@@ -95,14 +95,22 @@ dosyasının ilk bölümüne bakın.
     + 600051 gerçek maliyet; `equipment.lords`/`lords_gems`/`lords_show` kalıcı state;
     audit; `compute_power`'da gerçek `combat`; mobilization 150/151; legacy delegasyon;
     `test_natural_lords_equipment.py` 51 check; tam 1000→10540 ekipman ve 3 tam gem zinciri).
-  - Arena SLG haftalık sezon settlement (`arena_slg.py` + `gen_arena_slg_config.py`):
-    `arena_explore_ranking_award` 50 satır (yerel günlük rank_type 1, sezon rank_type 4 = 16
-    sıra bandı); Pazartesi 00:00 UTC devrinde önceki ELO sırasına göre sezon ödülü postası
+  - Arena SLG haftalık sezon settlement + cross-server (`arena_slg.py` +
+    `gen_arena_slg_config.py`): `arena_explore_ranking_award` 50 satır (local günlük
+    rank_type 1, cross günlük rank_type 3, sezon rank_type 4 = 16 sıra bandı); Pazartesi
+    00:00 UTC devrinde önceki ELO sırasına göre sezon ödülü postası
     (302505/560011/101/109/500220/500200), skor/robot/oyuncu/rakip/rapor/günlük sıfırlama,
     `season_history` + `arena_slg_season_settle` audit, `notify_new_mail_syn` push; doğal
-    `req_mail_receive` kaynak id'lerini (101/109) resources + `mail_reward` ledger'a yazar;
-    `test_natural_arena_slg_season.py` 23 check (mevcut `test_natural_arena_slg.py` 60 check).
-    Cross-server `arena_type=4` hâlâ yok.
+    `req_mail_receive` kaynak id'lerini (101/109) resources + `mail_reward` ledger'a yazar.
+    Cross-server (`arena_type=4`, `cross_groupid=1`, bölüm 40): client
+    `ArenaCtrl.IsOpenCrossArena()` formülü (`cross_server_open_time=30 <=
+    DayCount(open, GetSeasonEndTime()-604800)`, açılış hafta sonu uzatması ile), gün 64'te
+    doğal hesap doğrudan 4/1 (3/0 local fallback); `notify_arena_init` doğal modda
+    `arena_slg` ile eşit; `mode_history`/`arena_slg_mode_switch`; cross sezon postası
+    yalnız rank<=500 (`cross_server_mail_rank`, estimated), üstü arşiv; `test_natural_arena_slg.py`
+    60 + `test_natural_arena_slg_season.py` 23 + `test_natural_arena_slg_cross.py` 34 check.
+    Tek gerçek krallık grubu (grup 1), sahte rakip yok; regular explore cross `arena_type=2`
+    ayrı alt sistem.
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -174,13 +182,13 @@ dosyasının ilk bölümüne bakın.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (küçük etkinlikler), Arena
-  SLG cross-server (`arena_type=4`), araştırma tabanlı `troop_limit` ve tam
+- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (küçük etkinlikler), regular
+  explore cross-server (`arena_type=2`), araştırma tabanlı `troop_limit` ve tam
   `battle_report` yaygınlaştırması, Truck Escort expert 40/41/42/44 ve 2426002 çok
   sunuculu zamanlama, Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank`
   hatasının yeniden testi.
   Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune,
   Başkomutan Ekipmanı/Tılsımı, Arena SLG haftalık sezon settlement, Fortress /
   Fort War, Triangle War aktivite katmanı + solo warzone harita katmanı, Frostfire
-  Mine / Frostfire War ve SLG 3 League dahil yeni modüller diskte/repoda olup yeniden
-  başlatmada yüklenir.
+  Mine / Frostfire War, SLG 3 League ve Arena SLG cross-server (`arena_type=4`) dahil
+  yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.

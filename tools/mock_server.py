@@ -425,15 +425,30 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     arena_base = arena.get("base") or make_arena_base(now)
     # Arena SLG: natural accounts get closed zeroed payload (arena_type=1)
     # until server day 64 (arena_slg open_limit [BattleFieldDay=11, 64]);
-    # after that the persisted active base with arena_type=3 (local SLG).
-    # Legacy fixtures keep the previous always-open payload unchanged.
+    # after that the persisted active base with the natural mode:
+    # arena_type=4 / cross_groupid=1 (cross-server SLG) when the client's
+    # IsOpenCrossArena condition is met (always with open_time=30 at day 64),
+    # otherwise 3/0 local SLG.  notify_arena_init carries the same mode so
+    # ArenaCtrl.UpdateArenaTypeInfo activates the SLG arena UI in the client.
+    # Legacy fixtures keep the previous always-open payload (3/0) and
+    # notify_arena_init 1/0 unchanged.
     if natural:
         _arena_slg_payload = arena_slg.init_payload(data, now, state)
+        _arena_init_payload = {
+            "base": arena_base,
+            "cross_groupid": int(_arena_slg_payload.get("cross_groupid", 0)),
+            "arena_type": int(_arena_slg_payload.get("arena_type", 1)),
+        }
     else:
         _arena_slg_payload = {
             "base": make_arena_slg_base(now),
             "cross_groupid": 0,
             "arena_type": 3,
+        }
+        _arena_init_payload = {
+            "base": arena_base,
+            "cross_groupid": 0,
+            "arena_type": 1,
         }
     # Daybreak Island unlock (Furnace 19) + Garden Guide / 7-day Home Sign
     # init pushes are sent only when the island is unlocked.
@@ -729,11 +744,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         # bogus session (0) makes WorldAllianceRangeMgr:SetTerritoryData call
         # math.floor(nil) every frame.  The push is sent right after each
         # req_world_map_info with the echoed body session instead.
-        ("notify_arena_init", {
-            "base": arena_base,
-            "cross_groupid": 0,
-            "arena_type": 1,
-        }),
+        ("notify_arena_init", _arena_init_payload),
         ("notify_arena_slg_init", _arena_slg_payload),
         ("notify_capital_war_init", live_state.capital_init_push(data, now)),
         ("notify_world_boss_info", {

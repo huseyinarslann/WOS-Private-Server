@@ -52,7 +52,9 @@ a SQLite record/audit layer.
   warzone map), Frostfire Mine / Frostfire War (MineWar 2417001, 23 req +
   solo map/collect/Smelter/skills/Kathy expert), SLG 3 League /
   3-Team Champion (activity 2980001, 24 req + 8-day bracket/qualifiers,
-  3v3 relay engine, tasks, guess/like, store 2601).
+  3v3 relay engine, tasks, guess/like, store 2601), Arena SLG cross-server
+  (`arena_type=4`, `cross_groupid=1`, client `IsOpenCrossArena` calendar,
+  rank_type 3/4 lists, rank<=500 cross season mail).
 - **Natural new player (Furnace 1):** In a new/empty state the account starts
   only with `build_Initialize` starting buildings (301/308/309/332),
   `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
@@ -116,22 +118,34 @@ a SQLite record/audit layer.
   `arena_slg_system_config[1].open_limit = [11, 64]` → `BattleFieldDay`
   (UTC-based server open day) >= 64. On natural accounts, before the gate,
   `notify_arena_slg_init` arrives closed (`arena_type=1`, zero base), 12
-  `req_arena_slg_*` return 3503 and no state/audit is created; on day 64 it
-  opens with `arena_type=3` (a single `notify_arena_info_update` +
-  `notify_arena_slg_init` on the online transition). 141 real robot configs
-  (5 fight tiers), 3 front + 2 back matchmaking, formation validation (recruited
-  hero + idle soldiers + `troop_limit=500`), zero-sum ELO (K=20),
-  `arena_explore_award` rewards, 5 free + 100..800 diamonds challenges, 3 free +
-  5..50 diamonds refresh (2s interval), daily reward (5 challenges →
-  `[109,100]+[560000,1]`), rank/report/battle_report, ledger/audit/restart
-  persistence. Weekly season settlement is implemented: Monday 00:00 UTC
-  rollover computes the previous rank, mails the matching
-  `arena_explore_ranking_award` rank_type 4 award (16 rank bands; real
-  resources 101/109 + items 302505/560011/500220/500200; natural mail receive
-  routes resource ids to resources + ledger), resets score/robot
+  `req_arena_slg_*` return 3503 and no state/audit is created; on day 64 the
+  client cross-server rule `ArenaCtrl.IsOpenCrossArena()` (next Monday 00:00
+  UTC with the opening-weekend extension) is always satisfied by
+  `systemconfig.arena.cross_server_open_time=30`, so the account opens as
+  **cross-server SLG `arena_type=4` / `cross_groupid=1`** (a single real
+  kingdom group; local 3/0 remains only as a config fallback). The natural
+  `notify_arena_init` carries the same `arena_type`/`cross_groupid` so
+  `ArenaCtrl.UpdateArenaTypeInfo` switches the client to the SLG UI; mode
+  changes push `notify_arena_info_update` + `notify_arena_slg_init` once and
+  are archived in `mode_history`/audit (`arena_slg_mode_switch`). 141 real
+  robot configs (5 fight tiers), 3 front + 2 back matchmaking, formation
+  validation (recruited hero + idle soldiers + `troop_limit=500`), zero-sum
+  ELO (K=20), `arena_explore_award` rewards, 5 free + 100..800 diamonds
+  challenges, 3 free + 5..50 diamonds refresh (2s interval), daily reward
+  (5 challenges → `[109,100]+[560000,1]`), rank/report/battle_report,
+  ledger/audit/restart persistence. Rank lists follow the client helper:
+  cross daily `rank_type 3` (9 rows) + season `rank_type 4` (16 rows); local
+  daily `rank_type 1` (9 rows) + season `rank_type 4`. Weekly season
+  settlement: Monday 00:00 UTC rollover computes the previous rank, mails the
+  matching `arena_explore_ranking_award` rank_type 4 award (16 rank bands;
+  real resources 101/109 + items 302505/560011/500220/500200; natural mail
+  receive routes resource ids to resources + ledger), resets score/robot
   scores/players/opponents/reports/daily counters, stores `season_history`
   and audits `arena_slg_season_settle`; `notify_new_mail_syn` is pushed on
-  tick. Cross-server (`arena_type=4`, rank_type 2/3) is still not implemented.
+  tick. In cross mode only ranks <= `cross_server_mail_rank` (500, estimated
+  server cutoff) receive the reward mail; higher ranks are archived without
+  mail. Single-server limit: no rival kingdoms/players are invented; regular
+  explore cross-server (`arena_type=2`) is a separate subsystem.
 - **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` schedule:
   a natural account starts at state 0 / without a president; the event opens at
   `UTC midnight + 53 days` and becomes visible 7 days earlier; the first battle
@@ -912,7 +926,10 @@ katmanı ile çalışır.
   savaş alanı harita katmanı), Frostfire Mine / Frostfire War (MineWar
   2417001; 23 uç + solo harita/toplama/Smelter/skiller/Kathy uzmanı),
   SLG 3 League / 3-Team Champion (activity 2980001; 24 uç + 8 günlük
-  bracket/eleme, 3v3 röle motoru, görevler, guess/like, mağaza 2601).
+  bracket/eleme, 3v3 röle motoru, görevler, guess/like, mağaza 2601),
+  Arena SLG cross-server (`arena_type=4`, `cross_groupid=1`; client
+  `IsOpenCrossArena` takvimi, rank_type 3/4 listeleri, rank<=500 cross sezon
+  postası).
 - **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
   başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
   4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
@@ -966,19 +983,29 @@ katmanı ile çalışır.
 - **Arena SLG (expedition arena):** Client `arena_slg_system_config[1].open_limit = [11, 64]`
   → `BattleFieldDay` (UTC tabanlı sunucu açılış günü) >= 64. Doğal hesapta kapı öncesi
   `notify_arena_slg_init` kapalı gelir (`arena_type=1`, sıfır base), 12 `req_arena_slg_*`
-  3503 döner, state/audit oluşmaz; gün 64'te `arena_type=3` ile açılır (online geçişte tek
-  `notify_arena_info_update` + `notify_arena_slg_init`). 141 gerçek robot config'i (5 fight
-  kademesi), 3 front + 2 back eşleştirme, formation doğrulaması (recruited hero + idle asker
-  + `troop_limit=500`), sıfır toplamlı ELO (K=20), `arena_explore_award` ödülleri, 5 ücretsiz
+  3503 döner, state/audit oluşmaz; gün 64'te client cross-server formülü
+  `ArenaCtrl.IsOpenCrossArena()` (`GetSeasonEndTime` sonraki Pazartesi 00:00 UTC, açılış
+  Cumartesi/Pazar haftası +1 hafta) `systemconfig.arena.cross_server_open_time=30` koşulunu
+  her zaman sağladığı için **cross-server SLG `arena_type=4` / `cross_groupid=1`** ile açılır
+  (tek gerçek krallık grubu; 3/0 local yalnız config fallback). Doğal `notify_arena_init`
+  aynı `arena_type`/`cross_groupid` değerlerini taşır; mod değişiminde tek kez
+  `notify_arena_info_update` + `notify_arena_slg_init` push edilir, `mode_history` ve
+  `arena_slg_mode_switch` audit'i yazılır. 141 gerçek robot config'i (5 fight kademesi),
+  3 front + 2 back eşleştirme, formation doğrulaması (recruited hero + idle asker +
+  `troop_limit=500`), sıfır toplamlı ELO (K=20), `arena_explore_award` ödülleri, 5 ücretsiz
   + 100..800 elmasla challenge, 3 ücretsiz + 5..50 elmasla refresh (2s aralık), günlük ödül
   (5 challenge → `[109,100]+[560000,1]`), rank/rapor/battle_report, ledger/audit/restart
-  kalıcılığı. Haftalık sezon settlement eklendi: Pazartesi 00:00 UTC devrinde önceki sıra
-  hesaplanır, `arena_explore_ranking_award` rank_type 4 ödülü (16 sıra bandı; gerçek
-  kaynaklar 101/109 + item 302505/560011/500220/500200; doğal `req_mail_receive` kaynak
-  id'lerini kaynak+ledger'a yazar) posta ile verilir; skor/robot skorları/oyuncular/
-  rakipler/raporlar/günlük sayaçlar sıfırlanır, `season_history` ve
-  `arena_slg_season_settle` audit'i yazılır; `notify_new_mail_syn` tick'te push edilir.
-  Cross-server (`arena_type=4`, rank_type 2/3) hâlâ yoktur.
+  kalıcılığı. Sıra listeleri client helper'ına uyar: cross günlük `rank_type 3` (9 satır) +
+  sezon `rank_type 4` (16); local günlük `rank_type 1` (9) + sezon `rank_type 4`. Haftalık
+  sezon settlement: Pazartesi 00:00 UTC devrinde önceki sıra hesaplanır,
+  `arena_explore_ranking_award` rank_type 4 ödülü (16 sıra bandı; gerçek kaynaklar 101/109 +
+  item 302505/560011/500220/500200; doğal `req_mail_receive` kaynak id'lerini kaynak+ledger'a
+  yazar) posta ile verilir; skor/robot skorları/oyuncular/rakipler/raporlar/günlük sayaçlar
+  sıfırlanır, `season_history` ve `arena_slg_season_settle` audit'i yazılır;
+  `notify_new_mail_syn` tick'te push edilir. Cross modda yalnız rank <=
+  `cross_server_mail_rank` (500, estimated sunucu sınırı) ödül postası alır; üst sıralar
+  postasız arşivlenir. Tek sunucu sınırı: sahte rakip krallık/oyuncu üretilmez; regular
+  explore cross-server (`arena_type=2`) ayrı alt sistemdir.
 - **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` takvimi: doğal hesap
   state 0 / başkansız başlar; etkinlik `UTC gece yarısı + 53 gün` açılır, 7 gün önce görünür
   olur; ilk savaş açılış sonrası ilk Cumartesi 12:00 UTC, sonrası haftalık 5 saatlik
