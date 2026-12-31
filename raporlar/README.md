@@ -309,8 +309,29 @@ dosyasının ilk bölümüne bakın.
     çevrim; read-only init (taze 56). Sınır: 28 gün döngü/gün 16..22 estimated
     (7 gün prefab kanıtı); `buy` doğal oyunda false (ödeme sağlayıcısı yok,
     ücretli track/2× claim `buy=true` ile test edildi); 2702003 mağazası ve
-    620116 dönüşümü kapsam dışı; `notify_frozen_soil_purchase` doğal yok.
+    620116 dönüşümü bölüm 51'de tamamlandı; `notify_frozen_soil_purchase` doğal yok.
     `test_natural_frozen_soil.py` 140 check.
+  - FrozenExchange / Emporium of Enigma (activity 2702003, tip 2702)
+    (`frozen_exchange.py` + `frozen_exchange_config.json` +
+    `gen_frozen_exchange_config.py`): 8 günlük mağaza (prefab
+    `duration [691200,0]`, ending_reminder_item 620116, [43200]); 21 versiyon
+    grubu 1001..1021 (good_value_conf.open_time 1..1541; sunucu gününe göre
+    en büyük eşik), 313 goods satırı (1001=13, diğerleri 15; hepsi table 1 /
+    currency 620116); limit_type=1 günlük 21 satır, limit_type=0 etkinlik
+    toplamı; limit_buy 67 HaveDressUp / 75 HaveItem. 2 gerçek handler:
+    req_value_exchange_exchange (fiyat×adet 620116 düşer, item_id×item_num×adet
+    `experts._grant_pairs` ledger `frozen_exchange_buy`, limit aşımı 8701,
+    yetersiz 51, bilinmeyen/sahip 3503, audit) ve
+    req_value_exchange_free_exchange (2702003'te table 2 yok → 3503; gelecek
+    2702 mağazaları için gerçek table-2 yolu hazır). notify_value_exchange_init
+    (ve_info map), günlük limit reset, 8 gün pencere gün 16..23 (24. gün 00:00
+    kapanır); expiry'de kalan 620116 → mail 10116 ile 100092×kalan (1:1,
+    `notify_new_mail_syn`, `req_mail_receive` ile alınır; state'siz expiry ve
+    yeni çevrim stale dönüşümü dahil), online başlangıç/yeni çevrim, read-only
+    init (taze 56). Sınır: offset/çizelge estimated (8 gün prefab kanıtı);
+    item_exchange [100092,1] 1:1 yorumu + mail 10116 template; 67 HaveDressUp
+    proxy (dress-up equip sistemi yok); diğer 2702 mağazaları kapsam dışı.
+    `test_natural_frozen_exchange.py` 107 check.
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -395,6 +416,7 @@ dosyasının ilk bölümüne bakın.
   Red Packet / Lucky Pouch, Lost Treasurebox / FiveDaysRecharge (2706),
   Balloon / Dead Shot (2965001), Souvenir / Birthday Card (630001..630020),
   araştırma tabanlı troop_limit (bölüm 47), Duck Market / Wander Theater
-  (bölüm 48), Hunt Treasure / Icebound Amazing — Frosty Fortune (bölüm 49) ve
-  Frozen Soil Pass / Treasure Hunt Drill (bölüm 50) dahil
+  (bölüm 48), Hunt Treasure / Icebound Amazing — Frosty Fortune (bölüm 49),
+  Frozen Soil Pass / Treasure Hunt Drill (bölüm 50) ve FrozenExchange /
+  Emporium of Enigma (bölüm 51) dahil
   yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
