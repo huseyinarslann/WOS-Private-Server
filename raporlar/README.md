@@ -46,9 +46,20 @@ dosyasının ilk bölümüne bakın.
     700016..700019 sandıkları, %90/10 uçuş + 3→1 merge, 14 sefer ödülü, günlük 700020,
     `req_use_item` sandık açma, settlement otomatik açma, 10 req + 2 notify, 16651..16663,
     legacy delegasyon; test 70).
+  - Tundra Trade Route / Truck Escort (`truck_escort.py`: activity 2426001 tip 2426,
+    4 aşamalı (önizleme 24s / ticaret 24s / ticaret 28s / bitiş 20s), Fırın 6 açılış +
+    Fırın 12 eylem kapısı, 7 günlük estimated haftalık çizelge (gün 3 çapası, 4 aktif
+    gün); 2426002 çok sunuculu varyant config tabloları; 4 sefer + 2 sürücü slot,
+    gerçek `req_world_march` type 23 + `truck_escort` alt yapısı, kalite yenileme
+    (ücretsiz → 600061 → 100..500 elmas, 6. satır SSR garanti), 820 rota, 26 drop
+    tablosu, 8'li NPC yağma listesi + dünya march'ı, 4 yağma / 50% tavan pay / 600s
+    cooldown / 2 soyulma (UR 1), destek birimi/helper + NPC işe alımı, predator tick,
+    22 uç + 6 notify, gerçek `battle_report` binary, end-stage/cycle oto-claim,
+    `req_world_march_detail`, audit/ledger, legacy delegasyon; test 122).
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Truck Escort, Alliance
-  Mobilization, Brawl War, Triangle War vb.), Arena SLG haftalık sezon/cross-server,
-  Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
+- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Alliance Mobilization,
+  Brawl War, Triangle War vb.), Arena SLG haftalık sezon/cross-server, Truck Escort
+  expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal Fırın 1 E2E
+  doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.

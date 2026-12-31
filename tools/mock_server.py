@@ -77,6 +77,7 @@ import spar_laboratory  # noqa: E402,F401  (Spar Laboratory activity 2602001..26
 import fire_crystal_leak  # noqa: E402,F401  (FireCrystalLeak / Flame and Fangs event 2705001)
 import firecrystal_week  # noqa: E402,F401  (Firecrystal Science Week tasks 30311-30315)
 import polar_expedition  # noqa: E402,F401  (Polar Expedition / Journey of Light 2937001)
+import truck_escort  # noqa: E402,F401  (Tundra Trade Route / Truck Escort 2426001)
 import heroes  # noqa: E402  (hero progression rules: shards, furnace level cap)
 import hero_skills  # noqa: E402,F401  (hero skill upgrades: real manual item costs)
 import daily  # noqa: E402,F401  (daily quests: config driven progress/rewards)
@@ -502,6 +503,14 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[polar expedition init] failed: %r" % (_e,), flush=True)
         polar_pushes = []
+    # Tundra Trade Route / Truck Escort (2426001): notify_truck_escort_info while
+    # the estimated weekly cycle is open and the activity is open (furnace >= 6).
+    truck_pushes = []
+    try:
+        truck_pushes = truck_escort.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[truck escort init] failed: %r" % (_e,), flush=True)
+        truck_pushes = []
     try:
         _showdown_payloads = alliance_showdown.init_payloads(data, now)
     except Exception as _e:  # noqa: BLE001
@@ -584,6 +593,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *leak_pushes,
         *fcweek_pushes,
         *polar_pushes,
+        *truck_pushes,
         ("notify_dailyquests", daily.push_payload(data)),
         ("notify_pet_info", pets.pet_info_push(data)),
         ("notify_pet_ex_info", pets.pet_ex_push(data)),
@@ -1383,6 +1393,11 @@ class MockServer:
                 polar_expedition.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[polar_expedition tick] failed: %r" % (e,))
+
+            try:
+                truck_escort.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[truck_escort tick] failed: %r" % (e,))
 
             try:
                 if homeland.maybe_unlock(self.state, now):

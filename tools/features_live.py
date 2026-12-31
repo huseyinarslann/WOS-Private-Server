@@ -1772,6 +1772,9 @@ def world_march_create(srv, conn, req):
     req = req or {}
     now = _now()
     natural = bool(st.data.get("natural_start"))
+    if natural and int(req.get("type") or 0) == 23:
+        import truck_escort
+        return truck_escort.dispatch(srv, conn, req)
     nat_pairs = []
     if natural:
         ncode, nat_pairs, mtype, _ex, _ey = _natural_march_check(st, req)

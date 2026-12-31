@@ -44,7 +44,8 @@ a SQLite record/audit layer.
   Eve, battlefield endpoints), Arsenal War & Arsenal League (building, occupy,
   embassy, clinic, wall, workshop, spectator), The Labyrinth (relic adventure),
   Daybreak Island (homeland), Tundra/Frontier Trek (travel), Radar/Lighthouse,
-  VIP, pets, experts, arena.
+  VIP, pets, experts, arena, Polar Expedition, Tundra Trade Route / Truck
+  Escort.
 - **Natural new player (Furnace 1):** In a new/empty state the account starts
   only with `build_Initialize` starting buildings (301/308/309/332),
   `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
@@ -287,6 +288,37 @@ a SQLite record/audit layer.
   delegate to the captured features_more / legacy_cleanup handlers (the 5
   former cleanup reward endpoints stay 3503 on legacy). Details:
   `raporlar/PROJECT_STATUS.md` section 28.
+- **Tundra Trade Route / Truck Escort (activity 2426001, type 2426):**
+  `tools/truck_escort.py` + `tools/truck_escort_config.json` (2426001
+  `[24h preview, 24h trade, 28h trade, 20h end]`, open condition furnace 6,
+  unlock furnace 12; 2426002 7-day multi-server variant config tables;
+  4 dispatches/stage, 2 driving slots, 4 plunders/stage, 8-truck list with 3 s
+  cooldown, 600 s be-plundered interval, 4 h out_end_time, refresh item
+  600061 x1, special resource 734; qualities 2=N..6=UR formation 2001..2005;
+  6 quality rows with SSR guaranteed on the 6th refresh; diamond costs
+  100..500; basis rewards 102/103/104/105 + 734 by quality; day-ranged random
+  rewards over drops 800975..801000; 5 assist rewards; 820 routes; error
+  codes 12681..12709). Schedule (estimated; no client calendar anchor):
+  weekly 7-day cycle anchored at server day 3 -> 4 active days (stages 1..4)
+  + 3 gap days. Dispatches use the real `req_world_march` type 23
+  (`extra.event_id/param1/param2`) creating a world march with the
+  `truck_escort` sub-struct; refresh runs free -> expert free -> 600061 ->
+  diamonds 100/200/300/400/500 with SSR pity at row 6; NPC plunder list is a
+  deterministic simulated pool (real routes/rewards, power from the player's
+  reference power x quality factor) pushed as world marches; `plunder_fight`
+  steals 50% ceil of each remaining basis/random stack on a win (4 per
+  stage, 2 plunders per truck, 600 s cooldown, 1 for UR), losses cost
+  nothing, and `plunder_battle_report` encodes a real `battle_report` binary.
+  Support units: issue/modify/withdraw (locked/hired states), watch list with
+  3 deterministic virtual alliance-mate helpers + own unit, helper escort
+  formation on dispatch, NPC allied truck hires the player's unit and pays an
+  `assist_reward` (max 3 per stage). Tick handles arrivals
+  (`notify_refresh_truck_escort_info`, world march del), deterministic NPC
+  predator checkpoints on the player's truck, assist jobs and end-stage /
+  cycle-end auto-claim (`truck_escort_auto_claim` / `cycle_settle` audits);
+  `req_world_march_detail` returns truck details. Legacy fixtures delegate to
+  the captured handlers with no init push/state. Details:
+  `raporlar/PROJECT_STATUS.md` section 29.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -409,12 +441,15 @@ WOS-Private-Server/
 │  ├─ firecrystal_week_config.json  # 4 groups, 9 tasks, 36 rewards, 16 chests
 │  ├─ polar_expedition.py           # Polar Expedition / Journey of Light 2937001
 │  ├─ polar_expedition_config.json  # 4 teams, chests, drops, milestones, schedule
+│  ├─ truck_escort.py               # Tundra Trade Route / Truck Escort 2426001
+│  ├─ truck_escort_config.json      # qualities, rewards, drops, 820 routes, errors
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
 │  ├─ gen_fire_crystal_leak_config.py # firecrystal leak config generator
 │  ├─ gen_firecrystal_week_config.py # firecrystal week config generator
 │  ├─ gen_polar_expedition_config.py # polar expedition config generator
+│  ├─ gen_truck_escort_config.py    # truck escort config generator
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition patch
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
@@ -556,7 +591,8 @@ katmanı ile çalışır.
   Champions' Eve, savaş alanı uçları), Arsenal War & Arsenal League (bina,
   occupy, embassy, clinic, wall, workshop, spectator), The Labyrinth (relic
   adventure), Daybreak Island (homeland), Tundra/Frontier Trek (travel),
-  Radar/Lighthouse, VIP, evcil hayvanlar, uzmanlar, arena.
+  Radar/Lighthouse, VIP, evcil hayvanlar, uzmanlar, arena, Polar Expedition,
+  Tundra Trade Route / Truck Escort.
 - **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
   başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
   4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
@@ -771,6 +807,36 @@ katmanı ile çalışır.
   alır. Legacy fixture'lar yakalanan features_more / legacy_cleanup
   handler'larına delege edilir (eski 5 cleanup ödül ucu legacy'de 3503 kalır).
   Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 28.
+- **Tundra Trade Route / Truck Escort (activity 2426001, tip 2426):**
+  `tools/truck_escort.py` + `tools/truck_escort_config.json` (2426001
+  `[24s önizleme, 24s ticaret, 28s ticaret, 20s bitiş]`, açılış Fırın 6,
+  eylem kilidi Fırın 12; 2426002 7 günlük çok sunuculu varyant config
+  tabloları; aşama başına 4 sefer, 2 sürücü slot, 4 yağma, 3s cooldown'lu
+  8'li liste, 600s soyulma aralığı, 4s `out_end_time`, 600061×1 yenileme
+  bileti, özel kaynak 734; kaliteler 2=N..6=UR formasyon 2001..2005; 6 kalite
+  satırı, 6. yenilemede SSR garanti; elmas 100..500; kaliteye göre
+  102/103/104/105 + 734 basis ödülü; 800975..801000 drop tablolarıyla gün
+  aralıklı random ödül; 5 destek ödülü; 820 rota; hata kodları
+  12681..12709). Çizelge (estimated; client'ta takvim çapası yok): haftalık
+  7 günlük döngü, sunucu günü 3 çapası → 4 aktif gün (aşama 1..4) + 3 boşluk
+  günü. Seferler gerçek `req_world_march` type 23 (`extra.event_id/param1/
+  param2`) ile yapılır ve `truck_escort` alt yapılı dünya march'ı oluşturur;
+  yenileme ücretsiz → expert ücretsizleri → 600061 → 100/200/300/400/500
+  elmas, satır 6 SSR garanti. NPC yağma listesi deterministik simülasyon
+  havuzudur (gerçek rota/ödüller, güç oyuncu referans gücü × kalite çarpanı)
+  ve dünya march'ı olarak push edilir; `plunder_fight` kazanınca kalan her
+  basis/random yığınından %50 tavan çalar (aşama başına 4, araç başına 2,
+  600s cooldown, UR için 1), kayıp sayaç/ödül harcamaz, `plunder_battle_report`
+  gerçek `battle_report` binary'si döner. Destek birimleri: issue/modify/
+  withdraw (kilit/işe alım durumları), 3 sanal ittifak üyesi + kendi birimi
+  listesi, seferde helper formasyonu, allied NPC aracın oyuncunun birimini
+  kiralaması ve `assist_reward` ödemesi (aşama başına en fazla 3). Tick
+  varışları (`notify_refresh_truck_escort_info`, dünya march del), oyuncunun
+  aracındaki deterministik NPC predator kontrollerini, destek işlerini ve
+  bitiş aşaması/döngü sonu otomatik claim'i (`truck_escort_auto_claim` /
+  `cycle_settle` audit) işler; `req_world_march_detail` truck ayrıntısı
+  döner. Legacy fixture'lar önceki handler'lara delege edilir (init
+  push/state yok). Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 29.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -894,12 +960,15 @@ WOS-Private-Server/
 │  ├─ firecrystal_week_config.json  # 4 grup, 9 görev, 36 ödül, 16 sandık
 │  ├─ polar_expedition.py           # Polar Expedition / Journey of Light 2937001
 │  ├─ polar_expedition_config.json  # 4 ekip, sandıklar, düşüşler, ödüller, çizelge
+│  ├─ truck_escort.py               # Tundra Trade Route / Truck Escort 2426001
+│  ├─ truck_escort_config.json      # kaliteler, ödüller, droplar, 820 rota, hatalar
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
 │  ├─ gen_fire_crystal_leak_config.py # firecrystal leak config üreticisi
 │  ├─ gen_firecrystal_week_config.py # firecrystal week config üreticisi
 │  ├─ gen_polar_expedition_config.py # polar expedition config üreticisi
+│  ├─ gen_truck_escort_config.py    # truck escort config üreticisi
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition eki
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json

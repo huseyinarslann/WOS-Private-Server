@@ -49,9 +49,18 @@
 > %90/10 uçuş düşüşü, 3→1 sandık birleştirme, 14 basamaklı sefer ödülleri,
 > günlük ücretsiz Pocket Watch, etkinlik sonu otomatik sandık açma; 10 req ucu +
 > 2 notify, `req_use_item` sandık açma kancası, legacy delegasyon;
-> `test_natural_polar_expedition` **70** check.
+> `test_natural_polar_expedition` **70** check. Ardından **Tundra Trade Route /
+> Truck Escort** (activity 2426001, tip 2426; 2426002 çok sunuculu varyant config):
+> 4 aşamalı haftalık döngü (önizleme/ticaret/ticaret 28s/bitiş, Fırın 6 açılış +
+> Fırın 12 eylem kapısı), 4 sefer + 2 sürücü slot, gerçek `req_world_march` type 23
+> sefer, kalite yenileme (ücretsiz → 600061 → 100..500 elmas, 6. satır SSR garanti),
+> 8'li NPC yağma listesi + dünya march'ı, 4 yağma/2 soyulma + 600s cooldown + 50%
+> paylaşım, 820 rota, 26 drop tablosu, destek birimi/helper + NPC işe alımı,
+> predator tick, 22 uç + 8 notify, gerçek `battle_report` binary, audit/ledger,
+> legacy delegasyon; `test_natural_truck_escort` **122** check; `test_live_stage6`
+> star_lv 30 + state gücü ile düzeltildi. `smoke_handlers` 2084/2084.
 > Canlı 30101 sunucusu 31.12.2026 14:01'de yeniden açıldı (PID 16332; cihaz bağlı,
-> heartbeat akıyor). Ayrıntı bölüm 22-28.
+> heartbeat akıyor). Ayrıntı bölüm 22-29.
 
 ## Durum lejantı
 - ✅ Tamam (gerçek config + state + audit + test + mümkünse canlı doğrulama)
@@ -1370,11 +1379,266 @@
     Firecrystal Week ve Polar Expedition modülleri diskte ve repoda, yeniden
     başlatmada yüklenir (cihaz oturumu kesilmedi).
 
+### 29) Tundra Trade Route / Truck Escort (activity 2426001, tip 2426) — 31.12.2026
+- **Client kanıtı:** `activity_prefab[2426001]`: type 2426, ad `truck_escort_ui_1`,
+  slogan `truck_escort_ui_2`, `duration=[86400, 86400, 100800, 72000]` = 4 aşama
+  (1 önizleme 24s, 2 ticaret 24s, 3 ticaret 28s, 4 bitiş 20s = 4 gün);
+  `open_condiftion=[1,6]` (Fırın 6'da etkinlik açılır), `calendar_show_reward=[101]`.
+  `activity_prefab[2426002]`: 7 aşama (`[5×86400, 100800, 72000]`, 7 gün),
+  `truck_escort_config.alliance_duel_id=2425001` (çok sunuculu / Alliance Duel
+  varyantı; tek krallık doğal sunucuda zamanlanmaz, config tabloları JSON'da).
+  `truck_escort_config`: `initial_drive_number=4` (aşama başına 4 sefer),
+  `meanwhile_drive_umber=2` (2 eşzamanlı sürücü slot), `plunder_number=4`
+  (aşama başına 4 yağma), `plunder_list_number=8`, `plunder_list_cd=3` (sn),
+  `be_plundered_interval=600` (sn), `out_end_time=14400` (son ticaret
+  aşamasının bitiminden 4 saat önce sefer durur), `invite_assist_number=1`,
+  `assist_reward_limit=3`, `assist_number=10`, `cost_item=[600061,1]`
+  (yenileme bileti), `special_reward=734`, `unlock=[1,12]` (Fırın 12: sefer/
+  yağma/destek için gerekli). `truck_escort_quality`: 2=N
+  `truck_escort_name_2` (form 2001), 3=R `truck_escort_name_3` (2002),
+  4=SR `truck_escort_name_4` (2003), 5=SSR `truck_escort_name_5` (2004),
+  6=UR `truck_expert_05` (2005); `suffer_plunder_number` 2 (UR 1).
+  `truck_escort_random`: 6 satır (kalite ağırlıkları; satır 1 = 5000/3500/
+  1000/500, satır 6 = SSR 10000 → ilk 5 yenilemeden sonra 6. yenileme SSR
+  garantili). `truck_escort_diamond_cost`: 100/200/300/400/500 elmas (101).
+  `truck_escort_basis_reward` (metatable tablosu, 8 satır + baz): 2426001/
+  2426002 × q2..q5 → kaynak 102/103/104/105 (q2 250k/250k/50k/12.5k →
+  q5 1M/1M/200k/50k) + özel kaynak 734 (100k/200k/300k/400k).
+  `truck_escort_random_reward` (52 satır + baz): aktivite/grup/kalite/gün
+  koşulu `[24,lo,hi]` → `grid_number` (5..8), `drop_confirm=[drop_id,2]`,
+  `drop_random=[drop_id,weight...]`; 2426001 grup 1 (gün 0-14/15-21/22-24/
+  25+), 2426002 grup 1 (aynı) ve grup 2 (0-14/15-21/22-24/25-29/30+);
+  `drop_conf` 800975..801000 (26 tablo, ağırlık toplamı 10000; örn. 800979
+  ilk ödül 100004×1, 801000 ilk ödül 100004×1). `truck_escort_assist_reward`
+  5 satır (500220×1, 100004×1, 200103×1, 100102×5, 200102×5).
+  `truck_escort_group`: 2426001 grup 1 tüm günler `reward_c=[500220,500240,
+  600023,600024]`; 2426002 grup 1..6 gün 0-69/70-147/148-224/225-322/323-448/
+  449+ `reward_c=[500220,500240,600044,600043]`. `truck_escort_route`: 820
+  rota (`time` sn; 4 satırda ConfigMeta varsayılanı 12439; başlangıç noktası
+  `world_map_fixed_obj` x/y). Client hata kodları 12681..12709
+  (`not_enough_count`, `not_in_stage`, `no_find_activity_config`,
+  `no_exist_truck`, `truck_not_finish`, `plunder_index`, `battle_timeout`,
+  `can_not_fight_self`, `be_plundered_too_many_times`, `list_is_empty`,
+  `assist_is_self`, `not_same_alliance`, `is_over_max_assisted_count`,
+  `pack_battle_info`, `no_truck_info`, `no_truck_record_info`,
+  `requested_too_frequently`, `truck_no_assist`, `truck_assist_info_err`,
+  `not_the_same_group`, `not_the_same_activity`, `be_plundered_too_soon`,
+  `report_not_exist`, `can_not_send_truck`, `visit_truck_info_fail`,
+  `already_send_truck`, `no_route_info`, `fight_too_soon`).
+- **Protokol:** `TruckEscortCtrl` + `ExploreSubView`/`BoxSubView`/`DepartureView`:
+  8 notify: `notify_truck_escort_info {base, plunder_count, count_refresh_stage,
+  truck_infos(slot_id), group_id, send_truck_info{stage_index,count}, enemy,
+  assist_info{stage_idx,assisted_count}, last_refresh_list, group_kids,
+  exist_assist, is_finish_refresh_quality_guide, assisting_issued,
+  last_plunder_time, last_refresh_enemy_list, redpoint_info,
+  expert_total_take_truck_reward_count, expert_refresh_quality_count}`,
+  `notify_refresh_truck_escort_info {activity_id, truck_infos(slot_id),
+  expert_...}`, `notify_truck_escort_send_truck_info {activity_id,
+  send_truck_info, truck_id, march_info, formation, assist_info, assist_uid}`,
+  `notify_truck_escort_truck_predator_info {activity_id, id,
+  basis/random/plundered_basis/plundered_random items, predator_info,
+  be_plundered, take_back_reward_items_array, expert_items_array}`,
+  `notify_truck_assisting_unit_list {is_full, list(uid), del, update, add}`,
+  `notify_finish_refresh_quality_guide {activity_id,
+  is_finish_refresh_quality_guide}`; 2426002 için `notify_truck_escort_update`,
+  `notify_truck_escort_new_enemy`, `notify_truck_escort_enemy_redpoint` (tek
+  krallık 2426001'de kullanılmaz). 22 c2s ucu: `req_truck_escort_fliter_kingdom_self`,
+  `refresh_truck_reward {id,truck_id,use_diamond}` → `{code,truck_info}`,
+  `take_truck_reward {id,truck_id}` → `{code, basis_reward_items,
+  random_reward_items, truck_info, formation_info, extra_reward_items,
+  take_back_reward_items, expert_...}` (SlotIndex istemci extra alanı),
+  `get_truck_record {id}` → `record_infos`, `new_plunder_list`/
+  `refresh_plunder_list {id}` → `{code, trucks *truck_cover,
+  last_refresh_list}`, `plunder_fight {id, map_heros, target_uid,
+  target_march_id, target_kid}` → `{code, win, items, plunder_count,
+  count_refresh_stage, last_plunder_time, target_report_id,
+  take_back_reward_items, expression}`, `plunder_records {id}` → `records`,
+  `plunder_battle_report {id, record_id, uid, kid}` → `{code, report binary}`,
+  `issue/modify/withdraw_assisting_unit {id, hero_id}`, `get_assist_info {id}`
+  → `list`, `get_assist_unit {id}` → `unit`, `get_truck_assist_formation
+  {id, truck_id}` → `{formation, nick}`, `get_other_truck_info {id, uid,
+  truck_id, kid}` → `truck_info`, `new/refresh_enemy_list {id}`,
+  `watch_truck_escort_assisting_unit_list {id}` (push tam liste),
+  `rsp_truck_escort_assisting_unit_list {id}` (ack), `req_cheat_truck_escort_*`
+  (doğalda 3503). Sefer gerçek `req_world_march` (type=23 `truck_escort`,
+  `extra.event_id=activity_id`, `extra.param1=truck_id`, `extra.param2=destek
+  uid) ile yapılır; `world_march.truck_escort` alt yapısı (route_id, quality,
+  start_time, end_time, start_point, be_plundered, activity_id, truck_id)
+  gerçek march'a eklenir. `req_world_march_detail` truck march'ları için
+  `detail.truck` (world_march_detail.truck_escort) döndürür.
+- **Üretilen / modül:** `tools/gen_truck_escort_config.py` →
+  `tools/truck_escort_config.json` (activity 2426001/2426002, system/config,
+  5 kalite, 6 kalite-ağırlık satırı, 5 elmas maliyeti, 8 basis satırı,
+  52 random_reward satırı (koşullara göre 4/5 aralık), 26 drop_conf tablosu,
+  5 assist ödülü, gruplar, 6 defeat satırı, 820 rota, 28 hata kodu,
+  estimated schedule). `tools/truck_escort.py`: state `data["truck_escort"] =
+  {activity_id, serial_no, cycle_start, stage, group_id, send/plunder/assist
+  sayaç+stage, last_plunder_time, last_refresh_list, trucks{slot:
+  truck_escort_truck_info}, next_truck_id, my_unit, helper_locks, assist_jobs,
+  assist_records, assist_rewards_stage/count, arrival_records,
+  plunder_records, battles, npc_pool/list, filter, week_guide_done, settled}`.
+  - **Çizelge (estimated):** client config'te takvim çapası yok; 7 günlük
+    haftalık döngü UTC sunucu günü 3 çapası (open_mid + 2 gün), 4 ardışık aktif
+    gün (aşama 1 önizleme, 2 ticaret, 3 ticaret 28s, 4 bitiş 20s) + 3 gün
+    boşluk; `stage_ts` = [start, +24s, +48s, +76s, +96s]. Fırın >= 6'da
+    etkinlik açık (`activity_open`), init `notify_truck_escort_info` bu koşul
+    ve aktif döngüde read-only gider; Fırın 1 taze hesap 56 push kalır (gün 1
+    zaten boşluk). Fırın 12 (`unlocked`) sefer/yağma/destek için gerekir;
+    değilse 3503. Testlerin çoğu (gün 1, 64, 155, 156, 226, 702) boşluk
+    günlerine düşer; mevcut init push sayıları değişmedi.
+  - **Sefer:** Aşama 2 başlarken slot 1..2'ye `next_truck_id` 1001/1002...
+    ile araç üretilir (kalite `quality_random` satır 1, gerçek basis
+    (102..105+734) ve random_reward + drop_conf öğeleri). `refresh_truck_reward`:
+    ilk yenileme ücretsiz; expert 7008 etkisi 39 (free refresh) doldukça
+    ücretsiz; sonra `cost_item` 600061×1 veya `use_diamond` ile 100/200/300/
+    400/500 elmas (101) düşer; kalite satırı = min(6, önceki yenileme
+    sayısı+1) → 6. yenileme SSR garantili; kalite 5+ ilk kez `week_guide_done`
+    set eder + `notify_finish_refresh_quality_guide` push. `req_world_march`
+    type 23 `dispatch`: aşama 2/3, `now < stage_departure_end` (aşama 3'te
+    bitiş - `out_end_time`), Fırın 12, `send_count < 4 + expert 43`,
+    eşzamanlı sürücü < 2, kahraman sahipliği/meşgul değil, destek guard'ları
+    (12691 self, 12692 same alliance, 12693 invite limit 1, 12699 kilitli
+    helper); rota 1..820 rastgele, süre `route.time` (expert 38 indirimi
+    baz puan), gerçek `world.marches` + `notify_world_march_add`/
+    `notify_player_march_add`, truck `march_info`/`formation`/`power`,
+    `notify_truck_escort_send_truck_info`, audit `truck_escort_dispatch`.
+    Tick'te varış: `is_finish=True`, march silinir + world/player march del,
+    `notify_refresh_truck_escort_info`, helper kilidi bırakılır, audit
+    `truck_escort_arrive`. `take_truck_reward`: yalnız bitmiş araç (12685),
+    kalan basis+random `experts._grant_pairs` ile verilir (ledger
+    `truck_escort_take_reward`, random item'lar backpack), arrival_records'a
+    kayıt (predator/plundered/formation dahil), slot'a yeni araç üretilir
+    (aşama 2..N-1'de); audit + resource/backpack add push. Aşama 4 (bitiş)
+    başlarken ve döngü kapanırken kalan araçlar otomatik claim edilir
+    (`truck_escort_auto_claim` / `truck_escort_cycle_settle` audit; UI bitiş
+    aşamasında claim butonu göstermez; mail modellenmedi).
+  - **Yağma:** `refresh/new_plunder_list`: 3 sn cooldown (yeni → 12697,
+    refresh → önbellek liste); 8 NPC araç üretilir (estimated simülasyon:
+    kalite satır 1, gerçek rota/süre/başlangıç, gerçek basis+random ödüller,
+    güç = oyuncunun en iyi 3 kahraman + otomatik asker gücü × kalite
+    çarpanı {N:.45,R:.65,SR:.85,SSR:1.1} × 0.9-1.1; ilk kayıt alliance
+    varsa allied oyuncu uid 200310011, aid oyuncu ittifakı). NPC araçlar
+    `notify_world_march_add` ile gerçek type 23 march olarak istemciye
+    eklenir; `req_world_march_detail` NPC detayını `npc_pool`'dan döner.
+    `plunder_fight`: hedef NPC pool'da değilse 12686, self 12688, süresi
+    geçmiş 12686, plunder_count 4/4 → 12681, aynı saniye tekrar → 12709,
+    be_plundered max (2; UR 1) → 12689, 600 sn cooldown → 12702; saldırgan
+    gücü kahraman config gücü + otomatik asker free_weight (estimated);
+    kazanırsa her kalan basis/random yığınından %50 tavan (ceil) çalınır
+    (`_share_half`, estimated oran), anında `experts._grant_pairs`
+    (`truck_escort_plunder`, ledger) ile verilir, hedefin kalan ödülleri
+    azalır, `plundered_*`/`predator_infos`/`be_plundered`/`last_plundered_time`
+    güncellenir, `plunder_records` + `battles` kaydı, audit
+    `truck_escort_plunder_win`; kaybederse sayaç/ödül değişmez, hedefe
+    `last_plundered_time` yazılır (600 sn tekrar koruması), audit
+    `truck_escort_plunder_lose`. `plunder_battle_report`: `battles` kaydından
+    gerçek `battle_report` binary'si (overview.result 1/2, atk/def
+    playerinfo + hero/soldier, battletype 7 estimated) encode edilir; kayıt/
+    uid uyuşmazlığı 12703. `plunder_records` yalnız kazanılan yağmaları
+    döner.
+  - **Destek (assist):** Tek oyunculu ittifakta gerçek başka üye yoktur;
+    ittifak varsa destek listesi 3 deterministik sanal ittifak üyesi
+    (uid 200310011..013, isim Bjorn/Astrid/Rurik, 3 kahraman + 300 asker,
+    güç Fırın seviyesine göre; estimated) + oyuncunun kendi birimini gösterir.
+    `issue_assisting_unit` (ittifak yoksa 12692; zaten varsa 12699; kahraman
+    sahipliği 3503; audit), `modify_assisting_unit` (yoksa 12698; kilitliyse
+    12699), `withdraw_assisting_unit` (yoksa 12698; kilitliyse 12699), kilit
+    `lock_uid` + `finish_ts` ile `get_assist_unit`/list proto'sunda görünür.
+    Seferde `extra.param2` ile destek seçilirse araç formasyonu helper
+    kahramanlarına geçer, `assist_count` (+1, aşama başına 1), helper
+    `helper_locks` ile kilitlenir, `send_truck_info.assist_info` ve
+    `assist_uid` gider; `get_truck_assist_formation` helper formasyonu+ismi
+    döner (yoksa 12698, araç yoksa 12684). Oyuncunun birimi müsaitse yeni NPC
+    listesindeki allied NPC aracı birimi kiralar (`assist_jobs`, unit kilitli),
+    tick'te süre bitince `truck_escort_assist_reward` audit'i ile sıradaki
+    `truck_escort_assist_reward` ödülü (500220×1 vb.) verilir, `assist_records`
+    kaydı (uid, time, quality, reward_items, truck_id, kid, is_lose=false),
+    birim kilidi açılır, `count` artar; aşama başına en fazla 3 ödül
+    (`assist_reward_limit`).
+  - **Kendi aracının yağmalanması (estimated):** tick'te sürüşteki araç için
+    1/3 ve 2/3 seyahat anlarında deterministik NPC predator kontrolü (kalite
+    sha256 ile N/R/SR/SSR dağılımı; güç = oyuncunun referans gücü × kalite
+    çarpanı × 0.9-1.1); kazanırsa kalan ödüllerin %50 tavanı `plundered_*`
+    olarak işaretlenir (oyuncuya geri verilmez), `be_plundered` +1,
+    `predator_infos` (en fazla 6 başarı/6 başarısız), `notify_truck_escort_
+    truck_predator_info` push + `truck_escort_be_plundered` audit; kaybederse
+    yalnız başarısız predator kaydı + push. 600 sn `be_plundered_interval`
+    uygulanır. Claim'de yalnız kalan ödüller verilir.
+  - **Legacy delegasyon:** non-natural state'te tüm 22 uç önceden yakalanan
+    handler'lara (features_more generic; watch/rsp eskiden yoktu → boş yanıt)
+    delege edilir; legacy init push/state/audit yoktur. `req_world_march`
+    type 23 yalnız natural'da hook'lanır.
+- **Entegrasyon:** `mock_server.py` import + init `truck_pushes` + tick
+  `truck_escort.tick`; `features_live.py` `world_march_create` natural type 23
+  → `truck_escort.dispatch`; `smoke_handlers.py` allowlist 12681..12709
+  (+watch/rsp handler sayısı 2084); `test_legacy_cleanup.py` etkilenmedi.
+- **`tools/test_natural_truck_escort.py` → PASS 122:** config (activity/
+  system/kalite/random/diamond/basis/random_reward/drops/assist/gruplar/820
+  rota/hata kodları); kalite roll satır sınırları; `_gen_random_items` q5/q2
+  deterministik FakeRng(0) (100003×12+100004×2; 100002×35); `_share_half`;
+  çizelge aşama sınırları/boşluk/serial 2/departure deadline; grup ve Fırın
+  6/12 kapıları; expert 7008 etkileri (38/39/43); read-only init; FakeState
+  tick stage 1→2→3→4 (otomatik claim, audit, world del, 2 kayıt)→gap→serial 2;
+  HTTP doğal: gün1 56 push/12682/12683/read-only, Fırın 6 gün 4 57 push +
+  3503 kilit, Fırın 15 gün 4 stage 2: refresh #1 ücretsiz → #2 item 600061 →
+  #3 100 elmas → #4 200 elmas → #5 item → #6 300 elmas satır 6 SSR guarantee
+  + guide push, 51/12684; dispatch guard'ları 12683/12701/12684/3503/12706/
+  12704; gerçek world march type 23 + 8 alanlı truck_escort + push'lar +
+  audit; world_march_detail kendi aracı (power 45400) ve NPC; plunder list 8
+  NPC cover + 8 world_march_add + cooldown 12697/önbellek; get_other_truck_info
+  12705; plunder_fight kazanma (50% ceil basis/random, hedef azalma,
+  be_plundered 1, predator, grant/ledger, audit), hemen tekrar 12702, kayıp
+  (sayaç/ödül yok, last_plundered_time), 600 sn sonra 2. kazanma → 3. 12689,
+  4/4 → 12681, battle_report binary encode/decode (result 1/2, atk/def uid),
+  12703, plunder_records 2 kayıt; destek: ittifaksız 12692, issue/modify/
+  withdraw (12698/12699), watch 4 birim (3 helper + kendi), rsp {}, seferde
+  helper (Astrid formasyonu/power 97800, assist_count 1, kilit, 12691/12692/
+  12693), get_truck_assist_formation 12698/12684, NPC hire job → tick →
+  kayıt+ödül 500220×1+backpack+birim kilidi açma+count 1, cap 3; varış tick
+  (is_finish, world/player del, refresh push) + take_reward (tüm delta'lar
+  birebir, yeni araç 1003, kayıt) + ikinci destekli araç kaydı (formasyon
+  97800, kilit bırakma); dispatch limit 4/4 → 12704; enemy list boş; filter;
+  kendi aracında 2 predator checkpoint (zayıf araçta çalma, güçlü araçta
+  başarısız) + claim kalan ödüller + kayıtta 2 predator; restart kalıcılığı
+  (3 arrival/2 plunder kaydı, 2 araç, 57 push, refresh ücretsiz); stage 3
+  sunucu dispatch; legacy delegasyon + 22 handler sahipliği.
+- **Regresyon:** `test_natural_polar_expedition` 70, `test_natural_firecrystal_week`
+  48, `test_natural_firecrystal_leak` 45, `test_natural_refine_science` 51,
+  `test_natural_spar_laboratory` 47, `test_natural_spar_purify` 60,
+  `test_natural_unlock_module` 51, `test_natural_midgame` 23, `test_natural_early_game`
+  94, `test_natural_guards` 73, `test_new_player_start` 50, `test_fresh_e2e` 52,
+  `test_economy_db` 60, `test_research` 34, `test_radar` 25, `test_natural_arena_slg`
+  60, `test_natural_guide` 42, `test_natural_snow_guide` 37, `test_garden_activity`
+  34, `test_event_calendar` 14, `test_legacy_cleanup` 8, `smoke_handlers`
+  2084/2084 (legacy + natural) PASS; legacy testleri PASS. `test_live_stage6`
+  düzeltildi: hero `star` alanı `HeroData.star_lv` 0..30 (5 tam yıldız = 30),
+  admin full_village 30 üretiyor; base_info gücü artık state'ten
+  `live_state.compute_power` ile geliyor; test bu gerçek değerlerle
+  güncellendi (`STAGE6 OK`).
+- **Limitler / dürüst notlar:** Çizelge `estimated` (client'ta takvim yok;
+  haftalık 7 gün, gün 3 çapası, 4 aktif gün). Random ödül slot dağılımı
+  `estimated` (`drop_confirm[1]`=2 garanti çekiliş + `grid_number-2` ağırlıklı
+  drop çekilişi; her çekiliş `drop_conf.rates` ağırlıklı item). NPC plunder
+  havuzu, NPC gücü, destek helper'ları ve kendi aracına predator saldırıları
+  tek oyunculu sunucu için deterministik simülasyondur (`estimated`);
+  `plunder_fight` kazancı 50% ceil, güç formülü kahraman config gücü +
+  asker free_weight. Expert 7008'in 38 (süre azaltma), 39 (ücretsiz
+  yenileme), 43 (+1 sefer) etkileri bağlı; 40/41/42/44 (UR zorlama, yağma
+  uzatma/geri alma, ekstra ödül) ve `expert_quality_drop_id`/expert_* dizileri
+  bağlı değil (UR araç doğal akışta üretilmez, 12689 UR için 1 plunder).
+  `2426002` çok sunuculu varyant config tabloları JSON'da var; tek krallık
+  doğal sunucuda zamanlanmaz (grup 2 random tablosu, group_kids/enemy
+  listeleri kullanılmaz). Bitiş aşaması/döngü sonu otomatik claim posta
+  yerine doğrudan backpack/kaynak verir; NPC march'ları yeniden girişte
+  istemci haritasında yoktur (plunder listesi yenilenince yeniden eklenir).
+  Canlı 30101 süreci 14:01'deki kodla (PID 16332) çalışıyor; Truck Escort
+  modülü diskte ve repoda, yeniden başlatmada yüklenir.
+
 ## Sistem matrisi (özet)
 
 | Alan | Durum | Not / Kanıt |
 |---|---|---|
-| TCP/sproto/login/init push | ✅ | `mock_server.py`, `pysproto.py`; smoke 2082/2082 (legacy+natural) |
+| TCP/sproto/login/init push | ✅ | `mock_server.py`, `pysproto.py`; smoke 2084/2084 (legacy+natural) |
 | SQLite state + JSON ayna + audit/ledger/request_log | ✅ | `game_db.py`, `game_state.py`; natural testleri |
 | Doğal Fırın 1 başlangıcı | ✅ | `new_player_seed.py`; 4 bina, 4 survivor/2 yatak, hero 50006, kaynak init_item |
 | Bina inşaat/yükseltme/kuyruk/iptal | 🟡 | config cost/time/preCond + tick gerçek; süreler 100× ölçekli (env ile ayarlanır) |
@@ -1382,7 +1646,7 @@
 | Kaynak üretimi / offline birikim | 🟡 | `economy.py` çalışıyor; output katsayıları `estimated` (client config'te yok) |
 | Survivor atama/çalışma | ✅/🟡 | doğrulama + push + audit; `guide.py` Survivors_Join gerçek yatak (308/102) şartıyla 0/2/3 survivor ekler, Plot_StoryLine step 8 4. survivor'ı öldürür; hastane/ileri cure akışı geniş test bekliyor |
 | Araştırma ağacı | ✅/🟡 | `research.py` config maliyet/süre/ön koşul + tick; 10011 doğal test; tüm ağaç geniş test bekliyor |
-| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Kaynak/kapı (bölüm 24): `spar_purify.py` (bina 336; günlük 9 kademe → 100081, haftalık 100082, %50 ilk işlem indirimi, 10051-10055 kodları), mağaza 1101 (106/100081 → 100083, `count`, gün 225 açılışı, ürün `refresh_condition`), bina 336 gün 155 kapısı, kışla T11/T12 eğitim/yükseltme kapısı (7007/8007/9007, 10006/11006/12006); `test_natural_spar_purify` **60**; Spar Laboratory etkinliği (bölüm 25): `spar_laboratory.py` + `spar_laboratory_config.json` (activity 2602001-2602004, 4 faz × 48s, görev 137/122, hediye 500 elmas → 720001, takaslar, `notify_spar_laboratory_*`, 9951-9956 kodları, radar/toplama kancaları, audit/ledger); `test_natural_spar_laboratory` **47**; FireCrystalLeak (bölüm 26): `fire_crystal_leak.py` + `fire_crystal_leak_config.json` (activity 2705001 tip 2705, 8 tablo, 76 mağaza satırı, 10 tip-11 intel olayı, 610601 mağaza + ek ödül + döngü sonu dönüşümü, 10201/10202/51/3503, radar ACTIVE havuzu 2 tip-11, audit/ledger, legacy delegasyon); `test_natural_firecrystal_leak` **45**; Firecrystal Science Week (bölüm 27): `firecrystal_week.py` + `firecrystal_week_config.json` (9 görev: 105 giriş 1/3/5, 134 intel 10/20/40, 160 Polar Terror 5/15/30; 4 grup × 9 ödül (ücretsiz 277+100083, ücretli ekstra 100083+steel); 4 integral sandığı 2/4/6/8; Pazartesi UTC reset; `req_get_firecrystal_quest_award` / `req_get_firecrystal_chest_award`; 40172/40173/901/3503; radar intel + Polar Terror + tick login kancaları; War Academy 337 doğal ilk inşa lv35 + modül 37/33/34 kapıları); `test_natural_firecrystal_week` **48**. Kalan crystal: `firecrystal_points_config` Alliance Mobilization puanlarıdır (100083 kaynağı değil); UI sıralama/help update testi. Ayrıca Polar Expedition / Journey of Light (bölüm 28): `polar_expedition.py` + `polar_expedition_config.json` (activity 2937001, 4 ekip, 8h uçuş, 5g keşif + 1g toplama, 6 ödül grubu/5 hediye grubu, 700016..700019 sandıkları, %90/10 uçuş + 3→1 merge, 14 sefer ödülü, günlük 700020, `req_use_item` sandık açma, settlement otomatik açma, 10 req + 2 notify, 16651..16663, legacy delegasyon); `test_natural_polar_expedition` **70** |
+| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Kaynak/kapı (bölüm 24): `spar_purify.py` (bina 336; günlük 9 kademe → 100081, haftalık 100082, %50 ilk işlem indirimi, 10051-10055 kodları), mağaza 1101 (106/100081 → 100083, `count`, gün 225 açılışı, ürün `refresh_condition`), bina 336 gün 155 kapısı, kışla T11/T12 eğitim/yükseltme kapısı (7007/8007/9007, 10006/11006/12006); `test_natural_spar_purify` **60**; Spar Laboratory etkinliği (bölüm 25): `spar_laboratory.py` + `spar_laboratory_config.json` (activity 2602001-2602004, 4 faz × 48s, görev 137/122, hediye 500 elmas → 720001, takaslar, `notify_spar_laboratory_*`, 9951-9956 kodları, radar/toplama kancaları, audit/ledger); `test_natural_spar_laboratory` **47**; FireCrystalLeak (bölüm 26): `fire_crystal_leak.py` + `fire_crystal_leak_config.json` (activity 2705001 tip 2705, 8 tablo, 76 mağaza satırı, 10 tip-11 intel olayı, 610601 mağaza + ek ödül + döngü sonu dönüşümü, 10201/10202/51/3503, radar ACTIVE havuzu 2 tip-11, audit/ledger, legacy delegasyon); `test_natural_firecrystal_leak` **45**; Firecrystal Science Week (bölüm 27): `firecrystal_week.py` + `firecrystal_week_config.json` (9 görev: 105 giriş 1/3/5, 134 intel 10/20/40, 160 Polar Terror 5/15/30; 4 grup × 9 ödül (ücretsiz 277+100083, ücretli ekstra 100083+steel); 4 integral sandığı 2/4/6/8; Pazartesi UTC reset; `req_get_firecrystal_quest_award` / `req_get_firecrystal_chest_award`; 40172/40173/901/3503; radar intel + Polar Terror + tick login kancaları; War Academy 337 doğal ilk inşa lv35 + modül 37/33/34 kapıları); `test_natural_firecrystal_week` **48**. Kalan crystal: `firecrystal_points_config` Alliance Mobilization puanlarıdır (100083 kaynağı değil); UI sıralama/help update testi. Ayrıca Polar Expedition / Journey of Light (bölüm 28): `polar_expedition.py` + `polar_expedition_config.json` (activity 2937001, 4 ekip, 8h uçuş, 5g keşif + 1g toplama, 6 ödül grubu/5 hediye grubu, 700016..700019 sandıkları, %90/10 uçuş + 3→1 merge, 14 sefer ödülü, günlük 700020, `req_use_item` sandık açma, settlement otomatik açma, 10 req + 2 notify, 16651..16663, legacy delegasyon); `test_natural_polar_expedition` **70**; Tundra Trade Route / Truck Escort (bölüm 29): `truck_escort.py` + `truck_escort_config.json` (activity 2426001/2426002, 4 aşama, Fırın 6/12 kapıları, 4 sefer + 2 slot, kalite yenileme + SSR garanti, 820 rota, 26 drop tablosu, 8'li NPC yağma + dünya march'ı, 50% yağma payı, 600s cooldown, destek birimi/helper + NPC işe alımı, predator tick, `req_world_march` type 23, `req_world_march_detail`, 22 uç + 8 notify, `battle_report` binary, legacy delegasyon); `test_natural_truck_escort` **122** |
 | Kahraman seviye/yıldız/yetenek/çağırma/search | ✅ | client hero_level + Hero EXP 107; shard ile recruit/star; ücretsiz 5 + epik; skill modülü |
 | Hero gear doğal kaynağı + giyme/güçlendirme | ✅/🟡 | `arena.py` 800038 drop → `equipment.common_gear` (backpack değil) + `equip_common` push; `features.py` uid=0/eid giyme + `hero_gear.py` common gear ile XP güçlendirme; test 8. `quick_wear` doğal 3503; break/temper ileri mekanikleri legacy |
 | Kışla / asker eğitimi | ✅/🟡 | 321-323 T1 config maliyet/süre; hastane/ileri seviye doğal akışı `test_natural_midgame` ile F10/F13/F18 doğrulandı; T11/T12 doğal kapısı (spar 7007/8007/9007, refine 10006/11006/12006) `test_natural_spar_purify` 60 ile doğrulandı (legacy serbest) |
@@ -1406,7 +1670,7 @@
 | Erken Snowstorm rehberi | ✅/🟡 | `snow_guide.py` + `snow_guide_config.json`: iki dalga (Fırın 3 cutscene → 3600s, Fırın 6 → 86400s), gerçek görev/ödül configleri, `notify_snow_guide_info`/`notify_update_snowquest`/`notify_snow_end`, `req_get_snow_guide_reward`, fail/auto-success; test 37. Kaynak görev eşlemesi (wood 10000/coal 200000) `estimated`; gerçek istemci UI doğrulaması Android engeli nedeniyle bekliyor |
 | Guide/tutorial | ✅/🟡 | Doğal state `notify_guide_init` boş başlar, `req_guide_set_step` gerçek adım kaydı (137 guide max step, +1, idempotent, audit, restart); `req_guide_come_survivor` (3 seçenek, yatak 308/102 şartı, push) + `req_guide_dead_survivor` (Plot_StoryLine step 8); `test_natural_guide` 42. Legacy fixture eski tamam-işaretli davranışı korur. Gerçek istemcide snow/guide UI doğrulaması Android engeli nedeniyle bekliyor |
 | Android istemci doğrulaması | 🟡 | Cihaz (`com.gof.global` 1.35.46) 31.12.2026 02:20–02:50 arası 30101'e bağlanıp oynadı (`__main__`/unlock_module recursion düzeltmesi sonrası, heartbeat + oyun içi istekler kesintisiz, stderr 0); 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafında tamamlanmadı; Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ı içerik tamamlandıktan sonra yeniden test edilecek; doğal Fırın 1 redirect E2E hâlâ cihaz yönlendirmesi bekliyor (aşağıya bakın) |
-| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: runtime commitleri `e90ade8` (hero gear), `51228e5` (raporlar + generator taslağı), `58265eb` (iki dilli README); `d0490d1` ile crystal bilimleri gerçek modülü (`refine_science.py` + `refine_science_config.json`, `mock_server.py`/`live_state.py` entegrasyonu) ve `raporlar/` klasörü (`README.md`, `PROJECT_STATUS.md`, `DURUM_RAPORU.md`; eski kök `PROJECT_STATUS.md` ve `docs/DURUM_RAPORU.md` kaldırıldı); `f34cf60` ile crystal kaynakları + T11/T12 kışla kapısı (`spar_purify.py`, `spar_purify_config.json`, `shop_catalog.json`, `features_live.py`, `features_gameplay.py`, `mock_server.py`, `refine_science.py`, `gen_spar_purify_config.py`, `gen_shop_sp_fields.py`) ve güncel raporlar; `4d90eca` ile Spar Laboratory etkinliği (`spar_laboratory.py`, `spar_laboratory_config.json`, `gen_spar_laboratory_config.py`, `features_live.py`/`radar.py`/`mock_server.py` kancaları, test 47) ve güncel raporlar push edildi; `44aaa87` ile FireCrystalLeak modülü (`fire_crystal_leak.py`, `fire_crystal_leak_config.json`, `gen_fire_crystal_leak_config.py`, radar/mock_server kancaları, test 45) push edildi; Firecrystal Science Week modülü (`firecrystal_week.py`, `firecrystal_week_config.json`, `gen_firecrystal_week_config.py`, radar/features_live/mock_server kancaları, War Academy 337 doğal inşası, test 48) `0d730f5` ile push edildi; Polar Expedition / Journey of Light modülü (`polar_expedition.py`, `polar_expedition_config.json`, `gen_polar_expedition_config.py`, `features_gameplay.py` sandık açma kancası, mock_server init/tick, test 70) bu commit ile push edildi (31.12.2026) |
+| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: runtime commitleri `e90ade8` (hero gear), `51228e5` (raporlar + generator taslağı), `58265eb` (iki dilli README); `d0490d1` ile crystal bilimleri gerçek modülü (`refine_science.py` + `refine_science_config.json`, `mock_server.py`/`live_state.py` entegrasyonu) ve `raporlar/` klasörü (`README.md`, `PROJECT_STATUS.md`, `DURUM_RAPORU.md`; eski kök `PROJECT_STATUS.md` ve `docs/DURUM_RAPORU.md` kaldırıldı); `f34cf60` ile crystal kaynakları + T11/T12 kışla kapısı (`spar_purify.py`, `spar_purify_config.json`, `shop_catalog.json`, `features_live.py`, `features_gameplay.py`, `mock_server.py`, `refine_science.py`, `gen_spar_purify_config.py`, `gen_shop_sp_fields.py`) ve güncel raporlar; `4d90eca` ile Spar Laboratory etkinliği (`spar_laboratory.py`, `spar_laboratory_config.json`, `gen_spar_laboratory_config.py`, `features_live.py`/`radar.py`/`mock_server.py` kancaları, test 47) ve güncel raporlar push edildi; `44aaa87` ile FireCrystalLeak modülü (`fire_crystal_leak.py`, `fire_crystal_leak_config.json`, `gen_fire_crystal_leak_config.py`, radar/mock_server kancaları, test 45) push edildi; Firecrystal Science Week modülü (`firecrystal_week.py`, `firecrystal_week_config.json`, `gen_firecrystal_week_config.py`, radar/features_live/mock_server kancaları, War Academy 337 doğal inşası, test 48) `0d730f5` ile push edildi; Polar Expedition / Journey of Light modülü (`polar_expedition.py`, `polar_expedition_config.json`, `gen_polar_expedition_config.py`, `features_gameplay.py` sandık açma kancası, mock_server init/tick, test 70) `245b67c` ile push edildi; Tundra Trade Route / Truck Escort modülü (`truck_escort.py`, `truck_escort_config.json`, `gen_truck_escort_config.py`, `features_live.py` world_march_create type 23 kancası, mock_server init/tick, test 122) bu commit ile push edildi (31.12.2026) |
 
 ## Android engeli (31.12.2026)
 - Cihaz: TECNO KI7, `com.gof.global` 1.35.46 (`versionCode=401`), ADB `1005954355102605`,
@@ -1468,8 +1732,11 @@
    doğrulanmalı), diğer `activity_prefab.open_condiftion` / `function_open_conditon`
    koşulları; generic `features_more` ailelerinin (kalan etkinlik/uçlar) gerçek modülleri;
    doğal orta oyun (hospital/gear/pet/ileri savaş) ve gerçek istemci E2E.
-   Polar Expedition / Journey of Light (bölüm 28) tamamlandı; sıradaki generic
-   aileler: Truck Escort, Alliance Mobilization, Brawl War, Triangle War vb.
+   Polar Expedition / Journey of Light (bölüm 28) ve Tundra Trade Route / Truck
+   Escort (bölüm 29) tamamlandı; sıradaki generic aileler: Alliance Mobilization,
+   Brawl War, Triangle War vb. (Truck Escort limitleri: çizelge/NPC/helper/
+   predator/random slot dağılımı estimated; expert 40/41/42/44 ve 2426002 çok
+   sunuculu zamanlama bağlı değil).
 3. **Doğal orta oyun**: hospital/ileri cure, arena doğal fight, world map savaş formülleri,
    ekipman üretimi (hero gear / lords gear gerçek maliyet), pet unlock akışı, kalan Fırın
    seviyeleri ve bina ön koşul zinciri.
@@ -1491,8 +1758,13 @@
   sunucusu 31.12.2026 14:01'de yeniden açıldı** (PID 16332, `listening on 0.0.0.0:30101`,
   log `%TEMP%\opencode\wos_30101_run3.log`, err 0 byte; cihaz bağlı ve heartbeat akıyor).
   Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_laboratory, FireCrystalLeak,
-  Firecrystal Science Week ve Polar Expedition modülleri diskte ve repoda olup bir
-  sonraki yeniden başlatmada yüklenir (cihaz oturumu kesilmedi). Polar Expedition
+  Firecrystal Science Week, Polar Expedition ve Truck Escort modülleri diskte ve
+  repoda olup bir sonraki yeniden başlatmada yüklenir (cihaz oturumu kesilmedi).
+  Truck Escort çizelgesi `estimated` (haftalık 7 gün, sunucu günü 3 çapası, 4 aktif
+  gün); NPC yağma havuzu/helper birimleri/predator/güç formülü ve random ödül slot
+  dağılımı `estimated` simülasyon; 2426002 çok sunuculu varyant zamanlanmaz;
+  expert 7008'in 38/39/43 etkileri bağlı, 40/41/42/44 ve UR zorlama bağlı değil.
+  Polar Expedition
   çizelgesi `estimated` (60 günlük döngü, gün 7 çapası; client config'te takvim yok);
   ekip 4 nakit paket → 3503; otomatik sandık açma ödülleri posta yerine doğrudan
   backpack'e verilir. FireCrystalLeak çizelgesi `estimated`
@@ -1544,12 +1816,14 @@ python -X utf8 tools\test_natural_spar_laboratory.py
 python -X utf8 tools\test_natural_firecrystal_leak.py
 python -X utf8 tools\test_natural_firecrystal_week.py
 python -X utf8 tools\test_natural_polar_expedition.py
-# crystal bilimleri + polar config üreticileri (client chunk decompile önbelleği gerekir)
+python -X utf8 tools\test_natural_truck_escort.py
+# crystal bilimleri + polar + truck escort config üreticileri (client chunk decompile önbelleği gerekir)
 python -X utf8 tools\gen_refine_science_config.py
 python -X utf8 tools\gen_spar_purify_config.py
 python -X utf8 tools\gen_spar_laboratory_config.py
 python -X utf8 tools\gen_fire_crystal_leak_config.py
 python -X utf8 tools\gen_firecrystal_week_config.py
 python -X utf8 tools\gen_polar_expedition_config.py
+python -X utf8 tools\gen_truck_escort_config.py
 python -X utf8 tools\gen_shop_sp_fields.py
 ```
