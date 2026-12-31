@@ -22,8 +22,10 @@ Handlers (natural only):
   req_guide_come_survivor option 1=accept all (2 healthy + 1 sick),
                           2=healthy only, 3=reject all; requires the real
                           bed 308/102 (FurnitureCreated trigger of the guide)
-  req_guide_dead_survivor remove the 4th initial survivor during
-                          Plot_StoryLine step 8 (stored step == 7)
+  req_guide_dead_survivor remove the survivor targeted by the client guide
+                          tree during Plot_StoryLine step 8 (stored step ==
+                          7; Guide_Plot_StoryLine_8 ParamName 309;101;66;106 ->
+                          GetSidOnFid(bid,fid,nameId,modelId) survivor)
 """
 from __future__ import annotations
 
@@ -235,7 +237,13 @@ def h_guide_dead_survivor(srv, conn, req):
     sid = _int((req or {}).get("sid"))
     plot_id = config()["guide_ids"]["Plot_StoryLine"]
     scfg = config()["survivor"]
-    dead_row = scfg["init"][int(scfg["dead_survivor_index"]) - 1]
+    # The client's Guide_Plot_StoryLine_8 node calls
+    # GuideHelper.ReqGuideDeadSurvivor("309;101;66;106"), which resolves the
+    # sid through SurvivorSubsystem.GetSidOnFid(bid, fid, nameId, modelId) and
+    # sends that sid.  It is NOT dead_survivor_index (that points at a
+    # different init row on the client's own table); validate the exact
+    # survivor the guide tree targets.
+    dead_row = scfg.get("dead_target") or scfg["init"][int(scfg["dead_survivor_index"]) - 1]
     err = 0
     with st.lock:
         g = ensure_state(st.data)

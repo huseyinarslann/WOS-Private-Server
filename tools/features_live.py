@@ -2512,6 +2512,105 @@ def _shop_natural_locked(st, store_id: int, now: int) -> bool:
     return unlock_module.server_day(st.data, now) < day
 
 
+_STORE_OPEN_CFG = None
+
+
+def _store_open_cfg() -> dict:
+    """Client store_base_conf LockCondition rows (tools/store_open_config.json)."""
+    global _STORE_OPEN_CFG
+    if _STORE_OPEN_CFG is None:
+        p = _Path(__file__).resolve().parent / "store_open_config.json"
+        try:
+            _STORE_OPEN_CFG = json.loads(p.read_text("utf-8"))
+        except Exception:  # noqa: BLE001
+            _STORE_OPEN_CFG = {"stores": {}, "fixed_store_ids": [],
+                               "special_store_ids": [], "module_gated_store_ids": []}
+    return _STORE_OPEN_CFG
+
+
+def _store_lock_cond_ok(data: dict, cond: list, now: int) -> bool:
+    """Evaluate a parsed store_base_conf LockCondition (see gen_store_open_config)."""
+    if not cond:
+        return True
+    import unlock_module
+    day = unlock_module.server_day(data, now)
+    for part in cond:
+        t = int(part.get("type") or 0)
+        if t == 1:  # Stove = Furnace level
+            furn = int(((data.get("buildings") or {}).get("301") or {}).get("lv") or 0)
+            if furn < int(part.get("value") or 0):
+                return False
+        elif t == 2:  # VIP level
+            vip = int((data.get("vip") or {}).get("vip_lv") or 0)
+            if vip < int(part.get("value") or 0):
+                return False
+        elif t == 5:  # BuildingUnlock [5, bid, lv]
+            b = (data.get("buildings") or {}).get(str(int(part.get("bid") or 0))) or {}
+            if int(b.get("lv") or 0) < int(part.get("lv") or 0):
+                return False
+        elif t == 10:  # OpenServerDay
+            if day < int(part.get("value") or 0):
+                return False
+        elif t == 11:  # BattleFieldDay (server day used as BFD)
+            if day < int(part.get("value") or 0):
+                return False
+        elif t == 39:  # Timestamp (active once server time passed it)
+            if int(now) < int(part.get("value") or 0):
+                return False
+        elif t == 49:  # OpenServerWeekRange
+            week = (day - 1) // 7 + 1
+            if not (int(part.get("start") or 0) <= week <= int(part.get("end") or 0)):
+                return False
+        else:
+            return False
+    return True
+
+
+def _store_conf_available(data: dict, store_id: int, now: int) -> bool:
+    """Mirror client StoreRead.GetStoreConf(storeId): an active store_base_conf
+    row exists for store_type == store_id.  Fixed/special stores never call it."""
+    cfg = _store_open_cfg()
+    sid = int(store_id)
+    if sid in {int(x) for x in cfg.get("fixed_store_ids") or []}:
+        return True
+    if sid in {int(x) for x in cfg.get("special_store_ids") or []}:
+        return True
+    ent = (cfg.get("stores") or {}).get(str(sid))
+    if not ent:
+        return True  # unknown/non-config store id: legacy behaviour (empty goods)
+    rows = ent.get("rows") or []
+    if not rows:
+        return True
+    return any(_store_lock_cond_ok(data, r.get("parsed") or [], now) for r in rows)
+
+
+def _store_base_locked(st, store_id: int, now: int) -> bool:
+    """Locked by client store_base_conf (no active GetStoreConf row); module
+    gated stores (1101/2401/2601/3401) are handled by _shop_natural_locked."""
+    sid = int(store_id)
+    cfg = _store_open_cfg()
+    if sid in {int(x) for x in cfg.get("module_gated_store_ids") or []}:
+        return False
+    return not _store_conf_available(st.data, sid, now)
+
+
+def _shop_info_visible(st, store_id: int, now: int) -> bool:
+    """Whether req_shop_info_array should return this store's info.
+
+    Sending an info struct for a store whose client GetStoreConf(storeId) is nil
+    leaves StoreInfo._fresgCostCfs nil and crashes the client red-point update
+    (StoreHelper.GetRefreshGoodsPrice / GetRedPointVendor for store 801 Vendor
+    on a Furnace 1 account).  Module-gated stores (1101/2401/2601/3401) keep
+    their dedicated gates via _shop_natural_locked."""
+    sid = int(store_id)
+    if _shop_natural_locked(st, sid, now):
+        return False
+    cfg = _store_open_cfg()
+    if sid in {int(x) for x in cfg.get("module_gated_store_ids") or []}:
+        return True
+    return _store_conf_available(st.data, sid, now)
+
+
 def _shop_goods_list(st, store_id: int, now: int | None = None) -> list[dict]:
     now = _now() if now is None else int(now)
     shop = _shop_state(st)
@@ -2559,7 +2658,11 @@ def h_shop_info_array(srv, conn, req):
         st.data.setdefault("shop", {})["info_array_ids"] = ids
         st.data["shop"]["info_array_calls"] = int(
             st.data["shop"].get("info_array_calls", 0)) + 1
-        infos = [_shop_payload(st, sid, now) for sid in ids]
+        # Only stores whose client store_base_conf row is active (omit locked
+        # stores: their StoreInfo._fresgCostCfs stays nil and crashes redpoints).
+        visible = [sid for sid in ids if _shop_info_visible(st, sid, now)]
+        st.data["shop"]["info_array_visible_ids"] = visible
+        infos = [_shop_payload(st, sid, now) for sid in visible]
         st.save()
     return ok(map_info=infos)
 
@@ -2569,7 +2672,7 @@ def h_shop_info(srv, conn, req):
     st = srv.state
     sid = int((req or {}).get("shop_id") or 101)
     now = _now()
-    if _shop_natural_locked(st, sid, now):
+    if _shop_natural_locked(st, sid, now) or _store_base_locked(st, sid, now):
         return ok(code=3503)
     with st.lock:
         info = _shop_payload(st, sid, now)
@@ -2582,7 +2685,7 @@ def h_shop_refresh(srv, conn, req):
     st = srv.state
     sid = int((req or {}).get("shop_id") or 101)
     now = _now()
-    if _shop_natural_locked(st, sid, now):
+    if _shop_natural_locked(st, sid, now) or _store_base_locked(st, sid, now):
         return ok(code=3503)
     with st.lock:
         shop = _shop_state(st)
@@ -2618,7 +2721,7 @@ def h_shop_buy(srv, conn, req):
                 break
     if it is None:
         return ok(code=3503)  # unknown goods: never grant pseudo-items
-    if _shop_natural_locked(st, sid, now):
+    if _shop_natural_locked(st, sid, now) or _store_base_locked(st, sid, now):
         return ok(code=3503)
     if not _shop_cond_ok(st.data, it.get("refresh_condition"), now):
         return ok(code=3503)  # goods not available in the current server-day window

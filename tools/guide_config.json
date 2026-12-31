@@ -560,6 +560,13 @@
  },
  "survivor": {
   "dead_survivor_index": 4,
+  "dead_target": {
+   "bid": 309,
+   "fid": 101,
+   "name_id": 66,
+   "img_id": 106,
+   "source": "game_config_btree_guide_Guide_Plot_StoryLine_8 Guide_Wait_Action ParamName (bid;fid;nameId;modelId) -> GetSidOnFid"
+  },
   "guide_reward_hero": 50006,
   "guide_sick_cure_time": 360,
   "guide_bed_survivor_arise_cd": 720,
