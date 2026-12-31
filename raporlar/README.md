@@ -136,14 +136,33 @@ dosyasının ilk bölümüne bakın.
     + `notify_new_mail_syn`; audit/ledger; legacy 22 + 19 delegasyon;
     `test_natural_triangle_war.py` 130 check. Solo NPC %15, kayıp oranları, NPC seçimi
     ve elmas hızlandırma estimated; rakip ittifak/oyuncu yok.
+  - Frostfire Mine / Frostfire War (MineWar, activity 2417001) (`frostfire_war.py` +
+    `frostfire_war_config.json`): 23 istek ucu + 3 cheat (doğalda 3503) + 24 notify
+    şeması; 7 UTC slot [2,5,11,14,16,18,21], T-600 başvuru, T..T+1800 savaş (180s
+    hazırlık + 1620s), Smelter T+1380; 4 kaynak (8/16/32/200 hız, 8640/17280/34560/4000,
+    guard 315k/1.95M/18.81M, dead_drop 4000/5000/6000), 12 Mine Patrol (75/150 XP,
+    315k..106.92M), 10 Frostfire Skill (5 eşik 200/500/900/1500/2300, iki dal), 6 görev
+    (10k..150k), 40 sıra satırı (4 gün bandı), 10 Smelter ödülü (100k..20k); 240×240
+    harita, 36 damar + 36 patrol + 6 Outburst (mark+10s, 240s ömür); 801 pickup / 802
+    patrol / 803 damar / 804 Smelter / 805 burst march, formasyon + güç doğrulaması,
+    yaralı kahraman (300s, skill 8 -%30), skill 1..10 (aktif skill 9/10, 60s süre / 300s
+    cd), Kathy 7009 (70091/70092/70093/70094; 200k eşik postası), skor tag 1..9, Smelter
+    süre×1000 sıralaması, settlement 100000 tag4 + rank postası (`warzone_day` bandı,
+    second_type 122) + Kathy postası (373) + `warzone_result` + `history`, görev
+    ödülleri event sonuna kadar `get_collect_reward` ile alınır (alınmayanlar gün
+    devrinde birleşik posta 123), gün devri + offline catch-up + SQLite/JSON kalıcılık;
+    audit/ledger; legacy delegasyon; `test_natural_frostfire_war.py` 162 check. Etkinlik
+    günü 7 günlük çapa, harita yerleşimi, 4.0 hücre/s taban hız, deterministik savaş,
+    skill 5/6 tetikleyicileri ve Kathy yüzdeleri estimated; rakip Chief yoktur.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Frostfire War,
-  SLG 3 League, kalan küçük etkinlikler), Arena SLG cross-server (`arena_type=4`),
-  Truck Escort expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal
-  Fırın 1 E2E doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
+- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (SLG 3 League, kalan
+  küçük etkinlikler), Arena SLG cross-server (`arena_type=4`), araştırma tabanlı
+  `troop_limit` ve tam `battle_report`, Truck Escort expert 40/41/42/44 ve 2426002 çok
+  sunuculu zamanlama, Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank`
+  hatasının yeniden testi.
   Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune,
   Başkomutan Ekipmanı/Tılsımı, Arena SLG haftalık sezon settlement, Fortress /
-  Fort War, Triangle War aktivite katmanı ve solo warzone harita katmanı dahil yeni
-  modüller diskte/repoda olup yeniden başlatmada yüklenir.
+  Fort War, Triangle War aktivite katmanı + solo warzone harita katmanı ve Frostfire
+  Mine / Frostfire War dahil yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.

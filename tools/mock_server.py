@@ -83,6 +83,7 @@ import brawl_war  # noqa: E402,F401  (Brawl War / Wild Brawl 2438001)
 import fortune_card  # noqa: E402,F401  (Mia's Fortune / Divination Room 2703001)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
+import frostfire_war  # noqa: E402,F401  (Frostfire Mine / MineWar 2417001)
 import lords_equipment  # noqa: E402,F401  (Chief Gear & Chief Charm: real config progression)
 import heroes  # noqa: E402  (hero progression rules: shards, furnace level cap)
 import hero_skills  # noqa: E402,F401  (hero skill upgrades: real manual item costs)
@@ -560,6 +561,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[triangle_war init] failed: %r" % (_e,), flush=True)
         triangle_pushes = []
+    # Frostfire Mine / Frostfire War (MineWar, activity 2417001): login push
+    # only for natural accounts with Furnace >= 16 on an event day (fresh
+    # Furnace-1 accounts stay at the 56-push baseline).
+    frostfire_pushes = []
+    try:
+        frostfire_pushes = frostfire_war.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[frostfire_war init] failed: %r" % (_e,), flush=True)
+        frostfire_pushes = []
     try:
         _showdown_payloads = alliance_showdown.init_payloads(data, now)
     except Exception as _e:  # noqa: BLE001
@@ -648,6 +658,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *fortune_pushes,
         *fort_pushes,
         *triangle_pushes,
+        *frostfire_pushes,
         ("notify_dailyquests", daily.push_payload(data)),
         ("notify_pet_info", pets.pet_info_push(data)),
         ("notify_pet_ex_info", pets.pet_ex_push(data)),
@@ -1477,6 +1488,11 @@ class MockServer:
                 triangle_war.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[triangle_war tick] failed: %r" % (e,))
+
+            try:
+                frostfire_war.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[frostfire_war tick] failed: %r" % (e,))
 
             try:
                 if homeland.maybe_unlock(self.state, now):

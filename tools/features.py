@@ -93,7 +93,8 @@ def _mail_cover(m: dict) -> dict:
     return {
         "mailid": int(m["id"]), "isread": 1 if m.get("read") else 0,
         "send_time": int(m.get("ts", int(time.time()))), "first_type": int(m.get("type", 1)),
-        "second_type": 0, "attach_statue": 1 if m.get("rewards") else 0,
+        "second_type": int(m.get("second_type", 0) or 0),
+        "attach_statue": 1 if m.get("rewards") else 0,
         "param": b"", "deadline": int(m.get("deadline", 0)),
         "iscollect": 1 if m.get("collected") else 0, "attach_deadline": 0,
         "mailid_new": "",
