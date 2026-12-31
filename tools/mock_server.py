@@ -85,6 +85,7 @@ import infinite_box  # noqa: E402,F401  (Infinite Box activity 2510001, type 251
 import red_packet  # noqa: E402,F401  (Red Packet / Lucky Pouch: 8 real reqs, config-driven)
 import lost_treasurebox  # noqa: E402,F401  (Lost Treasurebox / FiveDaysRecharge 2706)
 import balloon  # noqa: E402,F401  (Balloon / Dead Shot: permanent activity 2965001)
+import souvenir  # noqa: E402,F401  (Souvenir / Birthday Card: backpack collectible cards + wishes)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
 import frostfire_war  # noqa: E402,F401  (Frostfire Mine / MineWar 2417001)
@@ -604,6 +605,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[balloon init] failed: %r" % (_e,), flush=True)
         balloon_pushes = []
+    # Souvenir / Birthday Card: read-only notify_souvenir_info only when the
+    # natural account owns a souvenir card (630001..630020) or has persisted
+    # souvenir records; fresh accounts stay at the 56-push baseline.
+    souvenir_pushes = []
+    try:
+        souvenir_pushes = souvenir.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[souvenir init] failed: %r" % (_e,), flush=True)
+        souvenir_pushes = []
     # Fortress / Fort War (PivotFight): notify_fortwar_activity_init only for
     # natural accounts with a qualifying real alliance (level >= 4); fresh
     # Furnace-1 accounts stay at the 56-push baseline.
@@ -727,6 +737,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *infinite_box_pushes,
         *ltb_pushes,
         *balloon_pushes,
+        *souvenir_pushes,
         *fort_pushes,
         *triangle_pushes,
         *frostfire_pushes,
