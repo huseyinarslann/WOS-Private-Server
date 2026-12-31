@@ -1,0 +1,1086 @@
+{
+ "meta": {
+  "source": "Whiteout Survival 1.35.46 client Lua configs",
+  "generator": "tools/gen_fire_crystal_leak_config.py",
+  "activity_type": 2705,
+  "estimated": [
+   "schedule"
+  ]
+ },
+ "activity": {
+  "id": 2705001,
+  "type": 2705,
+  "name": "flame_and_fangs_ui_01",
+  "duration": [
+   172800,
+   86400
+  ],
+  "ending_reminder_seconds": 43200,
+  "calendar_rewards": [
+   100081,
+   200403,
+   200203,
+   200303
+  ]
+ },
+ "schedule": {
+  "anchor_day": 155,
+  "cycle_seconds": 604800,
+  "preview_seconds": 43200,
+  "active_seconds": 172800,
+  "redeem_seconds": 86400,
+  "estimated": true,
+  "note": "weekly cycle anchored at crystal era day 155 (module 32): preview 12h, active 48h, redeem 24h, gap 84h"
+ },
+ "events": [
+  {
+   "table_id": 1,
+   "condition": [
+    10,
+    70
+   ],
+   "currency": 610601,
+   "activity_id": 2705001,
+   "additional_rewards": [
+    [
+     610601,
+     1
+    ]
+   ],
+   "expired_exchange": [
+    [
+     100013,
+     1
+    ]
+   ],
+   "calendar_rewards": [
+    100081,
+    200403,
+    200203,
+    200303
+   ],
+   "mail": 10069
+  },
+  {
+   "table_id": 2,
+   "condition": [
+    11,
+    330
+   ],
+   "currency": 610601,
+   "activity_id": 2705001,
+   "additional_rewards": [
+    [
+     610601,
+     1
+    ]
+   ],
+   "expired_exchange": [
+    [
+     100013,
+     1
+    ]
+   ],
+   "calendar_rewards": [
+    100082,
+    100081,
+    200403,
+    200203
+   ],
+   "mail": 10069
+  },
+  {
+   "table_id": 3,
+   "condition": [
+    11,
+    1
+   ],
+   "currency": 610601,
+   "activity_id": 2705001,
+   "additional_rewards": [
+    [
+     610601,
+     1
+    ]
+   ],
+   "expired_exchange": [
+    [
+     100113,
+     1
+    ]
+   ],
+   "calendar_rewards": [
+    100081,
+    200403,
+    200203,
+    200303
+   ],
+   "mail": 10069
+  },
+  {
+   "table_id": 4,
+   "condition": [
+    11,
+    155
+   ],
+   "currency": 610601,
+   "activity_id": 2705001,
+   "additional_rewards": [
+    [
+     610601,
+     1
+    ]
+   ],
+   "expired_exchange": [
+    [
+     100113,
+     1
+    ]
+   ],
+   "calendar_rewards": [
+    100081,
+    200403,
+    200203,
+    200303
+   ],
+   "mail": 10069
+  },
+  {
+   "table_id": 5,
+   "condition": [
+    11,
+    225
+   ],
+   "currency": 610601,
+   "activity_id": 2705001,
+   "additional_rewards": [
+    [
+     610601,
+     1
+    ]
+   ],
+   "expired_exchange": [
+    [
+     100113,
+     1
+    ]
+   ],
+   "calendar_rewards": [
+    100083,
+    100081,
+    200403,
+    200203
+   ],
+   "mail": 10069
+  },
+  {
+   "table_id": 6,
+   "condition": [
+    11,
+    323
+   ],
+   "currency": 610601,
+   "activity_id": 2705001,
+   "additional_rewards": [
+    [
+     610601,
+     1
+    ]
+   ],
+   "expired_exchange": [
+    [
+     100113,
+     1
+    ]
+   ],
+   "calendar_rewards": [
+    100082,
+    100083,
+    100081,
+    200403
+   ],
+   "mail": 10069
+  },
+  {
+   "table_id": 7,
+   "condition": [
+    11,
+    491
+   ],
+   "currency": 610601,
+   "activity_id": 2705001,
+   "additional_rewards": [
+    [
+     610601,
+     1
+    ]
+   ],
+   "expired_exchange": [
+    [
+     100113,
+     1
+    ]
+   ],
+   "calendar_rewards": [
+    100082,
+    100083,
+    100081,
+    200403
+   ],
+   "mail": 10069
+  },
+  {
+   "table_id": 8,
+   "condition": [
+    11,
+    701
+   ],
+   "currency": 610601,
+   "activity_id": 2705001,
+   "additional_rewards": [
+    [
+     610601,
+     1
+    ]
+   ],
+   "expired_exchange": [
+    [
+     100113,
+     1
+    ]
+   ],
+   "calendar_rewards": [
+    100082,
+    100083,
+    100081,
+    200403
+   ],
+   "mail": 10069
+  }
+ ],
+ "store": {
+  "2": {
+   "101": {
+    "index": 101,
+    "item": [
+     100081,
+     5
+    ],
+    "price": 5,
+    "limit": 6,
+    "currency": 610601
+   },
+   "102": {
+    "index": 102,
+    "item": [
+     100082,
+     1
+    ],
+    "price": 20,
+    "limit": 2,
+    "currency": 610601
+   },
+   "103": {
+    "index": 103,
+    "item": [
+     200403,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "104": {
+    "index": 104,
+    "item": [
+     200203,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "105": {
+    "index": 105,
+    "item": [
+     200303,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "106": {
+    "index": 106,
+    "item": [
+     100073,
+     1
+    ],
+    "price": 3,
+    "limit": 20,
+    "currency": 610601
+   },
+   "107": {
+    "index": 107,
+    "item": [
+     100015,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "108": {
+    "index": 108,
+    "item": [
+     100025,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "109": {
+    "index": 109,
+    "item": [
+     100034,
+     2
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "110": {
+    "index": 110,
+    "item": [
+     100043,
+     5
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   }
+  },
+  "3": {
+   "201": {
+    "index": 201,
+    "item": [
+     100081,
+     5
+    ],
+    "price": 5,
+    "limit": 6,
+    "currency": 610601
+   },
+   "202": {
+    "index": 202,
+    "item": [
+     200403,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "203": {
+    "index": 203,
+    "item": [
+     200203,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "204": {
+    "index": 204,
+    "item": [
+     200303,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "205": {
+    "index": 205,
+    "item": [
+     100073,
+     1
+    ],
+    "price": 3,
+    "limit": 20,
+    "currency": 610601
+   },
+   "206": {
+    "index": 206,
+    "item": [
+     100115,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "207": {
+    "index": 207,
+    "item": [
+     100125,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "208": {
+    "index": 208,
+    "item": [
+     100134,
+     2
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "209": {
+    "index": 209,
+    "item": [
+     100143,
+     5
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   }
+  },
+  "4": {
+   "301": {
+    "index": 301,
+    "item": [
+     100081,
+     6
+    ],
+    "price": 5,
+    "limit": 6,
+    "currency": 610601
+   },
+   "302": {
+    "index": 302,
+    "item": [
+     200403,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "303": {
+    "index": 303,
+    "item": [
+     200203,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "304": {
+    "index": 304,
+    "item": [
+     200303,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "305": {
+    "index": 305,
+    "item": [
+     200603,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "306": {
+    "index": 306,
+    "item": [
+     100073,
+     1
+    ],
+    "price": 3,
+    "limit": 20,
+    "currency": 610601
+   },
+   "307": {
+    "index": 307,
+    "item": [
+     100115,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "308": {
+    "index": 308,
+    "item": [
+     100125,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "309": {
+    "index": 309,
+    "item": [
+     100134,
+     2
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "310": {
+    "index": 310,
+    "item": [
+     100143,
+     5
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   }
+  },
+  "5": {
+   "401": {
+    "index": 401,
+    "item": [
+     100081,
+     6
+    ],
+    "price": 5,
+    "limit": 6,
+    "currency": 610601
+   },
+   "402": {
+    "index": 402,
+    "item": [
+     100083,
+     8
+    ],
+    "price": 3,
+    "limit": 5,
+    "currency": 610601
+   },
+   "403": {
+    "index": 403,
+    "item": [
+     200403,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "404": {
+    "index": 404,
+    "item": [
+     200203,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "405": {
+    "index": 405,
+    "item": [
+     200303,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "406": {
+    "index": 406,
+    "item": [
+     200603,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "407": {
+    "index": 407,
+    "item": [
+     100073,
+     1
+    ],
+    "price": 3,
+    "limit": 20,
+    "currency": 610601
+   },
+   "408": {
+    "index": 408,
+    "item": [
+     100115,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "409": {
+    "index": 409,
+    "item": [
+     100125,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "410": {
+    "index": 410,
+    "item": [
+     100134,
+     2
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "411": {
+    "index": 411,
+    "item": [
+     100143,
+     5
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   }
+  },
+  "6": {
+   "501": {
+    "index": 501,
+    "item": [
+     100081,
+     7
+    ],
+    "price": 5,
+    "limit": 7,
+    "currency": 610601
+   },
+   "502": {
+    "index": 502,
+    "item": [
+     100083,
+     8
+    ],
+    "price": 3,
+    "limit": 5,
+    "currency": 610601
+   },
+   "503": {
+    "index": 503,
+    "item": [
+     100082,
+     1
+    ],
+    "price": 20,
+    "limit": 2,
+    "currency": 610601
+   },
+   "504": {
+    "index": 504,
+    "item": [
+     200403,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "505": {
+    "index": 505,
+    "item": [
+     200203,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "506": {
+    "index": 506,
+    "item": [
+     200303,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "507": {
+    "index": 507,
+    "item": [
+     200603,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "508": {
+    "index": 508,
+    "item": [
+     100073,
+     1
+    ],
+    "price": 3,
+    "limit": 20,
+    "currency": 610601
+   },
+   "509": {
+    "index": 509,
+    "item": [
+     100115,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "510": {
+    "index": 510,
+    "item": [
+     100125,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "511": {
+    "index": 511,
+    "item": [
+     100134,
+     2
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "512": {
+    "index": 512,
+    "item": [
+     100143,
+     5
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   }
+  },
+  "7": {
+   "601": {
+    "index": 601,
+    "item": [
+     100081,
+     8
+    ],
+    "price": 5,
+    "limit": 8,
+    "currency": 610601
+   },
+   "602": {
+    "index": 602,
+    "item": [
+     100083,
+     8
+    ],
+    "price": 3,
+    "limit": 5,
+    "currency": 610601
+   },
+   "603": {
+    "index": 603,
+    "item": [
+     100082,
+     1
+    ],
+    "price": 20,
+    "limit": 3,
+    "currency": 610601
+   },
+   "604": {
+    "index": 604,
+    "item": [
+     200403,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "605": {
+    "index": 605,
+    "item": [
+     200203,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "606": {
+    "index": 606,
+    "item": [
+     200303,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "607": {
+    "index": 607,
+    "item": [
+     200603,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "608": {
+    "index": 608,
+    "item": [
+     100073,
+     1
+    ],
+    "price": 3,
+    "limit": 20,
+    "currency": 610601
+   },
+   "609": {
+    "index": 609,
+    "item": [
+     100115,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "610": {
+    "index": 610,
+    "item": [
+     100125,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "611": {
+    "index": 611,
+    "item": [
+     100134,
+     2
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "612": {
+    "index": 612,
+    "item": [
+     100143,
+     5
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   }
+  },
+  "8": {
+   "701": {
+    "index": 701,
+    "item": [
+     100081,
+     9
+    ],
+    "price": 5,
+    "limit": 8,
+    "currency": 610601
+   },
+   "702": {
+    "index": 702,
+    "item": [
+     100083,
+     9
+    ],
+    "price": 3,
+    "limit": 5,
+    "currency": 610601
+   },
+   "703": {
+    "index": 703,
+    "item": [
+     100082,
+     2
+    ],
+    "price": 30,
+    "limit": 2,
+    "currency": 610601
+   },
+   "704": {
+    "index": 704,
+    "item": [
+     200403,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "705": {
+    "index": 705,
+    "item": [
+     200203,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "706": {
+    "index": 706,
+    "item": [
+     200303,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "707": {
+    "index": 707,
+    "item": [
+     200603,
+     2
+    ],
+    "price": 4,
+    "limit": 5,
+    "currency": 610601
+   },
+   "708": {
+    "index": 708,
+    "item": [
+     100073,
+     1
+    ],
+    "price": 3,
+    "limit": 20,
+    "currency": 610601
+   },
+   "709": {
+    "index": 709,
+    "item": [
+     100115,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "710": {
+    "index": 710,
+    "item": [
+     100125,
+     1
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "711": {
+    "index": 711,
+    "item": [
+     100134,
+     2
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   },
+   "712": {
+    "index": 712,
+    "item": [
+     100143,
+     5
+    ],
+    "price": 1,
+    "limit": 30,
+    "currency": 610601
+   }
+  }
+ },
+ "refresh": {
+  "2705001": {
+   "activity_id": 2705001,
+   "quest_num": 999,
+   "quality_rate": [
+    5,
+    10000
+   ],
+   "type_num": [
+    11,
+    2,
+    2
+   ],
+   "upgrade_require": 0,
+   "upgrade_specify": []
+  }
+ },
+ "rules": {
+  "activity_id": 2705001,
+  "currency_item": 610601,
+  "leak_event_type": 11,
+  "leak_event_ids": [
+   11001,
+   11002,
+   11003,
+   11004,
+   11005,
+   11006,
+   11007,
+   11008,
+   11009,
+   11010
+  ],
+  "additional_rewards": [
+   [
+    610601,
+    1
+   ]
+  ],
+  "store_tables": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ }
+}

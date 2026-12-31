@@ -175,7 +175,7 @@ def _type_plan(level_row: dict, rng: random.Random) -> list:
 
 
 def _gen_event(st, it: dict, etype: int, now: int, rng: random.Random,
-               specify_id: int | None = None) -> dict | None:
+               specify_id: int | None = None, row_override: dict | None = None) -> dict | None:
     cfg = config()
     evs_cfg = cfg.get("events") or {}
     lvl = _int(it.get("radar_level"), 1)
@@ -187,7 +187,8 @@ def _gen_event(st, it: dict, etype: int, now: int, rng: random.Random,
         if specify_id not in used and str(specify_id) in evs_cfg:
             erow = evs_cfg[str(specify_id)]
     else:
-        qr = [(_int(a), _int(b)) for a, b in (row.get("quality_rate") or []) if _int(b) > 0]
+        qr_src = row_override if isinstance(row_override, dict) else row
+        qr = [(_int(a), _int(b)) for a, b in (qr_src.get("quality_rate") or []) if _int(b) > 0]
         q = _weighted(qr, rng) if qr else None
         base = [r for r in evs_cfg.values()
                 if _int(r.get("type")) == _int(etype) and _int(r.get("pool")) == 0
@@ -215,28 +216,87 @@ def _gen_event(st, it: dict, etype: int, now: int, rng: random.Random,
     return ev
 
 
-def _topup(st, it: dict, now: int, rng: random.Random) -> list:
-    """Fill the board up to the current radar level's quest_num."""
+def _leak_pool(st, now: int):
+    """FireCrystalLeak radar pool override while the event is ACTIVE (natural
+    or legacy; the schedule anchor is day 155 so early accounts are unaffected).
+    Returns (pool_row, serial).  intel_event_refresh[2705001] has quest_num 999
+    ("no level cap"); the board cap is the sum of type_num highs (2)."""
+    try:
+        import fire_crystal_leak as _leak
+        ov, serial = _leak.radar_override(st.data, now)
+    except Exception:  # noqa: BLE001
+        return None, None
+    if isinstance(ov, dict):
+        tn = [_int(x) for x in (ov.get("type_num") or [])]
+        cap = sum(tn[i + 2] for i in range(0, len(tn) - 2, 3))
+        row = dict(ov)
+        # intel_event_refresh stores quality_rate as a flat [quality, weight]
+        # list (same layout as quality_rate in intel_radar_config rows is
+        # parsed there as pairs); normalise to pairs for _gen_event.
+        qr = ov.get("quality_rate") or []
+        if qr and not isinstance(qr[0], (list, tuple)):
+            qr = [[_int(qr[i]), _int(qr[i + 1])] for i in range(0, len(qr) - 1, 2)]
+        row["quality_rate"] = qr
+        row["quest_num"] = max(1, _int(cap))
+        return row, serial
+    return None, serial
+
+
+def _sync_leak_board(st, it: dict, now: int) -> list:
+    """Switch the intel board between the radar-level pool and the
+    FireCrystalLeak event pool (type 11). Returns removed event ids."""
+    _ov, serial = _leak_pool(st, now)
+    cur = it.get("leak_serial")
     evs_cfg = config().get("events") or {}
+
+    def _etype(ev):
+        r = evs_cfg.get(str(_int(ev.get("event_id")))) or {}
+        return _int(r.get("type"))
+
+    removed: list = []
+    if serial is not None and cur != serial:
+        for k in list((it.get("events") or {}).keys()):
+            ev = it["events"][k]
+            if _etype(ev) != 11:
+                it["events"].pop(k, None)
+                removed.append(_int(ev.get("id")))
+        it["leak_serial"] = serial
+    elif serial is None and cur is not None:
+        for k in list((it.get("events") or {}).keys()):
+            ev = it["events"][k]
+            if _etype(ev) == 11:
+                it["events"].pop(k, None)
+                removed.append(_int(ev.get("id")))
+        it["leak_serial"] = None
+    return removed
+
+
+def _topup(st, it: dict, now: int, rng: random.Random) -> list:
+    """Fill the board up to the current radar level's quest_num (or the
+    FireCrystalLeak event pool while the event is ACTIVE)."""
+    evs_cfg = config().get("events") or {}
+    _sync_leak_board(st, it, now)
     row = _level_row(_int(it.get("radar_level"), 1))
-    qn = max(1, _int(row.get("quest_num")) or 1)
+    ov, _serial = _leak_pool(st, now)
+    pool_row = ov if ov is not None else row
+    qn = max(1, _int(pool_row.get("quest_num")) or 1)
     events = it.setdefault("events", {})
     active = [ev for ev in events.values()
               if _int(ev.get("expire_ts")) <= 0 or _int(ev.get("expire_ts")) > int(now)]
     new: list = []
     used = {_int(ev.get("event_id")) for ev in events.values()}
-    for spec in (row.get("upgrade_specify") or []):
+    for spec in (pool_row.get("upgrade_specify") or []):
         if len(active) >= qn:
             break
         spec = _int(spec)
         if spec in used or str(spec) not in evs_cfg:
             continue
-        ev = _gen_event(st, it, 0, now, rng, specify_id=spec)
+        ev = _gen_event(st, it, 0, now, rng, specify_id=spec, row_override=ov)
         if ev:
             new.append(ev)
             active.append(ev)
             used.add(spec)
-    plan = _type_plan(row, rng)
+    plan = _type_plan(pool_row, rng)
     counts: dict = {}
     for ev in active:
         r = evs_cfg.get(str(_int(ev.get("event_id")))) or {}
@@ -247,13 +307,13 @@ def _topup(st, it: dict, now: int, rng: random.Random) -> list:
             break
         if counts.get(_int(t), 0) >= plan.count(t):
             continue
-        ev = _gen_event(st, it, _int(t), now, rng)
+        ev = _gen_event(st, it, _int(t), now, rng, row_override=ov)
         if ev:
             new.append(ev)
             active.append(ev)
             counts[_int(t)] = counts.get(_int(t), 0) + 1
     guard = 0
-    while len(active) < qn and guard < 20:
+    while len(active) < qn and guard < 20 and ov is None:
         guard += 1
         ev = (_gen_event(st, it, 1, now, rng) or _gen_event(st, it, 2, now, rng)
               or _gen_event(st, it, 3, now, rng))
@@ -304,6 +364,8 @@ def ensure_state(st, now: int | None = None) -> bool:
         changed = False
         if _expire(it, now):
             changed = True
+        if _sync_leak_board(st, it, now):
+            changed = True
         if _topup(st, it, now, _RNG):
             changed = True
         it["last_tick"] = now
@@ -318,16 +380,18 @@ def tick(srv, conn, now: int | None = None) -> bool:
     with st.lock:
         it = _state(st, now)
         gone = _expire(it, now)
+        mode_gone = _sync_leak_board(st, it, now)
         new = _topup(st, it, now, _RNG)
-        if gone or new:
+        if gone or new or mode_gone:
             st.save()
         net = _int(it.get("next_event_time"))
-    if gone:
-        push(srv, conn, "notify_intelligence_events_del", {"ids": gone})
+    if gone or mode_gone:
+        push(srv, conn, "notify_intelligence_events_del",
+             {"ids": list(gone) + list(mode_gone)})
     if new:
         push(srv, conn, "notify_intelligence_events",
              {"events": _events_map(new), "next_event_time": net})
-    return bool(gone or new)
+    return bool(gone or new or mode_gone)
 
 
 # ---------------------------------------------------------------------------
@@ -414,6 +478,13 @@ def h_intel_receive(srv, conn, req):
         old_power = _int(it.get("power_level"), 1)
         levelled, up_rewards, removed, new_events = _add_exp_and_level(st, it, 1, now, _RNG)
         total = list(ev.get("rewards") or []) + list(up_rewards)
+        # FireCrystalLeak intel events (type 11) additionally grant the event
+        # currency (intel_event_config.event_additional_rewards, 610601 x1).
+        try:
+            import fire_crystal_leak as _leak
+            total += _leak.additional_rewards(st.data, _int(ev.get("event_id")), now)
+        except Exception:  # noqa: BLE001
+            pass
         out, res_add, bag_add = _grant(st, total)
         pl = _power_for(it["total_received"])
         it["power_level"] = pl
@@ -455,8 +526,15 @@ def h_intel_receive_onekey(srv, conn, req):
         done = [ev for ev in (it.get("events") or {}).values() if _int(ev.get("status")) == 2]
         ids = sorted(_int(ev.get("id")) for ev in done)
         pairs: list = []
+        try:
+            import fire_crystal_leak as _leak
+        except Exception:  # noqa: BLE001
+            _leak = None
         for ev in done:
             pairs.extend((_int(a), _int(b)) for a, b in (ev.get("rewards") or []))
+            if _leak is not None:
+                pairs.extend((_int(a), _int(b)) for a, b in
+                             _leak.additional_rewards(st.data, _int(ev.get("event_id")), now))
         for eid in ids:
             (it.get("events") or {}).pop(str(eid), None)
         old_power = _int(it.get("power_level"), 1)

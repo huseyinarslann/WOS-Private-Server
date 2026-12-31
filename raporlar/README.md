@@ -28,10 +28,15 @@ dosyasının ilk bölümüne bakın.
     çapalı 4 faz × 48 saat (estimated), 2 görev (137 toplama / 122 radar; estimated),
     5 hediye (500 elmas → 720001), 5-6-6-6 takas (jeton → 100081 ve kaynaklar),
     `notify_spar_laboratory_*`, 9951-9956 kodları, audit/ledger; test 47).
+  - FireCrystalLeak / Flame and Fangs (`fire_crystal_leak.py`: activity 2705001 tip 2705,
+    gün 155 çapalı haftalık çizelge (estimated: 12s önizleme / 48s aktif / 24s redeem /
+    84s boşluk), 8 mağaza tablosu + 76 satır, 610601 para birimi, 10 tip-11 intel olayı,
+    radar ACTIVE havuzu, ek 610601 ödülü, döngü sonu dönüşümü, 10201/10202/51/3503,
+    audit/ledger, legacy delegasyon; test 45).
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: Firecrystal Week/mission kaynakları ve FireCrystalLeak etkinliği
-  (hâlâ generic `features_more`, doğalda 3503), kalan `features_more` etkinlik aileleri,
-  Arena SLG haftalık sezon/cross-server, Android doğal Fırın 1 E2E doğrulaması ve
-  Showdown `UpdateRank` hatasının yeniden testi.
+- Açık ana başlıklar: Firecrystal Week/mission kaynakları (hâlâ generic `features_more`,
+  doğalda 3503), kalan `features_more` etkinlik aileleri, Arena SLG haftalık
+  sezon/cross-server, Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank`
+  hatasının yeniden testi.

@@ -200,7 +200,7 @@ a SQLite record/audit layer.
   T11/T12 training and upgrades on the researched crystal unlock tech
   (7007/8007/9007, 10006/11006/12006 -> 3503 until unlocked). Details:
   `raporlar/PROJECT_STATUS.md` section 24. Limits: the Firecrystal Week/mission
-  sources and the FireCrystalLeak event remain generic `features_more` endpoints.
+  sources remain generic `features_more` endpoints.
 - **Spar Laboratory (FireCrystalLab, activities 2602001-2602004):**
   `tools/spar_laboratory.py` + `tools/spar_laboratory_config.json` (4 phases,
   2 quests, 5 gifts, 5-6-6-6 exchanges each). Schedule (estimated): crystal era
@@ -217,6 +217,24 @@ a SQLite record/audit layer.
   radar/intel events for task_type 122; num progress = +1 unit, limit 5).
   State persists per phase, audit/ledger, legacy fixtures delegate to
   `features_more`. Details: `raporlar/PROJECT_STATUS.md` section 25.
+- **FireCrystalLeak ("Flame and Fangs", activity 2705001, type 2705):**
+  `tools/fire_crystal_leak.py` + `tools/fire_crystal_leak_config.json` (8 shop
+  tables / 76 `intel_event_store` rows, currency 610601, 10 type-11 intel
+  events). Schedule (estimated): weekly cycle anchored at crystal era day 155
+  (preview 12h, active 48h, redeem 24h, gap 84h); `notify_spar_leak_info`
+  pushed while a cycle is live (day 155+; fresh account stays at 56 pushes),
+  `tick` advances PREVIEW→ACTIVE→REDEEM→END with `fire_crystal_leak_stage`
+  audit. `req_spar_leak_buy` opens in ACTIVE/REDEEM: stock `limit - bought`
+  (10201), locked 10202, item/currency errors 3503/51; 610601 is spent, the
+  configured item is granted via `experts._grant_pairs`, `buy_info` persists,
+  `fire_crystal_leak_buy` audit + backpack/resource pushes. Leftover 610601 is
+  converted at cycle end via the table row's `event_expired_item_exchange`
+  (100013/100113) with `fire_crystal_leak_expire` audit. While ACTIVE the
+  radar pool switches to 2 type-11 events (quality 5, `intel_config` power
+  gate; normal board restored afterwards) and completed type-11 intel events
+  grant the extra 610601 x1. Shop table follows the cycle-start server day
+  (3→4→5→6→7→8 at days 1/155/225/323/491/701). Legacy fixtures delegate to
+  `features_more`. Details: `raporlar/PROJECT_STATUS.md` section 26.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -333,9 +351,12 @@ WOS-Private-Server/
 │  ├─ spar_purify_config.json       # 9 daily tiers, 5 weekly brackets, gates
 │  ├─ spar_laboratory.py            # Spar Laboratory activity 2602001..2602004
 │  ├─ spar_laboratory_config.json   # 4 phases: quests, gifts, exchanges, schedule
+│  ├─ fire_crystal_leak.py          # FireCrystalLeak (Flame and Fangs) 2705001
+│  ├─ fire_crystal_leak_config.json # 8 tables, 76 store rows, type-11 pool, schedule
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
+│  ├─ gen_fire_crystal_leak_config.py # firecrystal leak config generator
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition patch
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
@@ -608,8 +629,7 @@ katmanı ile çalışır.
   `features_live._start_barrack` doğal T11/T12 eğitim ve yükseltmelerini araştırılan
   crystal açılış teknolojisine bağlar (7007/8007/9007, 10006/11006/12006 → açılmadan
   3503). Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 24. Limitler: Firecrystal
-  Week/mission kaynakları ve FireCrystalLeak etkinliği hâlâ generic `features_more`
-  uçlarıdır.
+  Week/mission kaynakları hâlâ generic `features_more` uçlarıdır.
 - **Spar Laboratory (FireCrystalLab, activity 2602001-2602004):**
   `tools/spar_laboratory.py` + `tools/spar_laboratory_config.json` (4 faz; her biri
   2 görev, 5 hediye, 5-6-6-6 takas). Çizelge (estimated): kristal çağı çapası =
@@ -625,6 +645,24 @@ katmanı ile çalışır.
   ilerleme = +1 birim, limit 5). State faz başına kalıcı, audit/ledger, legacy
   fixture'lar `features_more`'a delege edilir. Ayrıntı: `raporlar/PROJECT_STATUS.md`
   bölüm 25.
+- **FireCrystalLeak ("Flame and Fangs", activity 2705001, tip 2705):**
+  `tools/fire_crystal_leak.py` + `tools/fire_crystal_leak_config.json` (8 mağaza
+  tablosu / 76 `intel_event_store` satırı, para birimi 610601, 10 tip-11 intel
+  olayı). Çizelge (estimated): kristal çağı gün 155 çapalı haftalık döngü
+  (önizleme 12s, aktif 48s, redeem 24s, boşluk 84s); döngü canlıyken
+  `notify_spar_leak_info` push edilir (gün 155+; taze hesap 56 push kalır), `tick`
+  PREVIEW→ACTIVE→REDEEM→END ilerletir ve `fire_crystal_leak_stage` audit yazar.
+  `req_spar_leak_buy` ACTIVE/REDEEM'de açık: stok `limit - bought` (10201), kapalı
+  10202, ürün/para hataları 3503/51; 610601 düşülür, config'teki ürün
+  `experts._grant_pairs` ile verilir, `buy_info` kalıcıdır, `fire_crystal_leak_buy`
+  audit + backpack/resource push edilir. Döngü sonunda kalan 610601 tablo satırının
+  `event_expired_item_exchange` değeriyle (100013/100113) dönüştürülür
+  (`fire_crystal_leak_expire` audit). ACTIVE boyunca radar havuzu 2 tip-11 olaya
+  geçer (kalite 5, `intel_config` güç kapısı; sonra normal board geri gelir) ve
+  tamamlanan tip-11 intel olayları ek 610601 x1 verir. Mağaza tablosu döngü
+  başlangıç gününe göre seçilir (gün 1/155/225/323/491/701 → tablo 3/4/5/6/7/8).
+  Legacy fixture'lar `features_more`'a delege edilir. Ayrıntı:
+  `raporlar/PROJECT_STATUS.md` bölüm 26.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -742,9 +780,12 @@ WOS-Private-Server/
 │  ├─ spar_purify_config.json       # 9 günlük kademe, 5 haftalık aralık, kapılar
 │  ├─ spar_laboratory.py            # Spar Laboratory etkinliği 2602001..2602004
 │  ├─ spar_laboratory_config.json   # 4 faz: görev, hediye, takas, çizelge
+│  ├─ fire_crystal_leak.py          # FireCrystalLeak (Flame and Fangs) 2705001
+│  ├─ fire_crystal_leak_config.json # 8 tablo, 76 mağaza satırı, tip-11 havuzu, çizelge
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
+│  ├─ gen_fire_crystal_leak_config.py # firecrystal leak config üreticisi
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition eki
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json

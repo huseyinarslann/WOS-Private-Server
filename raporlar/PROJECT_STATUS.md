@@ -32,8 +32,12 @@
 > (activity 2602001-2602004): 4 faz × 48 saat (gün 155 çapası), 2 görev (137 toplama,
 > 122 radar), 5 hediye (500 elmas → 720001 jeton), 5-6-6-6 takas (jeton → 100081 ve
 > kaynaklar), `notify_spar_laboratory_*`, audit/ledger, `test_natural_spar_laboratory`
-> **47** check. Canlı 30101 sunucusu 31.12.2026 14:01'de yeniden açıldı (PID 16332;
-> cihaz bağlı, heartbeat akıyor). Ayrıntı bölüm 22-25.
+> **47** check. Ardından **FireCrystalLeak / Flame and Fangs** etkinliği (activity
+> 2705001, tip 2705): 8 tablo, 76 mağaza satırı, 10 tip-11 intel olayı, 610601 mağaza
+> para birimi + ek ödül + döngü sonu dönüşümü, radar ACTIVE havuzu, `notify_spar_leak_info`
+> / `req_spar_leak_buy`, audit/ledger, `test_natural_firecrystal_leak` **45** check.
+> Canlı 30101 sunucusu 31.12.2026 14:01'de yeniden açıldı (PID 16332; cihaz bağlı,
+> heartbeat akıyor). Ayrıntı bölüm 22-26.
 
 ## Durum lejantı
 - ✅ Tamam (gerçek config + state + audit + test + mümkünse canlı doğrulama)
@@ -958,6 +962,111 @@
     `spar_laboratory` değişiklikleri diskte olup bir sonraki yeniden başlatmada yüklenir
     (cihaz oturumu kesilmedi).
 
+### 26) FireCrystalLeak etkinliği (Flame and Fangs, activity 2705001, tip 2705) — 31.12.2026
+- **Client kanıtı:** `activity_prefab[2705001]`: activity_type 2705, ad
+  `flame_and_fangs_ui_01`, `duration=[172800, 86400]` (48 saat aktif, 24 saat redeem),
+  `ending_reminder_seconds=43200` (12 saat önizleme). `intel_event_config` 8 satır
+  (`table_id` 1..8): koşullar `[10,70]`, `[11,330]`, `[11,1]`, `[11,155]`, `[11,225]`,
+  `[11,323]`, `[11,491]`, `[11,701]`; tümü currency 610601, activity_id 2705001,
+  `event_additional_rewards [610601,1]`, mail 10069; `event_expired_item_exchange`
+  satır 1/2 `[100013,1]`, diğerleri (ConfigMeta default) `[100113,1]`; calendar_rewards
+  satır bazında override. `intel_event_store` 76 satır (tablolar 2..8: 10/9/10/11/12/12/12);
+  ör. tablo 5: 402 = 100083 x8 / 3 (limit 5); tablo 6: 503 = 100082 x1 / 20 (limit 2);
+  tablo 8: 701 100081 x9/5, 702 100083 x9/3, 703 100082 x2/30. `intel_event_refresh[2705001]`:
+  quest_num 999, `quality_rate [5,10000]`, `type_num [11,2,2]` (2 adet tip-11 intel olayı),
+  upgrade_require 0. `intel_config` tip 11 = 11001..11010 (power_level 1..10, kalite 5,
+  existence 54000s, beat_reward).
+- **Protokol / client davranışı (`FireCrystalLeakCtrl`, `RadarRead`,
+  `FireCrystalLeakHelper`, `FireCrystalLeakActiveSubPanel`, `ShopItem`):**
+  - `notify_spar_leak_info {base{id, serial_no, cur_stage_idx, stage_ts[4]},
+    buy_info[*item()], table_id}`. Client aşamayı `stage_ts[cur_stage_idx+1] <= now`
+    olunca ilerletir: STAGE PREVIEW=1, ACTIVE=2, REDEEM=3, END=4; `stage_ts` =
+    [döngü başı, önizleme sonu, aktif sonu, redeem sonu]. `buy_info` auto-map (`*item()`)
+    = {mağaza index: alınan adet}; client mağaza stoğunu `limit_num - bought` hesaplar.
+  - `req_spar_leak_buy {activity_id, index, count} -> {code}`; yanıt şemasında yalnız
+    `code` var, `request_data`'yı client NetMsg kendi ekler (`_OnSyncExchangeResult`
+    `request_data.index/count` okur). Client hata kodları: 10202 `err_spar_leak_locked`
+    (etkinlik/aşama kapalı), 10201 `err_spar_leak_not_enough_count` (stok aşımı);
+    sunucu ayrıca bilinmeyen index/count<=0 → 3503, 610601 yetersiz → 51.
+  - Mağaza tablosu `RadarRead.GetActivityEventConfigByWarZoneDays` mantığıyla seçilir:
+    satırlar `table_id` sırasıyla tersten taranır, koşulu tutan ilk satır (gün >= eşik)
+    seçilir → gün 1..154 tablo 3, 155..224 tablo 4, 225..322 tablo 5, 323..490 tablo 6,
+    491..700 tablo 7, 701+ tablo 8 (satır 1/2 diğerleri tarafından gölgelenir). Tablo
+    döngü başına bir kez (döngü başlangıç günü) sabitlenir.
+- **Config:** `tools/gen_fire_crystal_leak_config.py` → `tools/fire_crystal_leak_config.json`
+  (activity, schedule estimated, events 8, store 76, refresh, rules).
+- **`tools/fire_crystal_leak.py`:**
+  - State `data["fire_crystal_leak"] = {serial_no, start, stage_idx, table_id,
+    buy_info:{index:count}, expired_exchange?}`; yeni haftalık döngüde sıfırlanır.
+  - **Çizelge (estimated):** çapa = sunucu günü 155 (modül 32 / kristal çağı); 604800s
+    haftalık döngü: PREVIEW 43200s, ACTIVE 172800s, REDEEM 86400s, kalan 302400..604800s
+    boşluk (END). Client yalnız sunucunun push ettiği `stage_ts`'i kullandığından çapa
+    config'te yoktur; `activity_prefab` süreleri + gün 155 çapası kullanıldı.
+    `init_pushes` yalnız önizleme/aktif/redeem boyunca (gün 155+) `notify_spar_leak_info`
+    push eder (taze hesap 56 push; gün 155+ +1). `tick` aşama/segment değişiminde state
+    günceller, `fire_crystal_leak_stage` audit (`estimated_schedule:true`, stage_ts,
+    table_id) yazar ve push eder; aynı aşamada tekrar audit/push yok.
+  - **Mağaza (`h_req_spar_leak_buy`, doğal):** ACTIVE(2) ve REDEEM(3) açık; activity_id
+    yanlış/aşama dışı → 10202; tablo satırı yok/count<=0 → 3503; `bought+count > limit`
+    → 10201; 610601 (currency) yetersiz → 51; 610601 düşülür, ürün `item[0]` ×
+    `item[1]*count` `experts._grant_pairs` ile verilir (backpack/kaynak), `buy_info`
+    güncellenir, `fire_crystal_leak_buy` audit (index, count, cost, currency, rewards,
+    table_id, stage, serial_no), `notify_backpack_update` del/add + gerekiyorsa
+    `notify_resource_update` push edilir. Legacy fixture `features_more`'a delege edilir.
+  - **Döngü sonu (END):** kalan 610601, o döngünün `event_expired_item_exchange` çiftiyle
+    (`[hedef_item, birim_başı_adet]`; tablo 4 → 100113 x1) dönüştürülür; state stage 4 +
+    `expired_exchange`, `fire_crystal_leak_stage` (END) + `fire_crystal_leak_expire`
+    audit, backpack del/add push. Boşlukta tick tekrar dönüştürmez; çevrimdışı kalıp
+    yeni döngüye geçilirse eski döngü önce sonlandırılır.
+  - **Radar entegrasyonu:** ACTIVE boyunca `intel_event_refresh[2705001]` havuzu:
+    `type_num [11,2,2]` → 2 tip-11 olay (quest_num 999 yerine board cap 2; kalite
+    [5,10000], power_level sınırı `intel_config`). `radar.py` `_sync_leak_board` /
+    `_leak_pool` ile ACTIVE'e girerken normal olaylar silinip tip-11 olaylar üretilir,
+    ACTIVE'den çıkınca tip-11 olaylar silinip normal radar havuzu doldurulur (del/events
+    push). Tip-11 intel olayı `req_intelligence_receive` / `receive_onekey` ile
+    alındığında `event_additional_rewards` = 610601 x1 eklenir (audit `intel_receive` /
+    `intel_receive_onekey` rewards içinde görünür).
+- **Entegrasyon:** `mock_server.py` (import, init `leak_pushes`, tick), `radar.py`
+  (`_leak_pool`, `_sync_leak_board`, `_topup`/tick/receive kancaları, quality_rate
+  normalizasyonu, `tick` dönüşü mode_gone), `smoke_handlers.py` allowlist 10201/10202;
+  güncellenen testler: `test_natural_spar_laboratory` (gün 155 init 57→58: +1 leak push),
+  `test_natural_refine_science` (gün 226 restart 60→61, gün 702 restart 61→62),
+  `test_natural_unlock_module` (gün 702 init/restart 60→61).
+- **`tools/test_natural_firecrystal_leak.py` → PASS 45:** config (activity/schedule/
+  event 8 satır/store 76/refresh tip 11 / key satırlar); gün eşikleri tablo 3→8;
+  saf çizelge (aşama sınırları, serial, radar_override, init_pushes read-only); tick
+  yaşam döngüsü (preview→active→redeem→gap→yeni döngü, audit, push, tekillik, kalan
+  610601 x7 → 100113 x7, boşlukta tekrar yok, çevrimdışı gap atlama); HTTP doğal sunucu
+  (gün 1 56 push + kilit 10202; gün 156 58 push + stage 2/table 4; tick state/audit/push;
+  radar havuzu 2 tip-11; mağaza: 51/3503/10202, 301 x2/x4, limit 10201, 302 x1, login
+  buy_info; REDEEM fake saat ile 303 x1, gap 10202; tip-11 receive/onekey 610601
+  ek ödülü, radar level 2; radar REDEEM'de normal havuza dönüş, ACTIVE'de tip-11'e
+  dönüş; legacy delegasyon code 0 + state/audit yok).
+- **Regresyon:** `test_natural_spar_laboratory` 47, `test_natural_spar_purify` 60,
+  `test_natural_refine_science` 51, `test_natural_unlock_module` 51, `test_natural_midgame`
+  23, `test_natural_gear_source` 8, `test_natural_arena_slg` 60, `test_natural_early_game`
+  94, `test_natural_guards` 73, `test_new_player_start` 50, `test_fresh_e2e` 52,
+  `test_economy_db` 60, `test_research` 34, `test_main_module_import` 5, `test_family_shops`
+  8, `test_radar` 25, `test_hospital_vip` 61, `test_pets` 97, `test_natural_travel_gate`
+  36, `test_natural_arsenal_gate` 17, `test_natural_alliance_showdown_gate` 16,
+  `test_natural_alliance_duel_gate` 27, `test_natural_capital_war_gate` 31,
+  `test_natural_arena_unlock` 30, `test_natural_guide` 42, `test_natural_snow_guide` 37,
+  `test_garden_activity` 34, `test_event_calendar` 14, `smoke_handlers` 2082/2082
+  (legacy + natural) PASS; `audit_natural_freebies` içinde `req_spar_leak_buy`/leak
+  mutasyonu yok. (`test_live_stage6` eski legacy beklentisi star 5 iken admin
+  full_village star 30 üretiyor; bu turdan bağımsız mevcut durum.)
+- **Limitler / dürüst notlar:**
+  - Çizelge `estimated` (gün 155 çapası + haftalık 12h/48h/24h + 84h boşluk); client
+    config'te etkinlik takvimi yok, client yalnız sunucu stage_ts'ini kullanır.
+  - `event_expired_item_exchange` için `[item, adet]` çifti "kalan 1 para birimi →
+    belirtilen item x adet" olarak yorumlandı (systemconfig `expired_item_exchange` map
+    deseni ve alan adından; kesin oran gerçek sunucuda farklıysa yalnız bu dönüşüm değişir).
+  - Radar havuzu tip-11 olaylarını `intel_config.power_level` sınırına göre üretir;
+    düşük radar gücünde (power_level 1) yalnız 11001 uygun olduğundan board 2 yerine
+    1 tip-11 olay içerebilir (tick ilerledikçe uygun olaylar tamamlanır). Canlı 30101
+    süreci 14:01'deki kodla (PID 16332) çalışıyor; bu turdaki FireCrystalLeak modülü
+    diskte ve repoda, yeniden başlatmada yüklenir (cihaz oturumu kesilmedi).
+
 ## Sistem matrisi (özet)
 
 | Alan | Durum | Not / Kanıt |
@@ -970,7 +1079,7 @@
 | Kaynak üretimi / offline birikim | 🟡 | `economy.py` çalışıyor; output katsayıları `estimated` (client config'te yok) |
 | Survivor atama/çalışma | ✅/🟡 | doğrulama + push + audit; `guide.py` Survivors_Join gerçek yatak (308/102) şartıyla 0/2/3 survivor ekler, Plot_StoryLine step 8 4. survivor'ı öldürür; hastane/ileri cure akışı geniş test bekliyor |
 | Araştırma ağacı | ✅/🟡 | `research.py` config maliyet/süre/ön koşul + tick; 10011 doğal test; tüm ağaç geniş test bekliyor |
-| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Kaynak/kapı (bölüm 24): `spar_purify.py` (bina 336; günlük 9 kademe → 100081, haftalık 100082, %50 ilk işlem indirimi, 10051-10055 kodları), mağaza 1101 (106/100081 → 100083, `count`, gün 225 açılışı, ürün `refresh_condition`), bina 336 gün 155 kapısı, kışla T11/T12 eğitim/yükseltme kapısı (7007/8007/9007, 10006/11006/12006); `test_natural_spar_purify` **60**; Spar Laboratory etkinliği (bölüm 25): `spar_laboratory.py` + `spar_laboratory_config.json` (activity 2602001-2602004, 4 faz × 48s, görev 137/122, hediye 500 elmas → 720001, takaslar, `notify_spar_laboratory_*`, 9951-9956 kodları, radar/toplama kancaları, audit/ledger); `test_natural_spar_laboratory` **47**. Kalan: Firecrystal Week/mission (100083) + FireCrystalLeak etkinliği, UI sıralama/help update testi |
+| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Kaynak/kapı (bölüm 24): `spar_purify.py` (bina 336; günlük 9 kademe → 100081, haftalık 100082, %50 ilk işlem indirimi, 10051-10055 kodları), mağaza 1101 (106/100081 → 100083, `count`, gün 225 açılışı, ürün `refresh_condition`), bina 336 gün 155 kapısı, kışla T11/T12 eğitim/yükseltme kapısı (7007/8007/9007, 10006/11006/12006); `test_natural_spar_purify` **60**; Spar Laboratory etkinliği (bölüm 25): `spar_laboratory.py` + `spar_laboratory_config.json` (activity 2602001-2602004, 4 faz × 48s, görev 137/122, hediye 500 elmas → 720001, takaslar, `notify_spar_laboratory_*`, 9951-9956 kodları, radar/toplama kancaları, audit/ledger); `test_natural_spar_laboratory` **47**; FireCrystalLeak (bölüm 26): `fire_crystal_leak.py` + `fire_crystal_leak_config.json` (activity 2705001 tip 2705, 8 tablo, 76 mağaza satırı, 10 tip-11 intel olayı, 610601 mağaza + ek ödül + döngü sonu dönüşümü, 10201/10202/51/3503, radar ACTIVE havuzu 2 tip-11, audit/ledger, legacy delegasyon); `test_natural_firecrystal_leak` **45**. Kalan: Firecrystal Week/mission (100083), UI sıralama/help update testi |
 | Kahraman seviye/yıldız/yetenek/çağırma/search | ✅ | client hero_level + Hero EXP 107; shard ile recruit/star; ücretsiz 5 + epik; skill modülü |
 | Hero gear doğal kaynağı + giyme/güçlendirme | ✅/🟡 | `arena.py` 800038 drop → `equipment.common_gear` (backpack değil) + `equip_common` push; `features.py` uid=0/eid giyme + `hero_gear.py` common gear ile XP güçlendirme; test 8. `quick_wear` doğal 3503; break/temper ileri mekanikleri legacy |
 | Kışla / asker eğitimi | ✅/🟡 | 321-323 T1 config maliyet/süre; hastane/ileri seviye doğal akışı `test_natural_midgame` ile F10/F13/F18 doğrulandı; T11/T12 doğal kapısı (spar 7007/8007/9007, refine 10006/11006/12006) `test_natural_spar_purify` 60 ile doğrulandı (legacy serbest) |
@@ -994,7 +1103,7 @@
 | Erken Snowstorm rehberi | ✅/🟡 | `snow_guide.py` + `snow_guide_config.json`: iki dalga (Fırın 3 cutscene → 3600s, Fırın 6 → 86400s), gerçek görev/ödül configleri, `notify_snow_guide_info`/`notify_update_snowquest`/`notify_snow_end`, `req_get_snow_guide_reward`, fail/auto-success; test 37. Kaynak görev eşlemesi (wood 10000/coal 200000) `estimated`; gerçek istemci UI doğrulaması Android engeli nedeniyle bekliyor |
 | Guide/tutorial | ✅/🟡 | Doğal state `notify_guide_init` boş başlar, `req_guide_set_step` gerçek adım kaydı (137 guide max step, +1, idempotent, audit, restart); `req_guide_come_survivor` (3 seçenek, yatak 308/102 şartı, push) + `req_guide_dead_survivor` (Plot_StoryLine step 8); `test_natural_guide` 42. Legacy fixture eski tamam-işaretli davranışı korur. Gerçek istemcide snow/guide UI doğrulaması Android engeli nedeniyle bekliyor |
 | Android istemci doğrulaması | 🟡 | Cihaz (`com.gof.global` 1.35.46) 31.12.2026 02:20–02:50 arası 30101'e bağlanıp oynadı (`__main__`/unlock_module recursion düzeltmesi sonrası, heartbeat + oyun içi istekler kesintisiz, stderr 0); 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafında tamamlanmadı; Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ı içerik tamamlandıktan sonra yeniden test edilecek; doğal Fırın 1 redirect E2E hâlâ cihaz yönlendirmesi bekliyor (aşağıya bakın) |
-| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: runtime commitleri `e90ade8` (hero gear), `51228e5` (raporlar + generator taslağı), `58265eb` (iki dilli README); `d0490d1` ile crystal bilimleri gerçek modülü (`refine_science.py` + `refine_science_config.json`, `mock_server.py`/`live_state.py` entegrasyonu) ve `raporlar/` klasörü (`README.md`, `PROJECT_STATUS.md`, `DURUM_RAPORU.md`; eski kök `PROJECT_STATUS.md` ve `docs/DURUM_RAPORU.md` kaldırıldı); `f34cf60` ile crystal kaynakları + T11/T12 kışla kapısı (`spar_purify.py`, `spar_purify_config.json`, `shop_catalog.json`, `features_live.py`, `features_gameplay.py`, `mock_server.py`, `refine_science.py`, `gen_spar_purify_config.py`, `gen_shop_sp_fields.py`) ve güncel raporlar; bu commit ile Spar Laboratory etkinliği (`spar_laboratory.py`, `spar_laboratory_config.json`, `gen_spar_laboratory_config.py`, `features_live.py`/`radar.py`/`mock_server.py` kancaları, test 47) ve güncel raporlar push edildi (31.12.2026) |
+| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: runtime commitleri `e90ade8` (hero gear), `51228e5` (raporlar + generator taslağı), `58265eb` (iki dilli README); `d0490d1` ile crystal bilimleri gerçek modülü (`refine_science.py` + `refine_science_config.json`, `mock_server.py`/`live_state.py` entegrasyonu) ve `raporlar/` klasörü (`README.md`, `PROJECT_STATUS.md`, `DURUM_RAPORU.md`; eski kök `PROJECT_STATUS.md` ve `docs/DURUM_RAPORU.md` kaldırıldı); `f34cf60` ile crystal kaynakları + T11/T12 kışla kapısı (`spar_purify.py`, `spar_purify_config.json`, `shop_catalog.json`, `features_live.py`, `features_gameplay.py`, `mock_server.py`, `refine_science.py`, `gen_spar_purify_config.py`, `gen_shop_sp_fields.py`) ve güncel raporlar; `4d90eca` ile Spar Laboratory etkinliği (`spar_laboratory.py`, `spar_laboratory_config.json`, `gen_spar_laboratory_config.py`, `features_live.py`/`radar.py`/`mock_server.py` kancaları, test 47) ve güncel raporlar push edildi; FireCrystalLeak modülü (`fire_crystal_leak.py`, `fire_crystal_leak_config.json`, `gen_fire_crystal_leak_config.py`, radar/mock_server kancaları, test 45) bu commit ile push edildi (31.12.2026) |
 
 ## Android engeli (31.12.2026)
 - Cihaz: TECNO KI7, `com.gof.global` 1.35.46 (`versionCode=401`), ADB `1005954355102605`,
@@ -1030,16 +1139,16 @@
   Doğal Fırın 1 (redirect ile 30102) E2E'si henüz yapılmadı.
 
 ## Sonraki öncelikler (sırayla)
-0. **Crystal devamı**: (a) FireCrystalLeak etkinliği (activity tipi; `req_spar_leak_buy`,
-   `req_spar_laboratory_*` dışındaki `notify_spar_leak_info`, `FireCrystalLeakDefine/Helper/
-   Ctrl/ActivityData`; config: `intel_config` tip 11 + `intel_event_store` 100082/100083) ve
-   Firecrystal Week/mission (`firecrystal_mission_*`, `firecrystal_points_config` → 100083)
+0. **Crystal devamı**: (a) Firecrystal Week/mission (`firecrystal_mission_config/group/
+   progress/reward`, `firecrystal_points_config`, `fire_crystal_*` → 100083 ek kaynağı)
    gerçek modül olarak bağlanmalı; (b) `refine_technology_tree` / `firecrystal_technology_tree`
    UI sıralaması testi, `notify_..._research_update` (alliance help) ve
    `notify_spar_laboratory_preview` akışı ileride doğrulanmalı; (c) Spar Laboratory görev
-   tetikleyicileri (137/122) ve faz çizelgesi `estimated` — gerçek sunucu davranışı
-   doğrulandıkça güncellenebilir; (d) diğer mağazaların ürün `refresh_condition` koşulları
-   (stove günü, timestamp vb.) istenirse 1101 modeliyle genişletilebilir.
+   tetikleyicileri (137/122), faz çizelgesi ve FireCrystalLeak çizelgesi `estimated` —
+   gerçek sunucu davranışı doğrulandıkça güncellenebilir; (d) diğer mağazaların ürün
+   `refresh_condition` koşulları (stove günü, timestamp vb.) istenirse 1101 modeliyle
+   genişletilebilir. FireCrystalLeak (bölüm 26) tamamlandı; kalan crystal boşluğu
+   Firecrystal Week/mission ve 100083 ek kaynaklarıdır.
 1. **Android E2E**: 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafından tamamlanınca
    Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ını logcat + payload ile yeniden
    test et; cihaz yönlendirmesi/root erişimi sağlandığında 30102'de izole doğal state
@@ -1073,9 +1182,12 @@
   `--midgame-start` legacy fixture korunuyor; testler ayrı state/port kullanır. **30101
   sunucusu 31.12.2026 14:01'de yeniden açıldı** (PID 16332, `listening on 0.0.0.0:30101`,
   log `%TEMP%\opencode\wos_30101_run3.log`, err 0 byte; cihaz bağlı ve heartbeat akıyor).
-  Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_purify/mağaza/kışla kapısı
-  değişiklikleri diskte olup bir sonraki yeniden başlatmada yüklenir (cihaz oturumu
-  kesilmedi).
+  Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_laboratory ve FireCrystalLeak
+  modülleri diskte ve repoda olup bir sonraki yeniden başlatmada yüklenir (cihaz oturumu
+  kesilmedi). FireCrystalLeak çizelgesi `estimated` (gün 155 çapası, haftalık 12h/48h/24h
+  + 84h boşluk); `event_expired_item_exchange` dönüşüm oranı alan adı/systemconfig
+  deseninden yorumlandı (kalan 610601 x1 → 100113/100013 x1); radar tip-11 havuzu
+  `intel_config.power_level` sınırına tabidir (düşük güçte 2 yerine 1 olay olabilir).
 - Crystal bilimleri (bölüm 23-24): `gen_refine_science_config.py`, `gen_spar_purify_config.py`,
   `gen_shop_sp_fields.py` çalıştırıldı; `refine_science_config.json`, `spar_purify_config.json`
   üretildi, `shop_catalog.json` güncellendi. Doğal hesapta 100082 (super purify) ve 100083
@@ -1115,9 +1227,11 @@ python -X utf8 tools\test_natural_gear_source.py
 python -X utf8 tools\test_natural_refine_science.py
 python -X utf8 tools\test_natural_spar_purify.py
 python -X utf8 tools\test_natural_spar_laboratory.py
+python -X utf8 tools\test_natural_firecrystal_leak.py
 # crystal bilimleri config üreticileri (client chunk decompile önbelleği gerekir)
 python -X utf8 tools\gen_refine_science_config.py
 python -X utf8 tools\gen_spar_purify_config.py
 python -X utf8 tools\gen_spar_laboratory_config.py
+python -X utf8 tools\gen_fire_crystal_leak_config.py
 python -X utf8 tools\gen_shop_sp_fields.py
 ```

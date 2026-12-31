@@ -74,6 +74,7 @@ import research  # noqa: E402,F401  (technology tree: real cost/time, catch-up)
 import refine_science  # noqa: E402,F401  (Firecrystal/Spar + Refine Science trees)
 import spar_purify  # noqa: E402,F401  (Crystal Refining Lab 336: spar purify / super purify)
 import spar_laboratory  # noqa: E402,F401  (Spar Laboratory activity 2602001..2602004)
+import fire_crystal_leak  # noqa: E402,F401  (FireCrystalLeak / Flame and Fangs event 2705001)
 import heroes  # noqa: E402  (hero progression rules: shards, furnace level cap)
 import hero_skills  # noqa: E402,F401  (hero skill upgrades: real manual item costs)
 import daily  # noqa: E402,F401  (daily quests: config driven progress/rewards)
@@ -475,6 +476,14 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[spar laboratory init] failed: %r" % (_e,), flush=True)
         lab_pushes = []
+    # FireCrystalLeak (Flame and Fangs) event: notify_spar_leak_info while a
+    # weekly cycle is in preview/active/redeem (day 155+; fresh accounts 56).
+    leak_pushes = []
+    try:
+        leak_pushes = fire_crystal_leak.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[fire crystal leak init] failed: %r" % (_e,), flush=True)
+        leak_pushes = []
     try:
         _showdown_payloads = alliance_showdown.init_payloads(data, now)
     except Exception as _e:  # noqa: BLE001
@@ -554,6 +563,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         ("notify_all_research", research.push_payload(data)),
         *crystal_pushes,
         *lab_pushes,
+        *leak_pushes,
         ("notify_dailyquests", daily.push_payload(data)),
         ("notify_pet_info", pets.pet_info_push(data)),
         ("notify_pet_ex_info", pets.pet_ex_push(data)),
@@ -1338,6 +1348,11 @@ class MockServer:
                 spar_laboratory.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[spar_laboratory tick] failed: %r" % (e,))
+
+            try:
+                fire_crystal_leak.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[fire_crystal_leak tick] failed: %r" % (e,))
 
             try:
                 if homeland.maybe_unlock(self.state, now):
