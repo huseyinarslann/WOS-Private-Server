@@ -499,6 +499,12 @@ class GameState:
                 _mob.on_gems_spent(self, int(n))
             except Exception:  # noqa: BLE001
                 pass
+        if n > 0 and self.data.get("natural_start"):
+            try:
+                import puzzle as _puzzle
+                _puzzle.on_item_consumed(self, int(rid), int(n))
+            except Exception:  # noqa: BLE001
+                pass
         return True
 
     # -- backpack ----------------------------------------------------------
@@ -529,6 +535,11 @@ class GameState:
             try:
                 import frozen_soil as _frozen_soil
                 _frozen_soil.on_speedup_item(self, int(iid), -int(n))
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                import puzzle as _puzzle
+                _puzzle.on_item_consumed(self, int(iid), -int(n))
             except Exception:  # noqa: BLE001
                 pass
         return out

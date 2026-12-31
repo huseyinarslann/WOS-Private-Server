@@ -659,6 +659,11 @@ def h_quit(srv, conn, req):
             return ok(code=E_LEADER_CANT_QUIT)
         a["members"] = [m for m in members if _int(m.get("uid")) != _uid()]
         st.data["alliance"] = None
+        try:
+            import puzzle as _puzzle
+            _puzzle.on_leave_alliance(st, int(time.time()))
+        except Exception:  # noqa: BLE001
+            pass
         st.save()
         st.audit("alliance_quit", category="alliance", before={"aid": a["aid"], "member": True},
                  after={"aid": 0, "member": False}, detail={"rank": rank})
@@ -679,6 +684,11 @@ def h_dismiss(srv, conn, req):
         if _self_rank(st, a) < 5:
             return ok(code=E_NO_PERMISSION)
         st.data["alliance"] = None
+        try:
+            import puzzle as _puzzle
+            _puzzle.on_leave_alliance(st, int(time.time()))
+        except Exception:  # noqa: BLE001
+            pass
         st.save()
         st.audit("alliance_dismiss", category="alliance",
                  before={"aid": a.get("aid"), "name": a.get("name"), "members": len(a.get("members") or [])},

@@ -1604,6 +1604,12 @@ def h_get_quest_reward(srv, conn, req):
         p["score"] = _int(p.get("score")) + score_gain
         p["finished_count"] = _int(p.get("finished_count")) + 1
         s["alliance"]["score"] = _int(s["alliance"].get("score")) + score_gain
+        if score_gain > 0:
+            try:
+                import puzzle as _puzzle
+                _puzzle.on_event(st, "mobilization_points", score_gain, now)
+            except Exception:  # noqa: BLE001
+                pass
         s["alliance"]["rank"] = _bracket_rank(
             _int(s.get("serial_no")), _int(s["alliance"].get("grade"), 1),
             _int(p.get("aid")), _int(s["alliance"].get("score")))

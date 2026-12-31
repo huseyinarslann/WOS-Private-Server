@@ -694,6 +694,11 @@ def domesticate(st, pid: int, typ: int, value: int, now: int | None = None) -> d
                 p["wash_attr"] = []
                 unlocked = True
                 _passive_sync(st, p, pc)
+                try:
+                    import puzzle as _puzzle
+                    _puzzle.on_event(st, "pet_tame", 1, now)
+                except Exception:  # noqa: BLE001
+                    pass
         else:
             info["type"] = cur_type
             info["last_time"] = now

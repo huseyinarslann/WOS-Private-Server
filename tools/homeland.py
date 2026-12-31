@@ -1104,6 +1104,11 @@ def h_assist(srv, conn, req):
         hm.setdefault("assist", []).append({"uid": uid, "ts": now})
         hm.setdefault("assist_record", []).append(rec)
         hm["assist_record"] = hm["assist_record"][-100:]
+        try:
+            import puzzle as _puzzle
+            _puzzle.on_event(st, "tree_help", 1, now)
+        except Exception:  # noqa: BLE001
+            pass
         st.save()
         n = len(hm["assist"])
     return ok(code=0, assist_info={"uid": uid, "coin": 0, "time": now},

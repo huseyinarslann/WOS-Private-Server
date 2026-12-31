@@ -90,6 +90,7 @@ import duck_market  # noqa: E402,F401  (Duck Market / Wander Theater: activity 2
 import icebound_amazing  # noqa: E402,F401  (Frosty Fortune / Hunt Treasure chest board 2415001)
 import frozen_soil  # noqa: E402,F401  (Frozen Soil Pass / Treasure Hunt Drill 2416001)
 import frozen_exchange  # noqa: E402,F401  (FrozenExchange / Emporium of Enigma 2702003)
+import puzzle  # noqa: E402,F401  (Tundra Album / Puzzle: permanent collection feature)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
 import frostfire_war  # noqa: E402,F401  (Frostfire Mine / MineWar 2417001)
@@ -654,6 +655,14 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[frozen_exchange init] failed: %r" % (_e,), flush=True)
         frozen_exchange_pushes = []
+    # Tundra Album / Puzzle: read-only full snapshot for natural accounts
+    # that reached Furnace 10 + server day 10 + battlefield day 10.
+    puzzle_pushes = []
+    try:
+        puzzle_pushes = puzzle.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[puzzle init] failed: %r" % (_e,), flush=True)
+        puzzle_pushes = []
     # Fortress / Fort War (PivotFight): notify_fortwar_activity_init only for
     # natural accounts with a qualifying real alliance (level >= 4); fresh
     # Furnace-1 accounts stay at the 56-push baseline.
@@ -782,6 +791,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *icebound_pushes,
         *frozen_soil_pushes,
         *frozen_exchange_pushes,
+        *puzzle_pushes,
         *fort_pushes,
         *triangle_pushes,
         *frostfire_pushes,
@@ -1225,7 +1235,30 @@ class MockServer:
         self._stop = threading.Event()
         self._clients: list[ConnState] = []
         self._clients_lock = threading.Lock()
+        self._deferred_pushes: dict[int, list[tuple[str, dict]]] = {}
+        self._deferred_lock = threading.Lock()
         self._next_id = 0
+
+    def defer_push(self, conn, name: str, data: dict):
+        """Queue a push to be sent immediately after the current request's
+        response frame (used when the client must process the response first,
+        e.g. puzzle open-pack isNew checks)."""
+        cid = getattr(conn, "conn_id", 0) or 0
+        with self._deferred_lock:
+            self._deferred_pushes.setdefault(cid, []).append((name, data))
+
+    def _flush_deferred_pushes(self, conn):
+        cid = getattr(conn, "conn_id", 0) or 0
+        with self._deferred_lock:
+            items = self._deferred_pushes.pop(cid, [])
+        for name, data in items:
+            try:
+                self.send_push(conn, name, data)
+            except Exception as e:  # noqa: BLE001
+                try:
+                    self.log("[deferred-push] %s failed: %r" % (name, e))
+                except Exception:  # noqa: BLE001
+                    pass
 
     def _seed_state(self):
         """Seed mutable state from the same data the init pushes announce.
@@ -1648,6 +1681,11 @@ class MockServer:
                 self.log("[frozen_exchange tick] failed: %r" % (e,))
 
             try:
+                puzzle.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[puzzle tick] failed: %r" % (e,))
+
+            try:
                 fort_war.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[fort_war tick] failed: %r" % (e,))
@@ -1729,6 +1767,7 @@ class MockServer:
             self.state.record_request(proto.name, session, code,
                                       (time.perf_counter() - t0) * 1000.0,
                                       conn.conn_id, now)
+            self._flush_deferred_pushes(conn)
         finally:
             self.state.clear_request_context()
 

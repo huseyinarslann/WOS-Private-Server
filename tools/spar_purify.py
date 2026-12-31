@@ -275,6 +275,11 @@ def h_spar_purify(srv, conn, req):
         s = _ensure(st.data)
         s["purify_count"] = used + 1
         s["purify_time"] = now
+        try:
+            import puzzle as _puzzle
+            _puzzle.on_event(st, "standard_refine", 1, now)
+        except Exception:  # noqa: BLE001
+            pass
         st.save()
         st.audit("spar_purify", category="purify",
                  before={"purify_count": used, "tier": used + 1},
@@ -326,6 +331,11 @@ def h_spar_super_purify(srv, conn, req):
         s = _ensure(st.data)
         s["super_purify_count"] = used + count
         s["super_purify_time"] = now
+        try:
+            import puzzle as _puzzle
+            _puzzle.on_event(st, "super_refine", count, now)
+        except Exception:  # noqa: BLE001
+            pass
         st.save()
         st.audit("spar_super_purify", category="purify",
                  before={"super_purify_count": used, "first_of_day": first},

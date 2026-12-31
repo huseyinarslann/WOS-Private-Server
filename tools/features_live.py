@@ -2390,6 +2390,14 @@ def hero_search_times(srv, conn, req):
                 _hs_apply_item(st, hs, int(fx[0]), int(fx[1]), now, changes, backpack_delta, raw)
         if not raw:
             _hs_apply_item(st, hs, 500000, 1, now, changes, backpack_delta, raw)
+        try:
+            import daily as _daily
+            if stype == 1:
+                _daily.add_progress(st, "recruit_advanced", times, now)
+            elif stype == 2:
+                _daily.add_progress(st, "recruit_epic", times, now)
+        except Exception:  # noqa: BLE001
+            pass
         st.save()
         push_data = hero_search_push(st.data, now)
         stime = _hs_search_time_list(hs, now)
@@ -2886,6 +2894,7 @@ def tick(srv, conn, now: int | None = None):
                         try:
                             import daily as _daily
                             daily_updates.extend(_daily.add_progress(st, "defeat_polar_terror", 1, now))
+                            _daily.add_progress(st, "defeat_beast", 1, now)
                         except Exception:  # noqa: BLE001
                             pass
                         try:

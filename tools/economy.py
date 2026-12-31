@@ -192,6 +192,13 @@ def accrue(st, now: int | None = None) -> dict[int, int]:
             ent["count"] = int(resources.get(str(rid_s), 0) or 0)
     for rid, g in gains.items():
         st.note_resource_reason(rid, "production")
+    total_gain = sum(int(v) for v in gains.values())
+    if total_gain > 0 and st.data.get("natural_start"):
+        try:
+            import puzzle as _puzzle
+            _puzzle.on_event(st, "produce_city", total_gain, now)
+        except Exception:  # noqa: BLE001
+            pass
     return gains
 
 
