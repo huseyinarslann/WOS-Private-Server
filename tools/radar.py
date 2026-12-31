@@ -560,6 +560,7 @@ def h_intel_end(srv, conn, req):
     eid = _int(req.get("id"))
     cancel = bool(req.get("cancel"))
     now = _now()
+    lab_updates: list = []
     with st.lock:
         it = _state(st, now)
         ev = (it.get("events") or {}).get(str(eid))
@@ -577,7 +578,14 @@ def h_intel_end(srv, conn, req):
         st.audit("intel_end_battle", category="intel", before={"id": eid, "status": 3},
                  after={"id": eid, "status": 2},
                  detail={"event_id": _int(ev.get("event_id")), "win": True})
+        try:
+            import spar_laboratory as _slab
+            lab_updates = _slab.on_intel_event(st, now)
+        except Exception:  # noqa: BLE001
+            lab_updates = []
     push(srv, conn, "notify_intelligence_battle_result", {"id": eid, "success": True})
+    for upd in lab_updates:
+        push(srv, conn, "notify_spar_laboratory_quest_update", upd)
     return ok(code=0, reward=[])
 
 
@@ -587,6 +595,7 @@ def h_intel_finish_all(srv, conn, req):
     now = _now()
     ids = [_int(x) for x in ((req or {}).get("ids") or [])]
     done_ids: list = []
+    lab_updates: list = []
     with st.lock:
         it = _state(st, now)
         evs_cfg = config().get("events") or {}
@@ -603,9 +612,16 @@ def h_intel_finish_all(srv, conn, req):
             st.save()
             st.audit("intel_finish_all", category="intel", before={"ids": ids},
                      after={"completed": done_ids}, detail={"count": len(done_ids)})
+            try:
+                import spar_laboratory as _slab
+                lab_updates = _slab.on_intel_event(st, now, count=len(done_ids))
+            except Exception:  # noqa: BLE001
+                lab_updates = []
         net = _int(it.get("next_event_time"))
         done_map = {str(eid): _event_info(it["events"][str(eid)]) for eid in done_ids if str(eid) in it["events"]}
     if done_ids:
         push(srv, conn, "notify_intelligence_events",
              {"events": done_map, "next_event_time": net})
+        for upd in lab_updates:
+            push(srv, conn, "notify_spar_laboratory_quest_update", upd)
     return ok(code=0, events=done_ids)

@@ -199,9 +199,24 @@ a SQLite record/audit layer.
   10x 100081 -> 13x 100083. `features_live._start_barrack` gates natural
   T11/T12 training and upgrades on the researched crystal unlock tech
   (7007/8007/9007, 10006/11006/12006 -> 3503 until unlocked). Details:
-  `raporlar/PROJECT_STATUS.md` section 24. Limits: the Spar Laboratory event
-  (activities 2602001-2602004) and Firecrystal Week/mission sources remain
-  generic `features_more` endpoints.
+  `raporlar/PROJECT_STATUS.md` section 24. Limits: the Firecrystal Week/mission
+  sources and the FireCrystalLeak event remain generic `features_more` endpoints.
+- **Spar Laboratory (FireCrystalLab, activities 2602001-2602004):**
+  `tools/spar_laboratory.py` + `tools/spar_laboratory_config.json` (4 phases,
+  2 quests, 5 gifts, 5-6-6-6 exchanges each). Schedule (estimated): crystal era
+  anchor = server day 155 (module 32), four 48 h phases rotate in id order
+  (172800 s from activity_prefab); before the anchor the lab is closed (9956).
+  `req_spar_laboratory_exchange` (token 720001 -> 100081/resources, exchange
+  limits, 9954), `req_spar_laboratory_buy_gift_by_diamond` (pay_type 1: 500
+  diamonds -> 720001, limit 15, 9952; cash gifts 9951; unknown 9955),
+  `req_spar_laboratory_get_quest_reward` (claims count - receive_count units,
+  9953 when nothing to claim); `notify_spar_laboratory_activity` pushed at
+  login while a phase is active (day 155+; fresh accounts stay at 56 init
+  pushes) and on phase change, `notify_spar_laboratory_quest_update` on quest
+  progress (estimated hooks: world gathering for task_type 137, completed
+  radar/intel events for task_type 122; num progress = +1 unit, limit 5).
+  State persists per phase, audit/ledger, legacy fixtures delegate to
+  `features_more`. Details: `raporlar/PROJECT_STATUS.md` section 25.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -316,8 +331,11 @@ WOS-Private-Server/
 │  ├─ refine_science_config.json    # 30+69 techs, 264+1662 levels, rules
 │  ├─ spar_purify.py                # Crystal Refining Lab 336: purify / super purify
 │  ├─ spar_purify_config.json       # 9 daily tiers, 5 weekly brackets, gates
+│  ├─ spar_laboratory.py            # Spar Laboratory activity 2602001..2602004
+│  ├─ spar_laboratory_config.json   # 4 phases: quests, gifts, exchanges, schedule
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
+│  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition patch
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
@@ -589,9 +607,24 @@ katmanı ile çalışır.
   1..700 / 701+) 5000 steel veya 10×100081 → 13×100083 ile 100083 satar.
   `features_live._start_barrack` doğal T11/T12 eğitim ve yükseltmelerini araştırılan
   crystal açılış teknolojisine bağlar (7007/8007/9007, 10006/11006/12006 → açılmadan
-  3503). Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 24. Limitler: Spar Laboratory
-  etkinliği (activity 2602001-2602004) ve Firecrystal Week/mission kaynakları hâlâ
-  generic `features_more` uçlarıdır.
+  3503). Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 24. Limitler: Firecrystal
+  Week/mission kaynakları ve FireCrystalLeak etkinliği hâlâ generic `features_more`
+  uçlarıdır.
+- **Spar Laboratory (FireCrystalLab, activity 2602001-2602004):**
+  `tools/spar_laboratory.py` + `tools/spar_laboratory_config.json` (4 faz; her biri
+  2 görev, 5 hediye, 5-6-6-6 takas). Çizelge (estimated): kristal çağı çapası =
+  sunucu günü 155 (modül 32), 172800 s'lik dört faz id sırasıyla döner; çapa
+  öncesi laboratuvar kapalı (9956). `req_spar_laboratory_exchange` (jeton 720001 →
+  100081/kaynaklar, takas limitleri, 9954), `req_spar_laboratory_buy_gift_by_diamond`
+  (pay_type 1: 500 elmas → 720001, limit 15, 9952; nakit 9951; bilinmeyen 9955),
+  `req_spar_laboratory_get_quest_reward` (count - receive_count birimini verir,
+  alınacak yoksa 9953); `notify_spar_laboratory_activity` aktif fazda login'de
+  (gün 155+; taze hesap 56 push kalır) ve faz değişiminde, `notify_spar_laboratory_
+  quest_update` görev ilerlemesinde push edilir (estimated kancalar: task_type 137
+  için dünya toplama, task_type 122 için tamamlanan radar/intel olayları; num
+  ilerleme = +1 birim, limit 5). State faz başına kalıcı, audit/ledger, legacy
+  fixture'lar `features_more`'a delege edilir. Ayrıntı: `raporlar/PROJECT_STATUS.md`
+  bölüm 25.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -707,8 +740,11 @@ WOS-Private-Server/
 │  ├─ refine_science_config.json    # 30+69 tech, 264+1662 seviye, kurallar
 │  ├─ spar_purify.py                # Crystal Refining Lab 336: purify / super purify
 │  ├─ spar_purify_config.json       # 9 günlük kademe, 5 haftalık aralık, kapılar
+│  ├─ spar_laboratory.py            # Spar Laboratory etkinliği 2602001..2602004
+│  ├─ spar_laboratory_config.json   # 4 faz: görev, hediye, takas, çizelge
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
+│  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition eki
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json

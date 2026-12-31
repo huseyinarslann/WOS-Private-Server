@@ -2705,6 +2705,7 @@ def tick(srv, conn, now: int | None = None):
     due_queues = []
     due_barracks = []
     daily_updates: list[dict] = []
+    spar_lab_updates: list[dict] = []
     march_events = []
     with st.lock:
         try:
@@ -2785,6 +2786,14 @@ def tick(srv, conn, now: int | None = None):
                         daily_updates.extend(_daily.add_progress(st, "gather_any", 1, now))
                     except Exception:  # noqa: BLE001
                         pass
+                    try:
+                        import spar_laboratory as _slab
+                        spar_lab_updates.extend(_slab.on_resource_gathered(st, res_id, amt, now))
+                    except Exception as e:  # noqa: BLE001
+                        try:
+                            srv.log("[spar_laboratory] gather hook failed: %r" % (e,))
+                        except Exception:  # noqa: BLE001
+                            pass
                 elif mtype in (2, 3, 20, 25, 100, 101):
                     st.add_res(101, 5)
                     st.add_res(102, 200)
@@ -2870,6 +2879,11 @@ def tick(srv, conn, now: int | None = None):
     for upd in daily_updates:
         try:
             _push(srv, conn, "notify_update_dailyquest", {"quest": upd})
+        except Exception:  # noqa: BLE001
+            pass
+    for upd in spar_lab_updates:
+        try:
+            _push(srv, conn, "notify_spar_laboratory_quest_update", upd)
         except Exception:  # noqa: BLE001
             pass
     if econ_gains:
