@@ -83,6 +83,7 @@ import brawl_war  # noqa: E402,F401  (Brawl War / Wild Brawl 2438001)
 import fortune_card  # noqa: E402,F401  (Mia's Fortune / Divination Room 2703001)
 import infinite_box  # noqa: E402,F401  (Infinite Box activity 2510001, type 2510)
 import red_packet  # noqa: E402,F401  (Red Packet / Lucky Pouch: 8 real reqs, config-driven)
+import lost_treasurebox  # noqa: E402,F401  (Lost Treasurebox / FiveDaysRecharge 2706)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
 import frostfire_war  # noqa: E402,F401  (Frostfire Mine / MineWar 2417001)
@@ -582,6 +583,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[infinite_box init] failed: %r" % (_e,), flush=True)
         infinite_box_pushes = []
+    # Lost Treasurebox / FiveDaysRecharge (activity type 2706, prefab
+    # 2706001/2706002): read-only notify_lost_treasure_info while natural +
+    # the estimated 28-day cycle 7-day window (fresh day-1 stays at 56 pushes).
+    ltb_pushes = []
+    try:
+        ltb_pushes = lost_treasurebox.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[lost_treasurebox init] failed: %r" % (_e,), flush=True)
+        ltb_pushes = []
     # Fortress / Fort War (PivotFight): notify_fortwar_activity_init only for
     # natural accounts with a qualifying real alliance (level >= 4); fresh
     # Furnace-1 accounts stay at the 56-push baseline.
@@ -703,6 +713,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *brawl_pushes,
         *fortune_pushes,
         *infinite_box_pushes,
+        *ltb_pushes,
         *fort_pushes,
         *triangle_pushes,
         *frostfire_pushes,
@@ -1537,6 +1548,11 @@ class MockServer:
                 red_packet.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[red_packet tick] failed: %r" % (e,))
+
+            try:
+                lost_treasurebox.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[lost_treasurebox tick] failed: %r" % (e,))
 
             try:
                 fort_war.tick(self, conn, now)

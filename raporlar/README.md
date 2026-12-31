@@ -153,6 +153,26 @@ dosyasının ilk bölümüne bakın.
     `test_natural_red_packet.py` 47 check. Sınır: tek hesap kendi paketini alamaz
     (inbound claim fixture), `guarant/original` bonus %50 formülü ve küfür filtresi
     bağlı değil, dünya paylaşımı deterministik.
+  - Lost Treasurebox / FiveDaysRecharge (activity tip 2706) (`lost_treasurebox.py` +
+    `lost_treasurebox_config.json` + `gen_lost_treasurebox_config.py`):
+    activity_prefab 2706001 6 gün / 2706002 7 gün; gruplar 8..14 gün aralıkları
+    (1-69→9, 70-154→10, 155-224→11, 225-322→12, 323-448→13, 449+→14; fallback 8,
+    pencere başında sabit); 14×5 günlük paket id (grup 9 `4011841..4011881`);
+    35 gerçek paket `payment_id=110499` (4.99 USD) gerçek `gift_reward`; 7
+    grand_prix seçim havuzu + `reissue_reward`; systemconfig `mail_id=10079`,
+    `day_gift=800601`; drop 800601 10 ağırlıklı giriş (toplam 10000); hatalar
+    10501/10502/10503. `get_daily_reward` (UTC günü 1 kez, ağırlıklı drop,
+    `lost_treasurebox_daily_reward` ledger, audit, push; tekrar 10501),
+    `set_grand_idx` (havuz doğrulaması 10502, grand sonrası 10501, audit/info push),
+    `get_grand_reward` (5 paket şartı 10503, yalnız seçilen çift,
+    `lost_treasurebox_grand_reward` ledger, audit); iç `apply_purchase` hook'u
+    (client request'i yok; paket `gift_reward`, `lost_treasurebox_purchase` ledger,
+    `purchase_pushes`/`notify_lost_treasure_purchase`); `tick` expiry arşivi + 5
+    paket alınıp grand alınmadıysa tek `reissue_reward` postası (10079, cover push);
+    `init_pushes` read-only info (gün 1'de 56); legacy delegasyon;
+    `test_natural_lost_treasurebox.py` 44 check. Sınır: 28 günlük çevrim + 7 gün
+    offset ve reissue semantiği estimated; premium paketler ödeme sağlayıcısı
+    olmadığından doğal solo grand 10503 (sahte satın alma yok).
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -233,6 +253,6 @@ dosyasının ilk bölümüne bakın.
   Başkomutan Ekipmanı/Tılsımı, Arena SLG haftalık sezon settlement, Fortress /
   Fort War, Triangle War aktivite katmanı + solo warzone harita katmanı, Frostfire
   Mine / Frostfire War, SLG 3 League, Arena SLG cross-server (`arena_type=4`),
-  regular explore Arena cross-server (`arena_type=2`), Infinite Box (2510001) ve
-  Red Packet / Lucky Pouch dahil yeni modüller diskte/repoda olup yeniden
-  başlatmada yüklenir.
+  regular explore Arena cross-server (`arena_type=2`), Infinite Box (2510001),
+  Red Packet / Lucky Pouch ve Lost Treasurebox / FiveDaysRecharge (2706) dahil
+  yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.

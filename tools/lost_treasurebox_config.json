@@ -1,0 +1,3278 @@
+{
+  "meta": {
+    "source": "client activity_prefab[2706001/2706002] + lost_treasurebox + lost_treasurebox_conf + lost_treasurebox_gift + lost_treasurebox_grand_prix + gift_config + payment_config[110499] + drop_conf[800601] + systemconfig.lost_treasurebox + game_proto_errcode (v1.35.46)",
+    "schedule_estimated": true,
+    "rules": [
+      "activity type 2706 (FiveDaysRecharge), name lost_treasurebox_ui_1; prefab 2706001 duration 6 days, prefab 2706002 duration 7 days",
+      "groups 8..14 conditions: specific server-day groups 9..14 (1-69, 70-154, 155-224, 225-322, 323-448, 449+) override the group-8 BattleFieldDay fallback; group fixed at event start",
+      "5 daily gift tabs unlock at start_ts + (day-1)*86400 for day 1..5; all 5 packs must be purchased before grand reward; per-tab gift id from lost_treasurebox_gift[group]",
+      "daily free reward: once per UTC day while open from drop 800601 weighted entries (sum weights 10000)",
+      "grand reward: choose one item id from grand_prix[group].reward via set_grand_idx, then claim it once after all 5 gifts are purchased; selected pair count is granted",
+      "unclaimed grand reward after event end for an eligible (all 5 gifts bought) state: server mails grand_prix[group].reissue_reward using systemconfig.lost_treasurebox.mail_id 10079 (reissue semantics ESTIMATED)",
+      "premium gift purchase needs real-money payment_id 110499 (4.99 USD); no client purchase protocol exists here, so internal apply_purchase() is the future payment hook and is not exposed to clients",
+      "ESTIMATED schedule: 28-day cycle anchored to server open UTC midnight; active window starts cycle_start + 7 days (server day 8) and lasts the group's prefab duration; serial = cycle+1"
+    ]
+  },
+  "schedule": {
+    "cycle_seconds": 2419200,
+    "open_offset_seconds": 604800,
+    "estimated": true
+  },
+  "system": {
+    "mail_id": 10079,
+    "day_gift": 800601
+  },
+  "conf": {
+    "condition": [
+      3000000
+    ]
+  },
+  "activity_prefabs": {
+    "2706001": {
+      "id": 2706001,
+      "type": 2706,
+      "name": "lost_treasurebox_ui_1",
+      "duration": [
+        518400,
+        0
+      ],
+      "open_seconds": 518400,
+      "func_des": 45,
+      "calendar_desc": "lost_treasurebox_ui_2",
+      "calendar_color": "calendar_bg_007",
+      "calendar_show_reward": [
+        500240,
+        600024,
+        200105,
+        100004
+      ],
+      "priority": 1200
+    },
+    "2706002": {
+      "id": 2706002,
+      "type": 2706,
+      "name": "lost_treasurebox_ui_1",
+      "duration": [
+        604800,
+        0
+      ],
+      "open_seconds": 604800,
+      "func_des": 45,
+      "calendar_desc": "lost_treasurebox_ui_2",
+      "calendar_color": "calendar_bg_007",
+      "calendar_show_reward": [
+        500240,
+        600024,
+        200105,
+        100004
+      ],
+      "priority": 1200
+    }
+  },
+  "groups": [
+    {
+      "group": 8,
+      "activity_prefab_id": 2706001,
+      "condition_1": [
+        24,
+        1,
+        999999
+      ],
+      "calendar_show": [
+        500220,
+        510001,
+        500231,
+        500240
+      ]
+    },
+    {
+      "group": 9,
+      "activity_prefab_id": 2706002,
+      "condition_1": [
+        23,
+        1,
+        69
+      ],
+      "calendar_show": [
+        500220,
+        510001,
+        500231,
+        500240
+      ]
+    },
+    {
+      "group": 10,
+      "activity_prefab_id": 2706002,
+      "condition_1": [
+        91,
+        70,
+        154
+      ],
+      "calendar_show": [
+        100081,
+        500220,
+        510001,
+        500240
+      ]
+    },
+    {
+      "group": 11,
+      "activity_prefab_id": 2706002,
+      "condition_1": [
+        24,
+        155,
+        224
+      ],
+      "calendar_show": [
+        100081,
+        500220,
+        510001,
+        500240
+      ]
+    },
+    {
+      "group": 12,
+      "activity_prefab_id": 2706002,
+      "condition_1": [
+        24,
+        225,
+        322
+      ],
+      "calendar_show": [
+        100081,
+        500220,
+        510001,
+        500240
+      ]
+    },
+    {
+      "group": 13,
+      "activity_prefab_id": 2706002,
+      "condition_1": [
+        24,
+        323,
+        448
+      ],
+      "calendar_show": [
+        100081,
+        500220,
+        510001,
+        500240
+      ]
+    },
+    {
+      "group": 14,
+      "activity_prefab_id": 2706002,
+      "condition_1": [
+        24,
+        449,
+        999999
+      ],
+      "calendar_show": [
+        100081,
+        500220,
+        510001,
+        500240
+      ]
+    }
+  ],
+  "gift_unlock": {
+    "1": [
+      3000451,
+      3000461,
+      3000471,
+      3000481,
+      3000491
+    ],
+    "2": [
+      3000501,
+      3000511,
+      3000521,
+      3000531,
+      3000541
+    ],
+    "3": [
+      3000551,
+      3000561,
+      3000571,
+      3000581,
+      3000591
+    ],
+    "4": [
+      3000601,
+      3000611,
+      3000621,
+      3000631,
+      3000641
+    ],
+    "5": [
+      3001551,
+      3001561,
+      3001571,
+      3001581,
+      3001591
+    ],
+    "6": [
+      3001601,
+      3001611,
+      3001621,
+      3001631,
+      3001641
+    ],
+    "7": [
+      3001651,
+      3001661,
+      3001671,
+      3001681,
+      3001691
+    ],
+    "8": [
+      4011791,
+      4011801,
+      4011811,
+      4011821,
+      4011831
+    ],
+    "9": [
+      4011841,
+      4011851,
+      4011861,
+      4011871,
+      4011881
+    ],
+    "10": [
+      4011891,
+      4011901,
+      4011911,
+      4011921,
+      4011931
+    ],
+    "11": [
+      4011941,
+      4011951,
+      4011961,
+      4011971,
+      4011981
+    ],
+    "12": [
+      4011991,
+      4012001,
+      4012011,
+      4012021,
+      4012031
+    ],
+    "13": [
+      4012041,
+      4012051,
+      4012061,
+      4012071,
+      4012081
+    ],
+    "14": [
+      4012091,
+      4012101,
+      4012111,
+      4012121,
+      4012131
+    ]
+  },
+  "gift_packs": {
+    "4011791": {
+      "gift_id": 4011791,
+      "gift_group": 401179,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          200103,
+          25
+        ],
+        [
+          500231,
+          5
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          200103,
+          25
+        ],
+        [
+          500231,
+          5
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "1800%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011801": {
+      "gift_id": 4011801,
+      "gift_group": 401180,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          7
+        ],
+        [
+          200103,
+          12
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          7
+        ],
+        [
+          200103,
+          12
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2500%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011811": {
+      "gift_id": 4011811,
+      "gift_group": 401181,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          2
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          2
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2000%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011821": {
+      "gift_id": 4011821,
+      "gift_group": 401182,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          20
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          20
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2100%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011831": {
+      "gift_id": 4011831,
+      "gift_group": 401183,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          20
+        ],
+        [
+          500240,
+          5
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          20
+        ],
+        [
+          500240,
+          5
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2100%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011841": {
+      "gift_id": 4011841,
+      "gift_group": 401184,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          200103,
+          30
+        ],
+        [
+          500231,
+          8
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          200103,
+          30
+        ],
+        [
+          500231,
+          8
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2000%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011851": {
+      "gift_id": 4011851,
+      "gift_group": 401185,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          7
+        ],
+        [
+          200103,
+          20
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          7
+        ],
+        [
+          200103,
+          20
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2800%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011861": {
+      "gift_id": 4011861,
+      "gift_group": 401186,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          3
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          3
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2100%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011871": {
+      "gift_id": 4011871,
+      "gift_group": 401187,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          25
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          25
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2300%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011881": {
+      "gift_id": 4011881,
+      "gift_group": 401188,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          25
+        ],
+        [
+          500240,
+          5
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          25
+        ],
+        [
+          500240,
+          5
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2300%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011891": {
+      "gift_id": 4011891,
+      "gift_group": 401189,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          100081,
+          45
+        ],
+        [
+          200103,
+          10
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          100081,
+          45
+        ],
+        [
+          200103,
+          10
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2000%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011901": {
+      "gift_id": 4011901,
+      "gift_group": 401190,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          7
+        ],
+        [
+          100081,
+          25
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          7
+        ],
+        [
+          100081,
+          25
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2700%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011911": {
+      "gift_id": 4011911,
+      "gift_group": 401191,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          5
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          5
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2400%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011921": {
+      "gift_id": 4011921,
+      "gift_group": 401192,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          30
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          30
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2500%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011931": {
+      "gift_id": 4011931,
+      "gift_group": 401193,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          30
+        ],
+        [
+          500240,
+          8
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          30
+        ],
+        [
+          500240,
+          8
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2800%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011941": {
+      "gift_id": 4011941,
+      "gift_group": 401194,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          100081,
+          60
+        ],
+        [
+          200103,
+          15
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          100081,
+          60
+        ],
+        [
+          200103,
+          15
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2400%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011951": {
+      "gift_id": 4011951,
+      "gift_group": 401195,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          8
+        ],
+        [
+          100081,
+          35
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          8
+        ],
+        [
+          100081,
+          35
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "3100%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011961": {
+      "gift_id": 4011961,
+      "gift_group": 401196,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          7
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          7
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2600%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011971": {
+      "gift_id": 4011971,
+      "gift_group": 401197,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          40
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          40
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2900%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011981": {
+      "gift_id": 4011981,
+      "gift_group": 401198,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          40
+        ],
+        [
+          500240,
+          12
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          40
+        ],
+        [
+          500240,
+          12
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "3600%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4011991": {
+      "gift_id": 4011991,
+      "gift_group": 401199,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          100081,
+          80
+        ],
+        [
+          200103,
+          18
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          100081,
+          80
+        ],
+        [
+          200103,
+          18
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "2900%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012001": {
+      "gift_id": 4012001,
+      "gift_group": 401200,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          8
+        ],
+        [
+          100081,
+          50
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          8
+        ],
+        [
+          100081,
+          50
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "3400%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012011": {
+      "gift_id": 4012011,
+      "gift_group": 401201,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          10
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          10
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "3000%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012021": {
+      "gift_id": 4012021,
+      "gift_group": 401202,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          50
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          50
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "3300%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012031": {
+      "gift_id": 4012031,
+      "gift_group": 401203,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          50
+        ],
+        [
+          500240,
+          16
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          50
+        ],
+        [
+          500240,
+          16
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "4400%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012041": {
+      "gift_id": 4012041,
+      "gift_group": 401204,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          100081,
+          100
+        ],
+        [
+          200103,
+          20
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          100081,
+          100
+        ],
+        [
+          200103,
+          20
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "3400%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012051": {
+      "gift_id": 4012051,
+      "gift_group": 401205,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          8
+        ],
+        [
+          100081,
+          60
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          8
+        ],
+        [
+          100081,
+          60
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "3600%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012061": {
+      "gift_id": 4012061,
+      "gift_group": 401206,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          12
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          12
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "3200%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012071": {
+      "gift_id": 4012071,
+      "gift_group": 401207,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          70
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          70
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "4100%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012081": {
+      "gift_id": 4012081,
+      "gift_group": 401208,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          70
+        ],
+        [
+          500240,
+          18
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          70
+        ],
+        [
+          500240,
+          18
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "5400%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012091": {
+      "gift_id": 4012091,
+      "gift_group": 401209,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          100081,
+          120
+        ],
+        [
+          200103,
+          25
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          100081,
+          120
+        ],
+        [
+          200103,
+          25
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "4000%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012101": {
+      "gift_id": 4012101,
+      "gift_group": 401210,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          8
+        ],
+        [
+          100081,
+          80
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          500220,
+          8
+        ],
+        [
+          100081,
+          80
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "4000%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012111": {
+      "gift_id": 4012111,
+      "gift_group": 401211,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          15
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600020,
+          2500
+        ],
+        [
+          510003,
+          15
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "3600%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012121": {
+      "gift_id": 4012121,
+      "gift_group": 401212,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          80
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600024,
+          80
+        ],
+        [
+          600020,
+          1250
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "4500%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    },
+    "4012131": {
+      "gift_id": 4012131,
+      "gift_group": 401213,
+      "payment_id": 110499,
+      "price": 4.99,
+      "cents": 499,
+      "product": "com.gof.whiteoutsurvival.gem05",
+      "gift_name": "gift_name_300045",
+      "gift_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          80
+        ],
+        [
+          500240,
+          20
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ]
+      ],
+      "gift_show_reward": [
+        [
+          101,
+          2500
+        ],
+        [
+          600023,
+          80
+        ],
+        [
+          500240,
+          20
+        ],
+        [
+          620001,
+          25
+        ],
+        [
+          100103,
+          20
+        ],
+        [
+          90101,
+          1
+        ]
+      ],
+      "discount": [
+        "1",
+        "6000%"
+      ],
+      "alliance_gift": 90101,
+      "purchase_num": 1
+    }
+  },
+  "grand_prix": {
+    "8": {
+      "group": 8,
+      "reward": [
+        [
+          500220,
+          40
+        ],
+        [
+          200103,
+          120
+        ],
+        [
+          510001,
+          35
+        ],
+        [
+          500231,
+          70
+        ],
+        [
+          500240,
+          35
+        ],
+        [
+          600020,
+          10000
+        ]
+      ],
+      "reward_item_ids": [
+        500220,
+        200103,
+        510001,
+        500231,
+        500240,
+        600020
+      ],
+      "reissue_reward": [
+        [
+          500220,
+          40
+        ]
+      ],
+      "order_1": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "order_2": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "9": {
+      "group": 9,
+      "reward": [
+        [
+          500220,
+          50
+        ],
+        [
+          200103,
+          150
+        ],
+        [
+          510001,
+          40
+        ],
+        [
+          500231,
+          80
+        ],
+        [
+          500240,
+          40
+        ],
+        [
+          600020,
+          12500
+        ],
+        [
+          510002,
+          50
+        ],
+        [
+          600023,
+          150
+        ]
+      ],
+      "reward_item_ids": [
+        500220,
+        200103,
+        510001,
+        500231,
+        500240,
+        600020,
+        510002,
+        600023
+      ],
+      "reissue_reward": [
+        [
+          500220,
+          50
+        ]
+      ],
+      "order_1": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "order_2": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "10": {
+      "group": 10,
+      "reward": [
+        [
+          100081,
+          180
+        ],
+        [
+          500220,
+          50
+        ],
+        [
+          200103,
+          180
+        ],
+        [
+          510001,
+          60
+        ],
+        [
+          500240,
+          60
+        ],
+        [
+          500231,
+          100
+        ],
+        [
+          600020,
+          12500
+        ],
+        [
+          510002,
+          65
+        ],
+        [
+          600023,
+          200
+        ],
+        [
+          600025,
+          200
+        ],
+        [
+          600024,
+          175
+        ],
+        [
+          510019,
+          45
+        ],
+        [
+          600047,
+          15
+        ]
+      ],
+      "reward_item_ids": [
+        100081,
+        500220,
+        200103,
+        510001,
+        500240,
+        500231,
+        600020,
+        510002,
+        600023,
+        600025,
+        600024,
+        510019,
+        600047
+      ],
+      "reissue_reward": [
+        [
+          100081,
+          180
+        ]
+      ],
+      "order_1": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "order_2": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ]
+    },
+    "11": {
+      "group": 11,
+      "reward": [
+        [
+          100081,
+          250
+        ],
+        [
+          500220,
+          60
+        ],
+        [
+          200103,
+          200
+        ],
+        [
+          510001,
+          90
+        ],
+        [
+          500231,
+          150
+        ],
+        [
+          500240,
+          90
+        ],
+        [
+          600020,
+          12500
+        ],
+        [
+          510002,
+          80
+        ],
+        [
+          600023,
+          250
+        ],
+        [
+          600025,
+          250
+        ],
+        [
+          600024,
+          225
+        ],
+        [
+          510019,
+          60
+        ],
+        [
+          600047,
+          20
+        ],
+        [
+          570000,
+          60
+        ],
+        [
+          570203,
+          70
+        ]
+      ],
+      "reward_item_ids": [
+        100081,
+        500220,
+        200103,
+        510001,
+        500231,
+        500240,
+        600020,
+        510002,
+        600023,
+        600025,
+        600024,
+        510019,
+        600047,
+        570000,
+        570203
+      ],
+      "reissue_reward": [
+        [
+          100081,
+          250
+        ]
+      ],
+      "order_1": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "order_2": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "12": {
+      "group": 12,
+      "reward": [
+        [
+          100081,
+          350
+        ],
+        [
+          500220,
+          60
+        ],
+        [
+          200103,
+          250
+        ],
+        [
+          510001,
+          120
+        ],
+        [
+          500231,
+          200
+        ],
+        [
+          500240,
+          120
+        ],
+        [
+          600020,
+          12500
+        ],
+        [
+          510002,
+          100
+        ],
+        [
+          600023,
+          325
+        ],
+        [
+          600025,
+          325
+        ],
+        [
+          600024,
+          300
+        ],
+        [
+          510019,
+          75
+        ],
+        [
+          600047,
+          30
+        ],
+        [
+          570000,
+          60
+        ],
+        [
+          570203,
+          70
+        ]
+      ],
+      "reward_item_ids": [
+        100081,
+        500220,
+        200103,
+        510001,
+        500231,
+        500240,
+        600020,
+        510002,
+        600023,
+        600025,
+        600024,
+        510019,
+        600047,
+        570000,
+        570203
+      ],
+      "reissue_reward": [
+        [
+          100081,
+          350
+        ]
+      ],
+      "order_1": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "order_2": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "13": {
+      "group": 13,
+      "reward": [
+        [
+          100081,
+          425
+        ],
+        [
+          500220,
+          60
+        ],
+        [
+          200103,
+          300
+        ],
+        [
+          510001,
+          150
+        ],
+        [
+          500231,
+          250
+        ],
+        [
+          500240,
+          150
+        ],
+        [
+          600020,
+          12500
+        ],
+        [
+          510002,
+          120
+        ],
+        [
+          600023,
+          400
+        ],
+        [
+          600025,
+          400
+        ],
+        [
+          600024,
+          400
+        ],
+        [
+          510019,
+          90
+        ],
+        [
+          600047,
+          30
+        ],
+        [
+          570000,
+          75
+        ],
+        [
+          570203,
+          75
+        ]
+      ],
+      "reward_item_ids": [
+        100081,
+        500220,
+        200103,
+        510001,
+        500231,
+        500240,
+        600020,
+        510002,
+        600023,
+        600025,
+        600024,
+        510019,
+        600047,
+        570000,
+        570203
+      ],
+      "reissue_reward": [
+        [
+          100081,
+          425
+        ]
+      ],
+      "order_1": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "order_2": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "14": {
+      "group": 14,
+      "reward": [
+        [
+          100081,
+          500
+        ],
+        [
+          500220,
+          60
+        ],
+        [
+          200103,
+          350
+        ],
+        [
+          510001,
+          180
+        ],
+        [
+          500231,
+          300
+        ],
+        [
+          500240,
+          180
+        ],
+        [
+          600020,
+          12500
+        ],
+        [
+          510002,
+          140
+        ],
+        [
+          600023,
+          480
+        ],
+        [
+          600025,
+          480
+        ],
+        [
+          600024,
+          480
+        ],
+        [
+          510019,
+          105
+        ],
+        [
+          600047,
+          45
+        ],
+        [
+          570000,
+          75
+        ],
+        [
+          570203,
+          75
+        ]
+      ],
+      "reward_item_ids": [
+        100081,
+        500220,
+        200103,
+        510001,
+        500231,
+        500240,
+        600020,
+        510002,
+        600023,
+        600025,
+        600024,
+        510019,
+        600047,
+        570000,
+        570203
+      ],
+      "reissue_reward": [
+        [
+          100081,
+          500
+        ]
+      ],
+      "order_1": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "order_2": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    }
+  },
+  "drop": {
+    "id": 800601,
+    "get_desc": 1,
+    "entries": [
+      {
+        "item": 500222,
+        "count": 1,
+        "weight": 1000
+      },
+      {
+        "item": 500221,
+        "count": 1,
+        "weight": 1000
+      },
+      {
+        "item": 500220,
+        "count": 1,
+        "weight": 200
+      },
+      {
+        "item": 200102,
+        "count": 1,
+        "weight": 1200
+      },
+      {
+        "item": 200302,
+        "count": 1,
+        "weight": 1200
+      },
+      {
+        "item": 200202,
+        "count": 1,
+        "weight": 1200
+      },
+      {
+        "item": 200402,
+        "count": 1,
+        "weight": 1200
+      },
+      {
+        "item": 100072,
+        "count": 1,
+        "weight": 1000
+      },
+      {
+        "item": 620001,
+        "count": 1,
+        "weight": 1000
+      },
+      {
+        "item": 100002,
+        "count": 5,
+        "weight": 1000
+      }
+    ],
+    "total_weight": 10000
+  },
+  "errors": {
+    "err_lost_treasurebox_already_get": 10501,
+    "err_lost_treasurebox_conf_not_exist": 10502,
+    "err_lost_treasurebox_gift_first": 10503
+  }
+}
