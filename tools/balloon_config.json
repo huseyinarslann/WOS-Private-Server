@@ -1,0 +1,3140 @@
+{
+  "meta": {
+    "source": "client activity_prefab[2965001] + balloon_conf + balloon_point + balloon_stage_type + balloon_daily_sign + balloon_reward + balloon_drop + balloon_extra_reward + balloon_stage + systemconfig.balloon + BalloonDefine/BalloonRead/BalloonData + game_proto_errcode (v1.35.46)",
+    "schedule_estimated": true,
+    "rules": [
+      "activity 2965001 permanent (activity_prefab duration 863913600, times_if_infinite true, end_time 0); first-ever attempt free_times=1",
+      "eligibility: Furnace >= 7 (official Help Center 'Why don't I have the event?'); server day >= 8 (ESTIMATED: Help Center only says 'server open for a certain number of days')",
+      "12 targets per stage: 2 Keys (point 1) end the stage; 6 Upgrade Points (point 2, need_up 2 -> chest_level+1, max 4); 4 Point Boosts (points 3..6, each multiple_num 1 -> chest_num+1; chest_num starts 1)",
+      "stage costs from balloon_stage_type: Free 0 (uses free_times), Normal 1x700050, Boss 5x700050; basePoint Free1/Normal1/Boss5; Boss grants basePoint x final reward counts",
+      "chest reward drop id from balloon_reward[group][chest_level]; chest_num weighted rolls (rates sum 10000, super entries included); notify rewards carry base counts, grants carry basePoint*count",
+      "Big reward if chest_num>=4 and chest_level>=4; Super if chest_num>=9999 and chest_level>=4 (unreachable with 12 targets)",
+      "exchange: coin_id2num[2965001]=[700050,10] -> each spent paid token adds 10 accumulate_coin_num; free adds 0; milestone thresholds 5..1000 from balloon_extra_reward",
+      "ESTIMATED group/sign loop: 14-day server-wide cycle anchored to UTC midnight of server day 8 (first eligible day; loop_sign_day=14, sign_time=1209600), so the first cycle starts at sign_day 1 / group 1; group=min(5, cycle_index+1); sign_day=min(day_in_cycle, max_sign_day=12); rewarded_day resets each cycle; req_balloon_panel sets panel=true for group>1 new-reward popup",
+      "ESTIMATED board layout: official Dead Shot rules give fixed 2 keys + 6 upgrades + 4 boosts; client BalloonData applies the same counters; boosts 3..6 are mechanically identical (all +1) and one of each is shuffled with the rest",
+      "balloon_stage raw 8 rows (type 0/1, rate weights 10000/type, point_get pairs) preserved as stage_table; client has no reader and server-side semantics are unknown -> not used for board generation (documented, not invented)"
+    ]
+  },
+  "activity": {
+    "id": 2965001,
+    "type": 2965,
+    "name": "balloon_ui_1",
+    "duration": [
+      863913600
+    ],
+    "priority": 2,
+    "calendar_show_rule": 0,
+    "permanent": true
+  },
+  "client_constants": {
+    "max_balloon_idx": 12,
+    "point_cnt": 12,
+    "need_key": 2,
+    "need_up": 2,
+    "chest_cnt": 4,
+    "base_point": {
+      "0": 1,
+      "1": 1,
+      "2": 5
+    },
+    "stage_type": {
+      "Free": 0,
+      "Normal": 1,
+      "Boss": 2
+    },
+    "chest_level": {
+      "Green": 1,
+      "Blue": 2,
+      "Purple": 3,
+      "Orange": 4
+    },
+    "reward_type": {
+      "Normal": 0,
+      "Big": 1,
+      "Super": 2
+    },
+    "level_point_type": {
+      "None": -1,
+      "Key": 1,
+      "Up": 2,
+      "Add1": 3,
+      "Add2": 4,
+      "Add3": 5,
+      "Add4": 6
+    },
+    "coin_tip_num": 10
+  },
+  "conf": [
+    {
+      "group": 1,
+      "activity": 2965001,
+      "times_if_infinite": true,
+      "sign_time": 1209600,
+      "num_super": 9999,
+      "chest_level_super": 4,
+      "num": 4,
+      "chest_level": 4
+    },
+    {
+      "group": 2,
+      "activity": 2965001,
+      "times_if_infinite": true,
+      "sign_time": 1209600,
+      "num_super": 9999,
+      "chest_level_super": 4,
+      "num": 4,
+      "chest_level": 4
+    },
+    {
+      "group": 3,
+      "activity": 2965001,
+      "times_if_infinite": true,
+      "sign_time": 1209600,
+      "num_super": 9999,
+      "chest_level_super": 4,
+      "num": 4,
+      "chest_level": 4
+    },
+    {
+      "group": 4,
+      "activity": 2965001,
+      "times_if_infinite": true,
+      "sign_time": 1209600,
+      "num_super": 9999,
+      "chest_level_super": 4,
+      "num": 4,
+      "chest_level": 4
+    },
+    {
+      "group": 5,
+      "activity": 2965001,
+      "times_if_infinite": true,
+      "sign_time": 1209600,
+      "num_super": 9999,
+      "chest_level_super": 4,
+      "num": 4,
+      "chest_level": 4
+    }
+  ],
+  "points": {
+    "1": {
+      "point": 1,
+      "type": 1,
+      "multiple_num": 0,
+      "activity": 2965001,
+      "point_prefab": "balloon_point_1",
+      "point_name": "balloon_point_name_1",
+      "point_dec": "balloon_point_des_1"
+    },
+    "2": {
+      "point": 2,
+      "type": 2,
+      "multiple_num": 0,
+      "activity": 2965001,
+      "point_prefab": "balloon_point_2",
+      "point_name": "balloon_point_name_2",
+      "point_dec": "balloon_point_des_2"
+    },
+    "3": {
+      "point": 3,
+      "type": 3,
+      "multiple_num": 1,
+      "activity": 2965001,
+      "point_prefab": "balloon_point_3",
+      "point_name": "balloon_point_name_3",
+      "point_dec": "balloon_point_des_3"
+    },
+    "4": {
+      "point": 4,
+      "type": 3,
+      "multiple_num": 1,
+      "activity": 2965001,
+      "point_prefab": "balloon_point_3",
+      "point_name": "balloon_point_name_3",
+      "point_dec": "balloon_point_des_3"
+    },
+    "5": {
+      "point": 5,
+      "type": 3,
+      "multiple_num": 1,
+      "activity": 2965001,
+      "point_prefab": "balloon_point_3",
+      "point_name": "balloon_point_name_3",
+      "point_dec": "balloon_point_des_3"
+    },
+    "6": {
+      "point": 6,
+      "type": 3,
+      "multiple_num": 1,
+      "activity": 2965001,
+      "point_prefab": "balloon_point_3",
+      "point_name": "balloon_point_name_3",
+      "point_dec": "balloon_point_des_3"
+    }
+  },
+  "stage_types": {
+    "0": {
+      "type": 0,
+      "cost_item": 700050,
+      "cost_num": 0,
+      "activity": 2965001
+    },
+    "1": {
+      "type": 1,
+      "cost_item": 700050,
+      "cost_num": 1,
+      "activity": 2965001
+    },
+    "2": {
+      "type": 2,
+      "cost_item": 700050,
+      "cost_num": 5,
+      "activity": 2965001
+    }
+  },
+  "sign": {
+    "1": {
+      "1": {
+        "day": 1,
+        "reward": [
+          [
+            700050,
+            1
+          ]
+        ]
+      },
+      "2": {
+        "day": 2,
+        "reward": [
+          [
+            600046,
+            1
+          ]
+        ]
+      },
+      "3": {
+        "day": 3,
+        "reward": [
+          [
+            600022,
+            1
+          ]
+        ]
+      },
+      "4": {
+        "day": 4,
+        "reward": [
+          [
+            200103,
+            1
+          ]
+        ]
+      },
+      "5": {
+        "day": 5,
+        "reward": [
+          [
+            500231,
+            1
+          ]
+        ]
+      },
+      "6": {
+        "day": 6,
+        "reward": [
+          [
+            115,
+            300
+          ]
+        ]
+      },
+      "7": {
+        "day": 7,
+        "reward": [
+          [
+            700050,
+            1
+          ],
+          [
+            500220,
+            1
+          ]
+        ]
+      },
+      "8": {
+        "day": 8,
+        "reward": [
+          [
+            600046,
+            1
+          ]
+        ]
+      },
+      "9": {
+        "day": 9,
+        "reward": [
+          [
+            500231,
+            1
+          ]
+        ]
+      },
+      "10": {
+        "day": 10,
+        "reward": [
+          [
+            700050,
+            1
+          ]
+        ]
+      },
+      "11": {
+        "day": 11,
+        "reward": [
+          [
+            100004,
+            1
+          ]
+        ]
+      },
+      "12": {
+        "day": 12,
+        "reward": [
+          [
+            700050,
+            2
+          ],
+          [
+            500240,
+            1
+          ],
+          [
+            510001,
+            1
+          ]
+        ]
+      }
+    },
+    "2": {
+      "1": {
+        "day": 1,
+        "reward": [
+          [
+            700050,
+            1
+          ]
+        ]
+      },
+      "2": {
+        "day": 2,
+        "reward": [
+          [
+            600046,
+            1
+          ]
+        ]
+      },
+      "3": {
+        "day": 3,
+        "reward": [
+          [
+            600022,
+            1
+          ]
+        ]
+      },
+      "4": {
+        "day": 4,
+        "reward": [
+          [
+            200103,
+            1
+          ]
+        ]
+      },
+      "5": {
+        "day": 5,
+        "reward": [
+          [
+            500231,
+            1
+          ]
+        ]
+      },
+      "6": {
+        "day": 6,
+        "reward": [
+          [
+            115,
+            300
+          ]
+        ]
+      },
+      "7": {
+        "day": 7,
+        "reward": [
+          [
+            700050,
+            1
+          ],
+          [
+            500220,
+            1
+          ]
+        ]
+      },
+      "8": {
+        "day": 8,
+        "reward": [
+          [
+            600046,
+            1
+          ]
+        ]
+      },
+      "9": {
+        "day": 9,
+        "reward": [
+          [
+            500231,
+            1
+          ]
+        ]
+      },
+      "10": {
+        "day": 10,
+        "reward": [
+          [
+            700050,
+            1
+          ]
+        ]
+      },
+      "11": {
+        "day": 11,
+        "reward": [
+          [
+            100004,
+            1
+          ]
+        ]
+      },
+      "12": {
+        "day": 12,
+        "reward": [
+          [
+            700050,
+            2
+          ],
+          [
+            500240,
+            1
+          ],
+          [
+            510001,
+            1
+          ]
+        ]
+      }
+    },
+    "3": {
+      "1": {
+        "day": 1,
+        "reward": [
+          [
+            700050,
+            1
+          ]
+        ]
+      },
+      "2": {
+        "day": 2,
+        "reward": [
+          [
+            600046,
+            1
+          ]
+        ]
+      },
+      "3": {
+        "day": 3,
+        "reward": [
+          [
+            600022,
+            1
+          ]
+        ]
+      },
+      "4": {
+        "day": 4,
+        "reward": [
+          [
+            200103,
+            1
+          ]
+        ]
+      },
+      "5": {
+        "day": 5,
+        "reward": [
+          [
+            500231,
+            1
+          ]
+        ]
+      },
+      "6": {
+        "day": 6,
+        "reward": [
+          [
+            115,
+            300
+          ]
+        ]
+      },
+      "7": {
+        "day": 7,
+        "reward": [
+          [
+            700050,
+            1
+          ],
+          [
+            500220,
+            1
+          ]
+        ]
+      },
+      "8": {
+        "day": 8,
+        "reward": [
+          [
+            600046,
+            1
+          ]
+        ]
+      },
+      "9": {
+        "day": 9,
+        "reward": [
+          [
+            500231,
+            1
+          ]
+        ]
+      },
+      "10": {
+        "day": 10,
+        "reward": [
+          [
+            700050,
+            1
+          ]
+        ]
+      },
+      "11": {
+        "day": 11,
+        "reward": [
+          [
+            100004,
+            1
+          ]
+        ]
+      },
+      "12": {
+        "day": 12,
+        "reward": [
+          [
+            700050,
+            2
+          ],
+          [
+            500240,
+            1
+          ],
+          [
+            510001,
+            1
+          ]
+        ]
+      }
+    },
+    "4": {
+      "1": {
+        "day": 1,
+        "reward": [
+          [
+            700050,
+            1
+          ]
+        ]
+      },
+      "2": {
+        "day": 2,
+        "reward": [
+          [
+            600046,
+            1
+          ]
+        ]
+      },
+      "3": {
+        "day": 3,
+        "reward": [
+          [
+            600022,
+            1
+          ]
+        ]
+      },
+      "4": {
+        "day": 4,
+        "reward": [
+          [
+            200103,
+            1
+          ]
+        ]
+      },
+      "5": {
+        "day": 5,
+        "reward": [
+          [
+            500231,
+            1
+          ]
+        ]
+      },
+      "6": {
+        "day": 6,
+        "reward": [
+          [
+            115,
+            300
+          ]
+        ]
+      },
+      "7": {
+        "day": 7,
+        "reward": [
+          [
+            700050,
+            1
+          ],
+          [
+            500220,
+            1
+          ]
+        ]
+      },
+      "8": {
+        "day": 8,
+        "reward": [
+          [
+            600046,
+            1
+          ]
+        ]
+      },
+      "9": {
+        "day": 9,
+        "reward": [
+          [
+            500231,
+            1
+          ]
+        ]
+      },
+      "10": {
+        "day": 10,
+        "reward": [
+          [
+            700050,
+            1
+          ]
+        ]
+      },
+      "11": {
+        "day": 11,
+        "reward": [
+          [
+            100004,
+            1
+          ]
+        ]
+      },
+      "12": {
+        "day": 12,
+        "reward": [
+          [
+            700050,
+            2
+          ],
+          [
+            500240,
+            1
+          ],
+          [
+            510001,
+            1
+          ]
+        ]
+      }
+    },
+    "5": {
+      "1": {
+        "day": 1,
+        "reward": [
+          [
+            700050,
+            1
+          ]
+        ]
+      },
+      "2": {
+        "day": 2,
+        "reward": [
+          [
+            600046,
+            1
+          ]
+        ]
+      },
+      "3": {
+        "day": 3,
+        "reward": [
+          [
+            600022,
+            1
+          ]
+        ]
+      },
+      "4": {
+        "day": 4,
+        "reward": [
+          [
+            200103,
+            1
+          ]
+        ]
+      },
+      "5": {
+        "day": 5,
+        "reward": [
+          [
+            500231,
+            1
+          ]
+        ]
+      },
+      "6": {
+        "day": 6,
+        "reward": [
+          [
+            115,
+            300
+          ]
+        ]
+      },
+      "7": {
+        "day": 7,
+        "reward": [
+          [
+            700050,
+            1
+          ],
+          [
+            500220,
+            1
+          ]
+        ]
+      },
+      "8": {
+        "day": 8,
+        "reward": [
+          [
+            600046,
+            1
+          ]
+        ]
+      },
+      "9": {
+        "day": 9,
+        "reward": [
+          [
+            500231,
+            1
+          ]
+        ]
+      },
+      "10": {
+        "day": 10,
+        "reward": [
+          [
+            700050,
+            1
+          ]
+        ]
+      },
+      "11": {
+        "day": 11,
+        "reward": [
+          [
+            100004,
+            1
+          ]
+        ]
+      },
+      "12": {
+        "day": 12,
+        "reward": [
+          [
+            700050,
+            2
+          ],
+          [
+            500240,
+            1
+          ],
+          [
+            510001,
+            1
+          ]
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "1:1": {
+      "group": 1,
+      "chest_level": 1,
+      "reward": 1001001,
+      "chest_name": "balloon_chest_name_1",
+      "chest_img": "chest_img_1",
+      "activity": 2965001
+    },
+    "1:2": {
+      "group": 1,
+      "chest_level": 2,
+      "reward": 1001002,
+      "chest_name": "balloon_chest_name_2",
+      "chest_img": "chest_img_2",
+      "activity": 2965001
+    },
+    "1:3": {
+      "group": 1,
+      "chest_level": 3,
+      "reward": 1001003,
+      "chest_name": "balloon_chest_name_3",
+      "chest_img": "chest_img_3",
+      "activity": 2965001
+    },
+    "1:4": {
+      "group": 1,
+      "chest_level": 4,
+      "reward": 1001004,
+      "chest_name": "balloon_chest_name_4",
+      "chest_img": "chest_img_4",
+      "activity": 2965001
+    },
+    "2:1": {
+      "group": 2,
+      "chest_level": 1,
+      "reward": 1002001,
+      "chest_name": "balloon_chest_name_1",
+      "chest_img": "chest_img_1",
+      "activity": 2965001
+    },
+    "2:2": {
+      "group": 2,
+      "chest_level": 2,
+      "reward": 1002002,
+      "chest_name": "balloon_chest_name_2",
+      "chest_img": "chest_img_2",
+      "activity": 2965001
+    },
+    "2:3": {
+      "group": 2,
+      "chest_level": 3,
+      "reward": 1002003,
+      "chest_name": "balloon_chest_name_3",
+      "chest_img": "chest_img_3",
+      "activity": 2965001
+    },
+    "2:4": {
+      "group": 2,
+      "chest_level": 4,
+      "reward": 1002004,
+      "chest_name": "balloon_chest_name_4",
+      "chest_img": "chest_img_4",
+      "activity": 2965001
+    },
+    "3:1": {
+      "group": 3,
+      "chest_level": 1,
+      "reward": 1003001,
+      "chest_name": "balloon_chest_name_1",
+      "chest_img": "chest_img_1",
+      "activity": 2965001
+    },
+    "3:2": {
+      "group": 3,
+      "chest_level": 2,
+      "reward": 1003002,
+      "chest_name": "balloon_chest_name_2",
+      "chest_img": "chest_img_2",
+      "activity": 2965001
+    },
+    "3:3": {
+      "group": 3,
+      "chest_level": 3,
+      "reward": 1003003,
+      "chest_name": "balloon_chest_name_3",
+      "chest_img": "chest_img_3",
+      "activity": 2965001
+    },
+    "3:4": {
+      "group": 3,
+      "chest_level": 4,
+      "reward": 1003004,
+      "chest_name": "balloon_chest_name_4",
+      "chest_img": "chest_img_4",
+      "activity": 2965001
+    },
+    "4:1": {
+      "group": 4,
+      "chest_level": 1,
+      "reward": 1004001,
+      "chest_name": "balloon_chest_name_1",
+      "chest_img": "chest_img_1",
+      "activity": 2965001
+    },
+    "4:2": {
+      "group": 4,
+      "chest_level": 2,
+      "reward": 1004002,
+      "chest_name": "balloon_chest_name_2",
+      "chest_img": "chest_img_2",
+      "activity": 2965001
+    },
+    "4:3": {
+      "group": 4,
+      "chest_level": 3,
+      "reward": 1004003,
+      "chest_name": "balloon_chest_name_3",
+      "chest_img": "chest_img_3",
+      "activity": 2965001
+    },
+    "4:4": {
+      "group": 4,
+      "chest_level": 4,
+      "reward": 1004004,
+      "chest_name": "balloon_chest_name_4",
+      "chest_img": "chest_img_4",
+      "activity": 2965001
+    },
+    "5:1": {
+      "group": 5,
+      "chest_level": 1,
+      "reward": 1005001,
+      "chest_name": "balloon_chest_name_1",
+      "chest_img": "chest_img_1",
+      "activity": 2965001
+    },
+    "5:2": {
+      "group": 5,
+      "chest_level": 2,
+      "reward": 1005002,
+      "chest_name": "balloon_chest_name_2",
+      "chest_img": "chest_img_2",
+      "activity": 2965001
+    },
+    "5:3": {
+      "group": 5,
+      "chest_level": 3,
+      "reward": 1005003,
+      "chest_name": "balloon_chest_name_3",
+      "chest_img": "chest_img_3",
+      "activity": 2965001
+    },
+    "5:4": {
+      "group": 5,
+      "chest_level": 4,
+      "reward": 1005004,
+      "chest_name": "balloon_chest_name_4",
+      "chest_img": "chest_img_4",
+      "activity": 2965001
+    }
+  },
+  "drops": {
+    "1001001": {
+      "total_rate": 10000,
+      "super_rate": 600,
+      "entries": [
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 2,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100106,
+          "count": 1,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 100,
+          "rates": 2000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 100,
+          "rates": 2000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 1,
+          "rates": 900,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 900,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100105,
+          "count": 3,
+          "rates": 2200,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1001002": {
+      "total_rate": 10000,
+      "super_rate": 1350,
+      "entries": [
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 1,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 1,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100106,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 150,
+          "rates": 1500,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 150,
+          "rates": 1500,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 1,
+          "rates": 1000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 1000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100105,
+          "count": 5,
+          "rates": 1600,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1001003": {
+      "total_rate": 10000,
+      "super_rate": 2900,
+      "entries": [
+        {
+          "item": 600047,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 850,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 3,
+          "rates": 850,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 200,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 200,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 1,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1001004": {
+      "total_rate": 10000,
+      "super_rate": 6250,
+      "entries": [
+        {
+          "item": 600047,
+          "count": 1,
+          "rates": 450,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 1,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 450,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 1,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500240,
+          "count": 1,
+          "rates": 850,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 5,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1002001": {
+      "total_rate": 10000,
+      "super_rate": 600,
+      "entries": [
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 3,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100106,
+          "count": 1,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 150,
+          "rates": 2000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 100,
+          "rates": 2000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 1,
+          "rates": 900,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 900,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100105,
+          "count": 3,
+          "rates": 2200,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1002002": {
+      "total_rate": 10000,
+      "super_rate": 1350,
+      "entries": [
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 1,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 3,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100106,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 225,
+          "rates": 1500,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 150,
+          "rates": 1500,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 1,
+          "rates": 1000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 1000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100105,
+          "count": 5,
+          "rates": 1600,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1002003": {
+      "total_rate": 10000,
+      "super_rate": 2900,
+      "entries": [
+        {
+          "item": 600047,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 850,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 5,
+          "rates": 850,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 320,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 200,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 1,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1002004": {
+      "total_rate": 10000,
+      "super_rate": 6250,
+      "entries": [
+        {
+          "item": 600047,
+          "count": 1,
+          "rates": 450,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 1,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 450,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500240,
+          "count": 1,
+          "rates": 850,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 8,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1003001": {
+      "total_rate": 10000,
+      "super_rate": 600,
+      "entries": [
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 2,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 3,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100106,
+          "count": 1,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 150,
+          "rates": 2000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 150,
+          "rates": 2000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 2,
+          "rates": 900,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 900,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100105,
+          "count": 3,
+          "rates": 2200,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1003002": {
+      "total_rate": 10000,
+      "super_rate": 1350,
+      "entries": [
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 2,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 3,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100106,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 225,
+          "rates": 1500,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 225,
+          "rates": 1500,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 2,
+          "rates": 1000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 1000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100105,
+          "count": 5,
+          "rates": 1600,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1003003": {
+      "total_rate": 10000,
+      "super_rate": 2900,
+      "entries": [
+        {
+          "item": 600047,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 850,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 5,
+          "rates": 850,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 320,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 320,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 2,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1003004": {
+      "total_rate": 10000,
+      "super_rate": 6250,
+      "entries": [
+        {
+          "item": 600047,
+          "count": 2,
+          "rates": 450,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600024,
+          "count": 1,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 1,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 2,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 450,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500240,
+          "count": 1,
+          "rates": 850,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 8,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1004001": {
+      "total_rate": 10000,
+      "super_rate": 600,
+      "entries": [
+        {
+          "item": 600024,
+          "count": 2,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 2,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 2,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 3,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100106,
+          "count": 1,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 150,
+          "rates": 2000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 150,
+          "rates": 2000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 2,
+          "rates": 900,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 900,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100105,
+          "count": 3,
+          "rates": 2200,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1004002": {
+      "total_rate": 10000,
+      "super_rate": 1350,
+      "entries": [
+        {
+          "item": 600024,
+          "count": 2,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 2,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 2,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 3,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100106,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 225,
+          "rates": 1500,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 225,
+          "rates": 1500,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 2,
+          "rates": 1000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 1000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100105,
+          "count": 5,
+          "rates": 1600,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1004003": {
+      "total_rate": 10000,
+      "super_rate": 2900,
+      "entries": [
+        {
+          "item": 600047,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600024,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 850,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 5,
+          "rates": 850,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 320,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 320,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 2,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1004004": {
+      "total_rate": 10000,
+      "super_rate": 6250,
+      "entries": [
+        {
+          "item": 600047,
+          "count": 2,
+          "rates": 450,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600024,
+          "count": 2,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 2,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 2,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 450,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500240,
+          "count": 1,
+          "rates": 850,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 8,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1005001": {
+      "total_rate": 10000,
+      "super_rate": 600,
+      "entries": [
+        {
+          "item": 600024,
+          "count": 2,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 2,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 5,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 3,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100106,
+          "count": 2,
+          "rates": 400,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 150,
+          "rates": 2000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 150,
+          "rates": 2000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 2,
+          "rates": 900,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 900,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100105,
+          "count": 6,
+          "rates": 2200,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1005002": {
+      "total_rate": 10000,
+      "super_rate": 1350,
+      "entries": [
+        {
+          "item": 600024,
+          "count": 2,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 2,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 5,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 150,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 300,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 3,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100106,
+          "count": 4,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 225,
+          "rates": 1500,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 225,
+          "rates": 1500,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 2,
+          "rates": 1000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 1000,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 100105,
+          "count": 10,
+          "rates": 1600,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1005003": {
+      "total_rate": 10000,
+      "super_rate": 2900,
+      "entries": [
+        {
+          "item": 600047,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600024,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 6,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 250,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 600,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 850,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 5,
+          "rates": 850,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 600,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600021,
+          "count": 320,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 115,
+          "count": 320,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600046,
+          "count": 2,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200103,
+          "count": 1,
+          "rates": 1200,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    },
+    "1005004": {
+      "total_rate": 10000,
+      "super_rate": 6250,
+      "entries": [
+        {
+          "item": 600047,
+          "count": 2,
+          "rates": 450,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600024,
+          "count": 2,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600025,
+          "count": 2,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 100081,
+          "count": 6,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 200105,
+          "count": 1,
+          "rates": 450,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 600023,
+          "count": 2,
+          "rates": 1125,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500240,
+          "count": 1,
+          "rates": 850,
+          "if_super_reward": true,
+          "activity": 0
+        },
+        {
+          "item": 500231,
+          "count": 1,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 600022,
+          "count": 8,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        },
+        {
+          "item": 200104,
+          "count": 1,
+          "rates": 1250,
+          "if_super_reward": false,
+          "activity": 0
+        }
+      ]
+    }
+  },
+  "extra_rewards": [
+    {
+      "consume": 5,
+      "reward": [
+        [
+          500231,
+          1
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 10,
+      "reward": [
+        [
+          600046,
+          3
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 30,
+      "reward": [
+        [
+          510001,
+          1
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 60,
+      "reward": [
+        [
+          306542,
+          1
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 90,
+      "reward": [
+        [
+          500231,
+          2
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 120,
+      "reward": [
+        [
+          500220,
+          1
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 150,
+      "reward": [
+        [
+          510001,
+          2
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 180,
+      "reward": [
+        [
+          600047,
+          1
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 210,
+      "reward": [
+        [
+          510001,
+          3
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 240,
+      "reward": [
+        [
+          600047,
+          2
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 270,
+      "reward": [
+        [
+          510001,
+          5
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 300,
+      "reward": [
+        [
+          600047,
+          2
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 360,
+      "reward": [
+        [
+          510001,
+          10
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 420,
+      "reward": [
+        [
+          600047,
+          3
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 480,
+      "reward": [
+        [
+          510001,
+          15
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 540,
+      "reward": [
+        [
+          600047,
+          5
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 600,
+      "reward": [
+        [
+          510001,
+          20
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 700,
+      "reward": [
+        [
+          600047,
+          7
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 800,
+      "reward": [
+        [
+          510001,
+          30
+        ]
+      ],
+      "activity": 2965001
+    },
+    {
+      "consume": 1000,
+      "reward": [
+        [
+          600047,
+          20
+        ]
+      ],
+      "activity": 2965001
+    }
+  ],
+  "stage_table": [
+    {
+      "rate": 8000,
+      "activity": 2965001,
+      "type": 0,
+      "point_get": [
+        2,
+        1
+      ]
+    },
+    {
+      "rate": 2000,
+      "activity": 2965001,
+      "type": 0,
+      "point_get": [
+        5,
+        3
+      ]
+    },
+    {
+      "rate": 4000,
+      "activity": 2965001,
+      "type": 1,
+      "point_get": [
+        2,
+        5
+      ]
+    },
+    {
+      "rate": 2000,
+      "activity": 2965001,
+      "type": 1,
+      "point_get": [
+        2,
+        2
+      ]
+    },
+    {
+      "rate": 2000,
+      "activity": 2965001,
+      "type": 1,
+      "point_get": [
+        2,
+        3
+      ]
+    },
+    {
+      "rate": 1000,
+      "activity": 2965001,
+      "type": 1,
+      "point_get": [
+        5,
+        6
+      ]
+    },
+    {
+      "rate": 500,
+      "activity": 2965001,
+      "type": 1,
+      "point_get": [
+        8,
+        4
+      ]
+    },
+    {
+      "rate": 500,
+      "activity": 2965001,
+      "type": 1,
+      "point_get": [
+        10,
+        6
+      ]
+    }
+  ],
+  "system": {
+    "max_balloon_idx": 12,
+    "loop_sign_day": 14,
+    "max_sign_day": 12,
+    "max_level_record_num": 100,
+    "key_num": 2,
+    "max_box_level": 4,
+    "coin_id2num": {
+      "2965001": {
+        "item": 700050,
+        "num": 10
+      }
+    }
+  },
+  "errors": {
+    "err_balloon_level_cost_not_enough": 40501,
+    "err_balloon_level_free_not_enough": 40502,
+    "err_balloon_level_reward_already_get": 40503,
+    "err_balloon_level_not_in_time": 40504,
+    "err_balloon_level_repeat_click": 40505,
+    "err_balloon_level_repeat_start": 40506,
+    "err_balloon_level_not_in_level": 40507
+  }
+}

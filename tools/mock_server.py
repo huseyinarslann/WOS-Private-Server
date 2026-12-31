@@ -84,6 +84,7 @@ import fortune_card  # noqa: E402,F401  (Mia's Fortune / Divination Room 2703001
 import infinite_box  # noqa: E402,F401  (Infinite Box activity 2510001, type 2510)
 import red_packet  # noqa: E402,F401  (Red Packet / Lucky Pouch: 8 real reqs, config-driven)
 import lost_treasurebox  # noqa: E402,F401  (Lost Treasurebox / FiveDaysRecharge 2706)
+import balloon  # noqa: E402,F401  (Balloon / Dead Shot: permanent activity 2965001)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
 import frostfire_war  # noqa: E402,F401  (Frostfire Mine / MineWar 2417001)
@@ -592,6 +593,17 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[lost_treasurebox init] failed: %r" % (_e,), flush=True)
         ltb_pushes = []
+    # Balloon / Dead Shot (activity 2965001, permanent type 2965): read-only
+    # notify_balloon_data for eligible natural accounts (Furnace >= 7 official;
+    # server day >= 8 estimated).  Fresh Furnace-1 / day-1 accounts stay at the
+    # 56-push baseline; eligible accounts get +1 push because the activity has
+    # no client fetch request and stays hidden until BalloonData is init'd.
+    balloon_pushes = []
+    try:
+        balloon_pushes = balloon.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[balloon init] failed: %r" % (_e,), flush=True)
+        balloon_pushes = []
     # Fortress / Fort War (PivotFight): notify_fortwar_activity_init only for
     # natural accounts with a qualifying real alliance (level >= 4); fresh
     # Furnace-1 accounts stay at the 56-push baseline.
@@ -714,6 +726,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *fortune_pushes,
         *infinite_box_pushes,
         *ltb_pushes,
+        *balloon_pushes,
         *fort_pushes,
         *triangle_pushes,
         *frostfire_pushes,
@@ -1553,6 +1566,11 @@ class MockServer:
                 lost_treasurebox.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[lost_treasurebox tick] failed: %r" % (e,))
+
+            try:
+                balloon.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[balloon tick] failed: %r" % (e,))
 
             try:
                 fort_war.tick(self, conn, now)
