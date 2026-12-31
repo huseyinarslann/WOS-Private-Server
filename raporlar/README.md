@@ -88,6 +88,13 @@ dosyasının ilk bölümüne bakın.
     integral sandıkları `daily.grant_boxes` → 600029 (40→1 … 270→5); haftalık
     Cumartesi-Pazartesi estimated pencere; sürüm grupları 1 / 101..106; Fırın ≥ 6
     doğal kapı; legacy delegasyon; `test_natural_fortune_card.py` 60 check).
+  - Başkomutan Ekipmanı / Tılsımı (`lords_equipment.py`: 906 ekipman + 228 gem satırı;
+    6 parça × 151 (güç 0..54, stage'ler), 3 gem tipi × 76 (güç 0..18, stage'ler); client
+    `GetNextLordEquipmentId`/`GetNextLordGemId` zincirleri; Fırın 20 görünürlük / 22
+    ekipman / 25 gem + ekipman gücü > 0; sunucu günü 176/365 ve 281/533; 600021..600026
+    + 600051 gerçek maliyet; `equipment.lords`/`lords_gems`/`lords_show` kalıcı state;
+    audit; `compute_power`'da gerçek `combat`; mobilization 150/151; legacy delegasyon;
+    `test_natural_lords_equipment.py` 51 check; tam 1000→10540 ekipman ve 3 tam gem zinciri).
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
@@ -95,5 +102,6 @@ dosyasının ilk bölümüne bakın.
   Frostfire War, Fort War, SLG 3 League, kalan küçük etkinlikler), Arena SLG haftalık
   sezon/cross-server, Truck Escort expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama,
   Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
-  Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War ve Mia's Fortune
-  dahil yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
+  Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune ve
+  Başkomutan Ekipmanı/Tılsımı dahil yeni modüller diskte/repoda olup yeniden
+  başlatmada yüklenir.

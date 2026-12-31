@@ -470,7 +470,14 @@ def compute_power(data: dict) -> int:
         except Exception:  # noqa: BLE001
             pass
     eq = data.get("equipment") or {}
-    total += len(eq.get("lords") or {}) * 250000
+    if data.get("natural_start"):
+        try:
+            import lords_equipment as _le
+            total += _le.combat_power(data)
+        except Exception:  # noqa: BLE001
+            pass
+    else:
+        total += len(eq.get("lords") or {}) * 250000
     total += len(eq.get("hero_gear") or {}) * 20000
     try:
         import refine_science as _rs
@@ -560,6 +567,15 @@ def pet_ex_push(data: dict) -> dict:
 
 
 def lords_equipment_push(data: dict) -> dict:
+    if data.get("natural_start"):
+        # Natural accounts: real config progression state (read-only, defaults
+        # merged for parts not yet persisted).  Legacy fixtures keep the old
+        # max-level payload below.
+        try:
+            import lords_equipment as _le
+            return _le.push_payload(data)
+        except Exception:  # noqa: BLE001
+            pass
     eq = data.get("equipment") or {}
     lords = eq.get("lords") or {}
     items = []

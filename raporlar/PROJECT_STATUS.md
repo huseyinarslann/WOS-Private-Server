@@ -60,7 +60,11 @@
 > legacy delegasyon; `test_natural_truck_escort` **122** check; `test_live_stage6`
 > star_lv 30 + state gücü ile düzeltildi. `smoke_handlers` 2084/2084.
 > Canlı 30101 sunucusu 31.12.2026 14:01'de yeniden açıldı (PID 16332; cihaz bağlı,
-> heartbeat akıyor). Ayrıntı bölüm 22-29.
+> heartbeat akıyor). Ayrıntı bölüm 22-29. Son olarak **Chief Gear & Chief Charm**
+> (lords equipment / lords gems) gerçek config ilerlemesi tamamlandı: 906 ekipman +
+> 228 gem satırı, 6 parça/3 gem tipi, Fırın 20/22/25 ve sunucu günü 176/365 +
+> 281/533 kapıları, gerçek maliyetler, audit + mobilization 150/151 skor kancaları,
+> `test_natural_lords_equipment` **51** check; `smoke_handlers` 2086/2086. Ayrıntı bölüm 33.
 
 ## Durum lejantı
 - ✅ Tamam (gerçek config + state + audit + test + mümkünse canlı doğrulama)
@@ -1668,11 +1672,22 @@
 - **Regresyon:** `test_natural_brawl_war` 145, `test_natural_mobilization` 102, `test_daily` 38, `test_daily_hooks` 15, `test_daily_train` 9, `test_natural_truck_escort` 122, `test_natural_polar_expedition` 70, `test_natural_firecrystal_week` 48, `test_natural_firecrystal_leak` 45, `test_natural_refine_science` 51, `test_natural_spar_laboratory` 47, `test_natural_spar_purify` 60, `test_natural_unlock_module` 51, `test_natural_travel_gate` 36, `test_natural_arena_slg` 60, `test_natural_arena_unlock` 30, `test_natural_arsenal_gate` 17, `test_natural_capital_war_gate` 31, `test_natural_alliance_duel_gate` 27, `test_natural_alliance_showdown_gate` 16, `test_natural_midgame` 23, `test_natural_early_game` 94, `test_natural_guards` 73, `test_new_player_start` 50, `test_fresh_e2e` 52, `test_economy_db` 60, `test_research` 34, `test_radar` 25, `test_family_shops` 8, `test_pets` 97, `test_hospital_vip` 61, `test_expert` 102, `test_heroes` 30, `test_hero_train` 41, `test_hero_skills` 36, `test_hero_gear_advanced` 78, `test_arena` 60, `test_natural_guide` 42, `test_natural_snow_guide` 37, `test_garden_activity` 34, `test_event_calendar` 14, `test_natural_gear_source` 8, `test_live_stage2..6` OK, `test_legacy_cleanup` 8, `test_main_module_import` 5; `smoke_handlers.py` 2086/2086 (legacy + natural); `audit_natural_freebies.py` fortune/brawl mutasyonu yok.
 - **Limitler / dürüst notlar:** Haftalık Cumartesi-Pazartesi çizelgesi (resmi aylık 2 gün) estimated; sürüm grubu eşikleri (FC Fırın 31 + gün 155/225/323/491/701/900) estimated; tahta üretiminde dilek konumu `fortune_card_reward.rate_c`, yan ödüller aşama havuzları `rate_c` ağırlığıyla seçilir; `first_grand_prize_probability` alanı kullanılmadı; `fortune_card_ticket` 7. günlük sandık (325 → +10 token) `daily_config.json` mevcut 6 sandığında olmadığı için pratikte tetiklenmez (hook tablosunda hazır); `fortune_card_gift.gift` paket id'leri (gerçek para) kullanılmaz; `travel_fortune_card_*` (Expert Travel Divination Room) ayrı alt sistem olup bu modüle dahil edilmedi; canlı NPC kayıt akışı yalnız istemci izlerken (`watch`) tick'te üretilir.
 
+### 33) Chief Gear & Chief Charm (lords equipment / lords gems) — 31.12.2026
+- **Config (`tools/gen_lords_equipment_config.py` → `tools/lords_equipment_config.json`, 227.610 byte):** client v1.35.46 Lua config'lerinden üretildi: `lords_equipment_config` 906 satır (6 parça × 151; `strength_level` 0..54, seviye içi `level_stage` 0..4, `t_level`, `quality`, `star`, `score`, `combat`, `cost`, `open_condition`, `next`); `lords_gem_config` 228 satır (3 gem tipi × 76; `strength_level` 0..18, `level_stage` 0..8, `cost`, `open_condition`, `next`); `lords_equipment_gem` slot1 BuildMeta (parçalar 1/2 → equip 1000/2000, gem 200/tip 2; 3/4 → 3000/4000, gem 100/tip 1; 5/6 → 5000/6000, gem 300/tip 3); `systemconfig.lords_equipment` (`function_show_condition [1,20]`, `equip_open_condition [1,22]`, `gem_open_condition [1,25]`, ekipman item 600021/600022/600023, gem item 600024/600025/600026). Gün kapıları: ekipman 504 satır gün ≥176, 240 satır gün ≥365; gem 75 satır gün ≥281, 54 satır gün ≥533. Hata kodları meta'da: 322/323/324/8103. `next` zinciri client `GetNextLordEquipmentId` / `GetNextLordGemId` mantığının birebir aynısı: aynı strength seviyesinde id sırası (stage), sonra sonraki strength (`10424 → 1043`, `1154 → 116 → 1161`, `10540 → 10540`).
+- **Modül (`tools/lords_equipment.py`):** 3 uç — `req_uplv_lords_equipment {e_pid,is_upgrade_stage}`, `req_uplv_lords_equipment_gem {e_pid,g_pid,is_upgrade_stage}`, `req_set_lords_equipment_show {show}`; yanıt yalnız `{code}`, başarılı yükseltmede `notify_lords_equipment_info` push. Hedef satır zincirden gelir; maliyet hedef satırın `cost` çiftleridir ve backpack item'larından `st.add_item(-n)` ile düşülür (GameState item hook'u tetiklenir).
+- **Kapılar / kurallar:** show Fırın ≥20; ekipman Fırın ≥22; gem Fırın ≥25 + parçanın ekipman `strength_level > 0` olması (client `OnBtnUpgradeGemClick` kuralı); hedef satırın `open_condition [11,gün]` şartı `unlock_module.server_day` (UTC gece yarısı çapalı 1-tabanlı sunucu günü) ile kontrol edilir. Uygun olmayan istek / max / geçersiz arg 3503, yetersiz item 51 (`err_item_not_enough`); reddedilen istekte state, varsayılan kayıt, audit ve push oluşmaz.
+- **State / audit / push:** `data["equipment"]["lords"][pid] = {e_pid, equip_id}`, `data["equipment"]["lords_gems"]["pid:slot"] = {e_pid, g_pid, gem_id}`, `data["equipment"]["lords_show"]` bool. İlk başarılı işlemde 6 ekipman + (Fırın ≥25 ise) 18 gem slotu varsayılanlarla tamamlanır. Başarıda `st.save()` + audit (`lords_equipment_upgrade` / `lords_equipment_gem_upgrade` / `lords_equipment_set_show`; önce/sonra id, skor, harcanan item listesi, gün, süre). Push map biçimi sproto `pair_int_int` map'idir (`{"1":{"k":1,"v":201}}` → client `gems[1]=201`). `live_state.lords_equipment_push` doğal state için read-only varsayılan merge yapar (Fırın <25'te `gems {}`), legacy `mock_state` yolu değişmedi.
+- **Güç / skor / hook:** `live_state.compute_power` doğal hesapta `lords_equipment.combat_power(data)` kullanır (6 parça + 9 slot gerçek `combat`; legacy 250k/parça formülü korunur). `compute_equip_score` / `compute_gem_score` state şekliyle uyumlu; başarılı yükseltmede delta hesaplanıp `mobilization.on_equip_score_delta` (görev tipi 150) / `on_gem_score_delta` (tip 151) çağrılır.
+- **Legacy delegasyon / entegrasyon:** non-natural state'te `_ORIG` (features_gameplay orijinalleri) çalışır. `natural_cleanup.py` hard-deny listesinden `req_uplv_lords_equipment[_gem]` çıkarıldı (artık gerçek modül doğal kapıları uygular; taze Fırın 1'de 3503). `mock_server.py` import `lords_equipment`; init push `live_state.lords_equipment_push` (taze doğal 56 push, varsayılan 1000..6000); tick gerekmez (anlık yükseltme, kapılar gerçek zamanlı sunucu günü). `smoke_handlers` 2086/2086 legacy+natural.
+- **Test (`tools/test_natural_lords_equipment.py`):** **51** check PASS — config 906/228/6/3 ve tüm 900+225 geçişin zincir/maliyet doğrulaması; taze Fırın 1 üç uç 3503 + state/push/audit yok; read-only init push + 56 push; Fırın 20/21/22/25 rampası; yetersiz item 51; tam maliyet 1500/15 ile 1000→1001; push map decode; audit alanları; güç farkı +224400; gün 176/365/281/533 sınırları; **tam ekipman zinciri** 1000→10540 (150 yükseltme, 150 audit, item toplamları birebir) ve **üç gem tipi tam zinciri** 200→2180 / 100→1180 / 300→3180 (225 yükseltme, 225 audit), max 3503; restart kalıcılığı; mobilization 150/151; legacy delegasyon + `mock_state` push; gerçek TCP login/loaddata init push + iki yükseltme + 51 + show + restart init push.
+- **Regresyon:** `test_natural_guards` 73, `test_new_player_start` 50, `test_fresh_e2e` 52, `test_natural_midgame` 23, `test_natural_early_game` 94 (ilk çalıştırmada zamanlama kaynaklı araştırma maliyeti kontrolü düştü; tekrar çalıştırmada 94 PASS), `test_economy_db` 60, `test_natural_mobilization` 102, `test_natural_brawl_war` 145, `test_natural_fortune_card` 60, `test_natural_arena_slg` 60, `test_legacy_cleanup` 8, `test_main_module_import` 5, `smoke_handlers` 2086/2086 (legacy + natural; natural state diff'te `equipment` yok), `audit_natural_freebies` exit 0 (lords mutasyonu yok). `test_client.py` bu ortamda lupa/refsproto eksikliği ve legacy beklentileriyle zaten FAIL (önceki not); bu değişikliklerle ilgili değil.
+- **Limitler / dürüst notlar:** `is_upgrade_stage` güncel client tarafından her zaman `true` gönderilir; sunucu hedefi config zincirinden hesaplar (`false` da kabul edilir) — client tahmini `GetNextLordEquipmentId` ile aynıdır. 600021..600026/600051 gerçek backpack item'larıdır; doğal kaynakları mevcut modüllerin ödül havuzlarından gelir, bu turda ek kaynak/mağaza akışı eklenmedi. Gün eşikleri `BattleFieldDay = unlock_module.server_day` (hesap açılışı UTC gecesi) ile değerlendirilir; gerçek sunucu açılış tarihi yerine tek oyunculu hesap açılışı çapası kullanılır. 322/323/324/8103 hata kodları config meta'da kayıtlıdır; iş kuralı reddi diğer doğal modüllerle tutarlı olarak 3503 (koşul) / 51 (item) döner. Gerçek para gerektiren kaynak paketleri kapsam dışıdır. Canlı 30101 süreci (PID 16332) 14:01 koduyla çalışıyor; yeni modül restart ile yüklenir.
+
 ## Sistem matrisi (özet)
 
 | Alan | Durum | Not / Kanıt |
 |---|---|---|
-| TCP/sproto/login/init push | ✅ | `mock_server.py`, `pysproto.py`; smoke 2084/2084 (legacy+natural) |
+| TCP/sproto/login/init push | ✅ | `mock_server.py`, `pysproto.py`; smoke 2086/2086 (legacy+natural) |
 | SQLite state + JSON ayna + audit/ledger/request_log | ✅ | `game_db.py`, `game_state.py`; natural testleri |
 | Doğal Fırın 1 başlangıcı | ✅ | `new_player_seed.py`; 4 bina, 4 survivor/2 yatak, hero 50006, kaynak init_item |
 | Bina inşaat/yükseltme/kuyruk/iptal | 🟡 | config cost/time/preCond + tick gerçek; süreler 100× ölçekli (env ile ayarlanır) |
@@ -1682,6 +1697,7 @@
 | Araştırma ağacı | ✅/🟡 | `research.py` config maliyet/süre/ön koşul + tick; 10011 doğal test; tüm ağaç geniş test bekliyor |
 | Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Kaynak/kapı (bölüm 24): `spar_purify.py` (bina 336; günlük 9 kademe → 100081, haftalık 100082, %50 ilk işlem indirimi, 10051-10055 kodları), mağaza 1101 (106/100081 → 100083, `count`, gün 225 açılışı, ürün `refresh_condition`), bina 336 gün 155 kapısı, kışla T11/T12 eğitim/yükseltme kapısı (7007/8007/9007, 10006/11006/12006); `test_natural_spar_purify` **60**; Spar Laboratory etkinliği (bölüm 25): `spar_laboratory.py` + `spar_laboratory_config.json` (activity 2602001-2602004, 4 faz × 48s, görev 137/122, hediye 500 elmas → 720001, takaslar, `notify_spar_laboratory_*`, 9951-9956 kodları, radar/toplama kancaları, audit/ledger); `test_natural_spar_laboratory` **47**; FireCrystalLeak (bölüm 26): `fire_crystal_leak.py` + `fire_crystal_leak_config.json` (activity 2705001 tip 2705, 8 tablo, 76 mağaza satırı, 10 tip-11 intel olayı, 610601 mağaza + ek ödül + döngü sonu dönüşümü, 10201/10202/51/3503, radar ACTIVE havuzu 2 tip-11, audit/ledger, legacy delegasyon); `test_natural_firecrystal_leak` **45**; Firecrystal Science Week (bölüm 27): `firecrystal_week.py` + `firecrystal_week_config.json` (9 görev: 105 giriş 1/3/5, 134 intel 10/20/40, 160 Polar Terror 5/15/30; 4 grup × 9 ödül (ücretsiz 277+100083, ücretli ekstra 100083+steel); 4 integral sandığı 2/4/6/8; Pazartesi UTC reset; `req_get_firecrystal_quest_award` / `req_get_firecrystal_chest_award`; 40172/40173/901/3503; radar intel + Polar Terror + tick login kancaları; War Academy 337 doğal ilk inşa lv35 + modül 37/33/34 kapıları); `test_natural_firecrystal_week` **48**. Kalan crystal: `firecrystal_points_config` Alliance Mobilization puanlarıdır (100083 kaynağı değil); UI sıralama/help update testi. Ayrıca Polar Expedition / Journey of Light (bölüm 28): `polar_expedition.py` + `polar_expedition_config.json` (activity 2937001, 4 ekip, 8h uçuş, 5g keşif + 1g toplama, 6 ödül grubu/5 hediye grubu, 700016..700019 sandıkları, %90/10 uçuş + 3→1 merge, 14 sefer ödülü, günlük 700020, `req_use_item` sandık açma, settlement otomatik açma, 10 req + 2 notify, 16651..16663, legacy delegasyon); `test_natural_polar_expedition` **70**; Tundra Trade Route / Truck Escort (bölüm 29): `truck_escort.py` + `truck_escort_config.json` (activity 2426001/2426002, 4 aşama, Fırın 6/12 kapıları, 4 sefer + 2 slot, kalite yenileme + SSR garanti, 820 rota, 26 drop tablosu, 8'li NPC yağma + dünya march'ı, 50% yağma payı, 600s cooldown, destek birimi/helper + NPC işe alımı, predator tick, `req_world_march` type 23, `req_world_march_detail`, 22 uç + 8 notify, `battle_report` binary, legacy delegasyon); `test_natural_truck_escort` **122** |
 | Kahraman seviye/yıldız/yetenek/çağırma/search | ✅ | client hero_level + Hero EXP 107; shard ile recruit/star; ücretsiz 5 + epik; skill modülü |
+| Başkomutan Ekipmanı / Tılsımı (Chief Gear/Charm) | ✅ | `lords_equipment.py` + `lords_equipment_config.json`: 906 ekipman + 228 gem, Fırın 20/22/25, gün 176/365/281/533, gerçek maliyet/push/audit/güç, mobilization 150/151; test 51 (bölüm 33) |
 | Hero gear doğal kaynağı + giyme/güçlendirme | ✅/🟡 | `arena.py` 800038 drop → `equipment.common_gear` (backpack değil) + `equip_common` push; `features.py` uid=0/eid giyme + `hero_gear.py` common gear ile XP güçlendirme; test 8. `quick_wear` doğal 3503; break/temper ileri mekanikleri legacy |
 | Kışla / asker eğitimi | ✅/🟡 | 321-323 T1 config maliyet/süre; hastane/ileri seviye doğal akışı `test_natural_midgame` ile F10/F13/F18 doğrulandı; T11/T12 doğal kapısı (spar 7007/8007/9007, refine 10006/11006/12006) `test_natural_spar_purify` 60 ile doğrulandı (legacy serbest) |
 | Hastane / yaralı asker | ✅/🟡 | `hospital.py` + `natural_cleanup.py` bina 331 (F10) kapısı; doğal dünya savaşı %10 `estimated` yaralı + `notify_hospital_wound_soldiers`/audit; gerçek tedavi kuyruğu/maliyet/ledger/tick/restart; test 23. Kapasite buff'ları yok |
@@ -1768,9 +1784,9 @@
    doğal orta oyun (hospital/gear/pet/ileri savaş) ve gerçek istemci E2E.
    Polar Expedition / Journey of Light (bölüm 28), Tundra Trade Route / Truck
    Escort (bölüm 29), Alliance Mobilization (bölüm 30), Brawl War / Wild
-   Brawl (bölüm 31) ve Mia's Fortune / Divination Room (bölüm 32) tamamlandı;
-   sıradaki generic aileler: Triangle War, Frostfire War, Fort War, SLG 3
-   League ve kalan küçük etkinlikler. (Truck Escort
+   Brawl (bölüm 31), Mia's Fortune / Divination Room (bölüm 32) ve Chief Gear &
+   Chief Charm (bölüm 33) tamamlandı; sıradaki generic aileler: Triangle War,
+   Frostfire War, Fort War, SLG 3 League ve kalan küçük etkinlikler. (Truck Escort
    limitleri: çizelge/NPC/helper/predator/random slot dağılımı estimated;
    expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama bağlı değil.
    Mobilization: haftalık estimated çizelge, tek oyunculu ittifak/NPC lig
@@ -1780,10 +1796,13 @@
    eşlemesi ve eşya etkileri sunucu yorumu; ayrıntılar bölüm 31'dedir.
    Mia's Fortune: haftalık Cumartesi-Pazartesi estimated çizelge, sürüm
    grupları/`first_grand_prize_probability` kullanımı ve 7. sandık eşiği
-   (325) estimated/bağlı değil; ayrıntılar bölüm 32'dedir.)
+   (325) estimated/bağlı değil; ayrıntılar bölüm 32'dedir. Chief Gear & Chief
+   Charm (bölüm 33): 906 ekipman + 228 gem, Fırın 20/22/25, gün 176/365/281/533
+   ve tüm zincir tam; 600021..600026/600051 kaynakları mevcut modül ödüllerinden
+   gelir, ayrı kaynak akışı ileride genişletilebilir.)
 3. **Doğal orta oyun**: hospital/ileri cure, arena doğal fight, world map savaş formülleri,
-   ekipman üretimi (hero gear / lords gear gerçek maliyet), pet unlock akışı, kalan Fırın
-   seviyeleri ve bina ön koşul zinciri.
+   ekipman üretimi (hero gear / chief gear kaynak ve ileri seviye akışları), pet unlock
+   akışı, kalan Fırın seviyeleri ve bina ön koşul zinciri.
 4. **Kalan `features_more` aileleri**: doğal modda 3503 kalan generic mock uçlarının (etkinlik
    market/çekiliş/görev aileleri) gerçek client config + state + audit ile modül modül yazılması.
 5. **GitHub senkronu**: yeni garden/guide/snow-guide dosyaları ve testler `WOS-Private-Server`
@@ -1803,8 +1822,9 @@
   log `%TEMP%\opencode\wos_30101_run3.log`, err 0 byte; cihaz bağlı ve heartbeat akıyor).
   Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_laboratory, FireCrystalLeak,
   Firecrystal Science Week, Polar Expedition, Truck Escort, Alliance Mobilization,
-  Brawl War ve Mia's Fortune / Divination Room modülleri diskte ve repoda olup bir
-  sonraki yeniden başlatmada yüklenir (cihaz oturumu kesilmedi). Mobilization haftalık estimated çizelge, tek oyunculu
+  Brawl War, Mia's Fortune / Divination Room ve Chief Gear & Chief Charm
+  (lords_equipment) modülleri diskte ve repoda olup bir sonraki yeniden
+  başlatmada yüklenir (cihaz oturumu kesilmedi). Mobilization haftalık estimated çizelge, tek oyunculu
   ittifak (15 üye yerine gerçek aid) ve 19 NPC lig fıravunu kullanır; 135/157 nakit
   görevleri ile gerçek para hediye paketleri (payment_id 100199) ödeme entegrasyonu
   olmadığından ilerlemez/satın alınamaz.
@@ -1873,7 +1893,8 @@ python -X utf8 tools\test_natural_truck_escort.py
 python -X utf8 tools\test_natural_mobilization.py
 python -X utf8 tools\test_natural_brawl_war.py
 python -X utf8 tools\test_natural_fortune_card.py
-# crystal bilimleri + polar + truck escort + mobilization + brawl war + fortune card config üreticileri (client chunk decompile önbelleği gerekir)
+python -X utf8 tools\test_natural_lords_equipment.py
+# crystal bilimleri + polar + truck escort + mobilization + brawl war + fortune card + chief gear config üreticileri (client chunk decompile önbelleği gerekir)
 python -X utf8 tools\gen_refine_science_config.py
 python -X utf8 tools\gen_spar_purify_config.py
 python -X utf8 tools\gen_spar_laboratory_config.py
@@ -1884,5 +1905,6 @@ python -X utf8 tools\gen_truck_escort_config.py
 python -X utf8 tools\gen_mobilization_config.py
 python -X utf8 tools\gen_brawl_war_config.py
 python -X utf8 tools\gen_fortune_card_config.py
+python -X utf8 tools\gen_lords_equipment_config.py
 python -X utf8 tools\gen_shop_sp_fields.py
 ```

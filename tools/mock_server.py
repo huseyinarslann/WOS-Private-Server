@@ -81,6 +81,7 @@ import truck_escort  # noqa: E402,F401  (Tundra Trade Route / Truck Escort 24260
 import mobilization  # noqa: E402,F401  (Alliance Mobilization 2300001)
 import brawl_war  # noqa: E402,F401  (Brawl War / Wild Brawl 2438001)
 import fortune_card  # noqa: E402,F401  (Mia's Fortune / Divination Room 2703001)
+import lords_equipment  # noqa: E402,F401  (Chief Gear & Chief Charm: real config progression)
 import heroes  # noqa: E402  (hero progression rules: shards, furnace level cap)
 import hero_skills  # noqa: E402,F401  (hero skill upgrades: real manual item costs)
 import daily  # noqa: E402,F401  (daily quests: config driven progress/rewards)

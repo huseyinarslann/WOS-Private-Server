@@ -6,8 +6,10 @@ mock_server so wrappers see the final handler table.
 
 Blocks / gates (all with real business error codes, no state mutation):
   * req_batch_use_item, req_recruitment_* (legacy free item/soldier grants)
-  * req_uplv_lords_equipment[_gem], req_strengthen_exclusive_equipment
-    (legacy free chief-gear upgrades; real config path not wired yet)
+  * req_strengthen_exclusive_equipment (legacy free exclusive-equipment
+    upgrade; real config path not wired yet).  Chief Gear/Charm
+    req_uplv_lords_equipment[_gem] are owned by lords_equipment.py with real
+    config costs, Furnace 22/25 gates and server-day gates.
   * all req_alliance_* that are not owned by alliance_core while the natural
     account has no alliance -> err_alliance_player_not_join (1507)
   * pet system (systemconfig pet_open_condition = Furnace 18 + server day 25)
@@ -154,7 +156,6 @@ for _name in (
     "req_batch_use_item",
     "req_recruitment_collect_soldier", "req_recruitment_recruit_soldier",
     "req_recruitment_dismiss_soldier", "req_recruitment_refresh",
-    "req_uplv_lords_equipment", "req_uplv_lords_equipment_gem",
     "req_strengthen_exclusive_equipment",
 ):
     _wrap(_name, _deny_cond)

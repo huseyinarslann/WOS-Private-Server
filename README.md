@@ -46,7 +46,7 @@ a SQLite record/audit layer.
   Daybreak Island (homeland), Tundra/Frontier Trek (travel), Radar/Lighthouse,
   VIP, pets, experts, arena, Polar Expedition, Tundra Trade Route / Truck
   Escort, Alliance Mobilization, Brawl War / Wild Brawl, Mia's Fortune /
-  Divination Room.
+  Divination Room, Chief Gear & Chief Charm (lords equipment / gems).
 - **Natural new player (Furnace 1):** In a new/empty state the account starts
   only with `build_Initialize` starting buildings (301/308/309/332),
   `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
@@ -401,6 +401,24 @@ a SQLite record/audit layer.
   `daily.grant_boxes` -> `fortune_card.on_daily_box` (40->1, 80->1, 120->1,
   160->2, 215->2, 270->5, 325->10). Details:
   `raporlar/PROJECT_STATUS.md` section 32.
+- **Chief Gear & Chief Charm (lords equipment / lords gems):**
+  `tools/lords_equipment.py` + `tools/lords_equipment_config.json` (906
+  equipment rows = 6 parts x 151, strength 0..54 with in-level stages;
+  228 gem rows = 3 gem types x 76, strength 0..18 with stages; exact
+  client `GetNextLordEquipmentId` / `GetNextLordGemId` chains; costs in
+  backpack items 600021..600026/600051; server-day gates >=176/365 for
+  gear and >=281/533 for gems). Natural gates: show Furnace 20, gear
+  Furnace 22, gems Furnace 25 + part gear strength > 0. 3 endpoints
+  (`req_uplv_lords_equipment`, `req_uplv_lords_equipment_gem`,
+  `req_set_lords_equipment_show`) + `notify_lords_equipment_info`; real
+  cost deduction, saved state in `equipment.lords` / `lords_gems` /
+  `lords_show`, audit (cost/day/before/after), real config combat in
+  `compute_power`, mobilization score hooks 150/151. Legacy fixtures
+  delegate to features_gameplay; fresh natural accounts keep 56 init
+  pushes and 3503 on all three before Furnace 20/22/25.
+  `tools/test_natural_lords_equipment.py` **51** checks (full 1000->10540
+  gear chain and 3 full gem chains included). Details:
+  `raporlar/PROJECT_STATUS.md` section 33.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -531,6 +549,8 @@ WOS-Private-Server/
 │  ├─ brawl_war_config.json         # 4 buildings, 4 airdrop items, 14 tasks, 28 achievements, store 2401
 │  ├─ fortune_card.py               # Mia's Fortune / Divination Room 2703001
 │  ├─ fortune_card_config.json      # 28 wishes, 190 stage pool rows, 70 position rows, tickets, gift, boxes
+│  ├─ lords_equipment.py            # Chief Gear & Chief Charm (lords equipment / gems)
+│  ├─ lords_equipment_config.json   # 906 gear + 228 gem rows, next chains, day gates, costs
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
@@ -540,6 +560,7 @@ WOS-Private-Server/
 │  ├─ gen_truck_escort_config.py    # truck escort config generator
 │  ├─ gen_brawl_war_config.py       # brawl war config generator (client chunks)
 │  ├─ gen_fortune_card_config.py    # fortune card config generator (client chunks)
+│  ├─ gen_lords_equipment_config.py # chief gear/gem config generator (client chunks)
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition patch
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
@@ -683,7 +704,8 @@ katmanı ile çalışır.
   adventure), Daybreak Island (homeland), Tundra/Frontier Trek (travel),
   Radar/Lighthouse, VIP, evcil hayvanlar, uzmanlar, arena, Polar Expedition,
   Tundra Trade Route / Truck Escort, Alliance Mobilization, Brawl War / Wild
-  Brawl, Mia's Fortune / Divination Room.
+  Brawl, Mia's Fortune / Divination Room, Başkomutan Ekipmanı / Tılsımı
+  (Chief Gear & Chief Charm).
 - **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
   başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
   4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
@@ -1004,6 +1026,24 @@ katmanı ile çalışır.
   `fortune_card.on_daily_box` ile Fortune Token verir (40→1, 80→1, 120→1,
   160→2, 215→2, 270→5, 325→10). Ayrıntı: `raporlar/PROJECT_STATUS.md`
   bölüm 32.
+- **Başkomutan Ekipmanı / Başkomutan Tılsımı (Chief Gear & Chief Charm):**
+  `tools/lords_equipment.py` + `tools/lords_equipment_config.json` (906
+  ekipman satırı = 6 parça × 151, güç 0..54 ve seviye içi stage'ler; 228 gem
+  satırı = 3 tip × 76, güç 0..18 ve stage'ler; client
+  `GetNextLordEquipmentId` / `GetNextLordGemId` zincirlerinin birebir aynısı;
+  maliyetler 600021..600026/600051 backpack item'ları; sunucu günü kapıları
+  ekipmanda ≥176/365, gemde ≥281/533). Doğal kapılar: görünürlük Fırın 20,
+  ekipman Fırın 22, gem Fırın 25 + parça ekipman gücü > 0. 3 uç
+  (`req_uplv_lords_equipment`, `req_uplv_lords_equipment_gem`,
+  `req_set_lords_equipment_show`) + `notify_lords_equipment_info`; gerçek
+  maliyet düşümü, `equipment.lords` / `lords_gems` / `lords_show` kalıcı
+  state, audit (maliyet/gün/önce/sonra), `compute_power`'da gerçek config
+  `combat`, mobilization 150/151 skor kancaları. Legacy fixture'lar
+  features_gameplay'e delege edilir; taze doğal hesap 56 init push korur ve
+  Fırın 20/22/25 öncesi üç uçta 3503 döner.
+  `tools/test_natural_lords_equipment.py` **51** check (tam 1000→10540
+  ekipman zinciri ve 3 tam gem zinciri dahil). Ayrıntı:
+  `raporlar/PROJECT_STATUS.md` bölüm 33.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -1135,6 +1175,8 @@ WOS-Private-Server/
 │  ├─ brawl_war_config.json         # 4 bina, 4 airdrop eşyası, 14 görev, 28 başarım, mağaza 2401
 │  ├─ fortune_card.py               # Mia's Fortune / Divination Room 2703001
 │  ├─ fortune_card_config.json      # 28 dilek, 190 havuz satırı, 70 konum satırı, bilet/hediye/kutular
+│  ├─ lords_equipment.py            # Başkomutan Ekipmanı / Tılsımı (lords equipment / gems)
+│  ├─ lords_equipment_config.json   # 906 ekipman + 228 gem satırı, next zincirleri, gün kapıları, maliyetler
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
@@ -1144,6 +1186,7 @@ WOS-Private-Server/
 │  ├─ gen_truck_escort_config.py    # truck escort config üreticisi
 │  ├─ gen_brawl_war_config.py       # brawl war config üreticisi (client chunk)
 │  ├─ gen_fortune_card_config.py    # fortune card config üreticisi (client chunk)
+│  ├─ gen_lords_equipment_config.py # başkomutan ekipman/tılsım config üreticisi (client chunk)
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition eki
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
