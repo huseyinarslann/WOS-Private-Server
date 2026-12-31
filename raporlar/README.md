@@ -112,13 +112,28 @@ dosyasının ilk bölümüne bakın.
     otomatik savunma, ilk fetih/işgal/kontrol drop ödülleri, özel + savaşçı havuzu
     dağıtımı (8303..8315), faz puanı + sezon sonu posta ödülü, çok haftalı offline
     catch-up, audit/ledger, legacy delegasyon; `test_natural_fort_war.py` 71 check.
+  - Triangle War / Strongest Kingdom (activity 2920001) aktivite katmanı
+    (`triangle_war.py` + `triangle_war_config.json`): 22 istek ucu (Vote/SignUp/
+    dispatch/komutan/formasyon/kayıt/show_info/settle/history/score), 6 günlük
+    estimated haftalık çizelge (Vote 2g → SignUp 2g → Matching 1g → Fighting 1g →
+    Pazar kapalı), 5 `match_time_stage` slotu, 94 bina/93 konum/126 kenar/28 NPC
+    (warzone katmanı için hazır), 3 ittifak + 7 kişisel + 30 exploit ödül satırı;
+    doğal kapılar 1507/1508/3503; tek gerçek ittifak için config bye sonucu ve
+    `match_bye_alliance_reward` + `match_bye_personal_reward` birleşik
+    `Triangle War Bye Reward` postası; `notify_alliance_triangle_war_info` +
+    `notify_new_mail_syn`; Pazartesi arşiv/reset + formasyon korunumu; offline
+    beraberinde mail push; audit/ledger; `test_natural_triangle_war.py` 62 check.
+    **Warzone map katmanı (19 req + 6 cheat + harita notify'ları) henüz yok; doğalda
+    3503.**
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Triangle War,
-  Frostfire War, SLG 3 League, kalan küçük etkinlikler), Arena SLG cross-server,
+- Açık ana başlıklar: Triangle War warzone map katmanı (enter/map/march/building/
+  battle report/food/revive/speedup), kalan `features_more` etkinlik aileleri
+  (Frostfire War, SLG 3 League, kalan küçük etkinlikler), Arena SLG cross-server,
   Truck Escort expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama,
   Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
   Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune,
-  Başkomutan Ekipmanı/Tılsımı, Arena SLG haftalık sezon settlement ve Fortress /
-  Fort War dahil yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
+  Başkomutan Ekipmanı/Tılsımı, Arena SLG haftalık sezon settlement, Fortress /
+  Fort War ve Triangle War aktivite katmanı dahil yeni modüller diskte/repoda olup
+  yeniden başlatmada yüklenir.

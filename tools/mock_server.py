@@ -82,6 +82,7 @@ import mobilization  # noqa: E402,F401  (Alliance Mobilization 2300001)
 import brawl_war  # noqa: E402,F401  (Brawl War / Wild Brawl 2438001)
 import fortune_card  # noqa: E402,F401  (Mia's Fortune / Divination Room 2703001)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
+import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
 import lords_equipment  # noqa: E402,F401  (Chief Gear & Chief Charm: real config progression)
 import heroes  # noqa: E402  (hero progression rules: shards, furnace level cap)
 import hero_skills  # noqa: E402,F401  (hero skill upgrades: real manual item costs)
@@ -551,6 +552,14 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[fort_war init] failed: %r" % (_e,), flush=True)
         fort_pushes = []
+    # Triangle War / Strongest Kingdom (activity 2920001): alliance activity
+    # info is pushed at login only for natural accounts with a real alliance.
+    triangle_pushes = []
+    try:
+        triangle_pushes = triangle_war.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[triangle_war init] failed: %r" % (_e,), flush=True)
+        triangle_pushes = []
     try:
         _showdown_payloads = alliance_showdown.init_payloads(data, now)
     except Exception as _e:  # noqa: BLE001
@@ -638,6 +647,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *brawl_pushes,
         *fortune_pushes,
         *fort_pushes,
+        *triangle_pushes,
         ("notify_dailyquests", daily.push_payload(data)),
         ("notify_pet_info", pets.pet_info_push(data)),
         ("notify_pet_ex_info", pets.pet_ex_push(data)),
@@ -1462,6 +1472,11 @@ class MockServer:
                 fort_war.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[fort_war tick] failed: %r" % (e,))
+
+            try:
+                triangle_war.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[triangle_war tick] failed: %r" % (e,))
 
             try:
                 if homeland.maybe_unlock(self.state, now):

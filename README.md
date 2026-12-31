@@ -47,7 +47,8 @@ a SQLite record/audit layer.
   VIP, pets, experts, arena, Polar Expedition, Tundra Trade Route / Truck
   Escort, Alliance Mobilization, Brawl War / Wild Brawl, Mia's Fortune /
   Divination Room, Chief Gear & Chief Charm (lords equipment / gems),
-  Fortress / Fort War (PivotFight alliance stronghold season).
+  Fortress / Fort War (PivotFight alliance stronghold season), Triangle War /
+  Strongest Kingdom (activity 2920001, alliance activity layer).
 - **Natural new player (Furnace 1):** In a new/empty state the account starts
   only with `build_Initialize` starting buildings (301/308/309/332),
   `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
@@ -456,6 +457,44 @@ a SQLite record/audit layer.
   mail). Legacy fixtures delegate to previous handlers.
   `tools/test_natural_fort_war.py` **71** checks. Details:
   `raporlar/PROJECT_STATUS.md` section 35.
+- **Triangle War / Strongest Kingdom (activity 2920001, type 2920) — activity
+  layer:** `tools/triangle_war.py` + `tools/triangle_war_config.json`
+  (strongest_king_base_conf: vote 2d + sign-up 2d + matching 1d + fighting 1d
+  = activity_prefab duration 6 days; 5 `match_time_stage` slots
+  [7200,43200,50400,68400,75600], battle limit 30, substitute limit 10,
+  troop_num 3, voting Furnace 16, legion 2 gate alliance lv 6 + 40 weekly
+  logins; 3 alliance rank rewards, 7 personal rank rewards, 30 exploit rows,
+  4 battle conditions, 94 buildings + 93 map positions + 126 edges + 28 NPCs
+  for the future warzone layer). Weekly estimated schedule: Monday 00 UTC
+  Vote (Mon-Tue) -> SignUp (Wed-Thu) -> Matching (Fri) -> Fighting (Sat) ->
+  Sunday closed. 22 request endpoints: vote, vote_notice, vote/request mail,
+  sign_up, login_weekly, allowed_alliance, dispatch, dispatch_operator,
+  onekey_dispatch (phase > 1), ask/forbid_for_battle, appoint_commander,
+  records, get/set_formations, get_show_info, player/alliance_settle,
+  player_score, like_mvp, get_history. Natural gates: no alliance 1507 (no
+  state/audit, fresh 56 pushes); manager actions R4+ (1508); furnace 16 for
+  voting/ask/forbid/one-key (3503). Signs up 1..4 distinct time slots,
+  validates fighter/substitute limits and forbidden lists, stores owned-hero
+  formations, commander slots, chronological operation records and supports
+  settlements. In the single-player world only one real alliance exists, so
+  every signed legion resolves as a config bye at Fighting start
+  (`is_bye=true`, own camp 1 show_info, warzone timestamps from
+  match_time_stage); `match_bye_alliance_reward` + (when the local player is
+  a fighter/substitute) `match_bye_personal_reward` are merged into a
+  `Triangle War Bye Reward` mail (`notify_new_mail_syn`); natural mail
+  receive routes resources to resources + ledger and items to backpack.
+  Monday rollover archives history (index, own camp, fight window, score map),
+  resets cycle state, keeps formations and preserves pending mail pushes.
+  Login init push `notify_alliance_triangle_war_info` is added for real
+  alliances (fresh accounts stay at 56 pushes; qualified truck escort test
+  expects 58). Legacy fixtures delegate to features_more.
+  `tools/test_natural_triangle_war.py` **62** checks. Details:
+  `raporlar/PROJECT_STATUS.md` section 36. **Not yet implemented:** warzone
+  map layer (enter/map_info/marches/buildings/lord/battle report/food/
+  revive/speedup/heartbeat, 19 requests + 6 cheats + map notifications);
+  those natural endpoints keep the previous 3503 behavior, no fake warzone
+  state is created, and the single-player bye flow does not award rank/exploit
+  rewards or MVP.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -590,6 +629,8 @@ WOS-Private-Server/
 │  ├─ lords_equipment_config.json   # 906 gear + 228 gem rows, next chains, day gates, costs
 │  ├─ fort_war.py                   # Fortress / Fort War (PivotFight, alliance stronghold season)
 │  ├─ fort_war_config.json          # 16 forts, 304 buildings, 25 goals, 2432 special rewards, drops
+│  ├─ triangle_war.py               # Triangle War / Strongest Kingdom 2920001 (activity layer)
+│  ├─ triangle_war_config.json      # vote/signup rules, rewards, 94 buildings, edges, NPCs
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
@@ -601,6 +642,7 @@ WOS-Private-Server/
 │  ├─ gen_fortune_card_config.py    # fortune card config generator (client chunks)
 │  ├─ gen_lords_equipment_config.py # chief gear/gem config generator (client chunks)
 │  ├─ gen_fort_war_config.py        # fortress / fort war config generator (client chunks)
+│  ├─ gen_triangle_war_config.py    # triangle war / strongest kingdom config generator
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition patch
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
@@ -745,7 +787,8 @@ katmanı ile çalışır.
   Radar/Lighthouse, VIP, evcil hayvanlar, uzmanlar, arena, Polar Expedition,
   Tundra Trade Route / Truck Escort, Alliance Mobilization, Brawl War / Wild
   Brawl, Mia's Fortune / Divination Room, Başkomutan Ekipmanı / Tılsımı
-  (Chief Gear & Chief Charm), Fortress / Fort War (PivotFight ittifak kale sezonu).
+  (Chief Gear & Chief Charm), Fortress / Fort War (PivotFight ittifak kale sezonu),
+  Triangle War / Strongest Kingdom (activity 2920001 aktivite katmanı).
 - **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
   başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
   4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
@@ -1119,6 +1162,42 @@ katmanı ile çalışır.
   savaşlar → puanlar → sezon postası). Legacy fixture'lar önceki handler'lara
   delege eder. `tools/test_natural_fort_war.py` **71** check. Ayrıntı:
   `raporlar/PROJECT_STATUS.md` bölüm 35.
+- **Triangle War / Strongest Kingdom (activity 2920001, tip 2920) — aktivite
+  katmanı:** `tools/triangle_war.py` + `tools/triangle_war_config.json`
+  (`strongest_king_base_conf`: Vote 2 gün + SignUp 2 gün + Matching 1 gün +
+  Fighting 1 gün = `activity_prefab` süresi 6 gün; 5 `match_time_stage` slotu
+  [7200,43200,50400,68400,75600], savaş limiti 30, yedek limiti 10, troop_num
+  3, oy için Fırın 16, legion 2 kapısı ittifak lv 6 + 40 haftalık giriş; 3
+  ittifak sıra ödülü, 7 kişisel sıra ödülü, 30 exploit satırı, 4 savaş koşulu,
+  gelecekteki warzone katmanı için 94 bina + 93 harita konumu + 126 kenar + 28
+  NPC). Haftalık estimated çizelge: Pazartesi 00 UTC Vote (Pzt-Sal) → SignUp
+  (Çrş-Prş) → Matching (Cum) → Fighting (Cmt) → Pazar kapalı. 22 istek ucu:
+  vote, vote_notice, vote/request mail, sign_up, login_weekly,
+  allowed_alliance, dispatch, dispatch_operator, onekey_dispatch (faz > 1),
+  ask/forbid_for_battle, appoint_commander, records, get/set_formations,
+  get_show_info, player/alliance_settle, player_score, like_mvp, get_history.
+  Doğal kapılar: ittifak yoksa 1507 (state/audit yok, taze 56 push); manager
+  işlemleri R4+ (1508); oy/ask/forbid/one-key Fırın 16 ister (3503). Başvuru
+  1..4 farklı zaman slotu, savaşçı/yedek limitleri ve yasaklı listesi
+  doğrulanır, sahip olunan kahramanlarla formasyon, komutan slotları,
+  kronolojik operasyon kayıtları ve settlement uygulanır. Tek oyunculu
+  dünyada tek gerçek ittifak olduğundan Fighting başında imzalı her legion
+  config **bye** kabul edilir (`is_bye=true`, kendi camp 1 show_info, savaş
+  süresi `match_time_stage`); `match_bye_alliance_reward` + (yerel oyuncu
+  savaşçı/yedekse) `match_bye_personal_reward` birleşik `Triangle War Bye
+  Reward` postasına yazılır (`notify_new_mail_syn`); doğal mail receive
+  kaynakları resources+ledger'a, item'ları backpack'e ekler. Pazartesi
+  devrinde history arşivlenir (index, kendi camp, savaş penceresi, skor map),
+  cycle state sıfırlanır, formasyonlar korunur ve bekleyen mail push'ları
+  kaybolmaz. Gerçek ittifakta login init push'una
+  `notify_alliance_triangle_war_info` eklenir (taze hesap 56 push'ta kalır;
+  nitelikli truck escort testi 58 bekler). Legacy fixture'lar features_more'a
+  delege eder. `tools/test_natural_triangle_war.py` **62** check. Ayrıntı:
+  `raporlar/PROJECT_STATUS.md` bölüm 36. **Henüz yok:** warzone map katmanı
+  (enter/map_info/march/building/lord/battle report/food/revive/speedup/
+  heartbeat; 19 istek + 6 cheat + harita bildirimleri); bu doğal uçlar önceki
+  3503 davranışını korur, sahte savaş alanı state'i oluşturulmaz ve tek
+  oyunculu bye akışı rank/exploit ödülü veya MVP vermez.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -1254,6 +1333,8 @@ WOS-Private-Server/
 │  ├─ lords_equipment_config.json   # 906 ekipman + 228 gem satırı, next zincirleri, gün kapıları, maliyetler
 │  ├─ fort_war.py                   # Fortress / Fort War (PivotFight, ittifak kale sezonu)
 │  ├─ fort_war_config.json          # 16 kale, 304 bina, 25 hedef, 2432 özel ödül, drop tabloları
+│  ├─ triangle_war.py               # Triangle War / Strongest Kingdom 2920001 (aktivite katmanı)
+│  ├─ triangle_war_config.json      # oy/başvuru kuralları, ödüller, 94 bina, kenarlar, NPC'ler
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
@@ -1265,6 +1346,7 @@ WOS-Private-Server/
 │  ├─ gen_fortune_card_config.py    # fortune card config üreticisi (client chunk)
 │  ├─ gen_lords_equipment_config.py # başkomutan ekipman/tılsım config üreticisi (client chunk)
 │  ├─ gen_fort_war_config.py        # fortress / fort war config üreticisi (client chunk)
+│  ├─ gen_triangle_war_config.py    # triangle war / strongest kingdom config üreticisi
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition eki
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
