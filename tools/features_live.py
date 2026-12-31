@@ -1010,6 +1010,11 @@ def _finish_barrack_training(srv, conn, bid: str, now: int | None = None):
                 _mob.on_troop_trained(st, done[0], done[1], now)
             except Exception:  # noqa: BLE001
                 pass
+            try:
+                import frozen_soil as _fs
+                _fs.on_troop_trained(st, done[0], done[1], now)
+            except Exception:  # noqa: BLE001
+                pass
         for upd in daily_ups:
             pushes.append(("notify_update_dailyquest", {"quest": upd}))
         pushes.append(("notify_barrack_train_finish",
@@ -2903,6 +2908,11 @@ def tick(srv, conn, now: int | None = None):
                     try:
                         import mobilization as _mob
                         _mob.on_monster_kill(st, mtype, now)
+                    except Exception:  # noqa: BLE001
+                        pass
+                    try:
+                        import frozen_soil as _fs
+                        _fs.on_monster_kill(st, mtype, now)
                     except Exception:  # noqa: BLE001
                         pass
                     march_events.append(("resource", mid, [

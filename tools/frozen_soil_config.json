@@ -1,0 +1,946 @@
+{
+ "meta": {
+  "source": "client v1.35.46 Lua configs (frozen_soil_bp_*, frozen_soil_task, basic_task_config, item_config speedups, troops_config, systemconfig, activity_prefab) + Lua flaw logic",
+  "activity_id": 2416001,
+  "activity_type": 2416,
+  "client_name_key": "frozen_soil_bp_001",
+  "english_name": "Frozen Soil Pass / Treasure Hunt Drill (Frosty Fortune part 1)",
+  "partner_activity_id": 2415001,
+  "schedule_estimated": true,
+  "payment_unmodeled": true,
+  "shop_prefab_unmodeled": true,
+  "duration_evidence": "activity_prefab[2416001].duration = [604800, 0] (7 days, BuildMeta default)",
+  "extra_reward_rule": "available = floor(max(0, score - 4000) / 500); first extra reward at 4500; base rewards [101x100, 200103x1] each",
+  "task_multiplier_rule": "reward_multiple=2: bought pass claims 2x in one click (count=2) or remaining 1x after free claim; unbought first claim count=1; reward x count granted and received_count += count",
+  "notes": [
+   "620115 (Gems of Enigma) comes from task rewards (30 per first/free/double claim) and paid/free pass milestone rewards; 620116 (Thorns of Enigma) comes from pass milestone rewards (20/30/50/100/200/60).",
+   "Pass points 714 are a resource (resource_conf[714]); task rewards grant 714; state.integral mirrors resources[714]; leftover 714 is cleared when the event expires / new cycle starts.",
+   "paid pass payment_id 190499 and 5 alliance gift / 700 gems etc. are real-money; no payment provider -> buy stays false, paid track stays locked honestly.",
+   "2702003 (frozen soil exchange shop, 8 days) is not modeled; 620116 spending shop is outside this module.",
+   "schedule cadence/offset shares Frosty Fortune 2415001 window: 28-day cycle, server days 16..22, Furnace>=6 + day>=8; prefab duration 7 days."
+  ]
+ },
+ "schedule": {
+  "cycle_days": 28,
+  "active_days": 7,
+  "offset_days": 15,
+  "active_start_day": 16,
+  "active_end_day": 22,
+  "duration_sec": 604800,
+  "furnace_min": 6,
+  "min_server_day": 8,
+  "estimated": true,
+  "paired_activity_id": 2415001
+ },
+ "base": {
+  "mail_bp": 10114,
+  "alliance_gift": 90101,
+  "payment_id": 190499,
+  "group": 1,
+  "ex_point": 500,
+  "currency_id": 714,
+  "mail_task": 10115,
+  "rewards": [
+   101,
+   100,
+   200103,
+   1
+  ],
+  "paid_rewards": [],
+  "stamp": [
+   "1",
+   "3944%"
+  ]
+ },
+ "group": {
+  "reward_group": 1,
+  "task_group": 1,
+  "group": 1,
+  "banner": "frozensoil_single_bg_005",
+  "condition": [
+   11,
+   1
+  ],
+  "calendar_show_reward": [
+   101,
+   620115,
+   500220,
+   610002
+  ]
+ },
+ "rewards": [
+  {
+   "stage": 1,
+   "integral": 200,
+   "rewards01": [
+    [
+     620115,
+     60
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     50
+    ],
+    [
+     620115,
+     120
+    ]
+   ]
+  },
+  {
+   "stage": 2,
+   "integral": 400,
+   "rewards01": [
+    [
+     100113,
+     100
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     50
+    ],
+    [
+     500231,
+     1
+    ]
+   ]
+  },
+  {
+   "stage": 3,
+   "integral": 600,
+   "rewards01": [
+    [
+     500201,
+     1
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     50
+    ],
+    [
+     610002,
+     2
+    ]
+   ]
+  },
+  {
+   "stage": 4,
+   "integral": 800,
+   "rewards01": [
+    [
+     500211,
+     1
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     100
+    ],
+    [
+     600002,
+     1
+    ]
+   ]
+  },
+  {
+   "stage": 5,
+   "integral": 1000,
+   "rewards01": [
+    [
+     620115,
+     60
+    ]
+   ],
+   "rewards02": [
+    [
+     500220,
+     2
+    ],
+    [
+     620115,
+     60
+    ]
+   ]
+  },
+  {
+   "stage": 6,
+   "integral": 1200,
+   "rewards01": [
+    [
+     200202,
+     6
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     50
+    ],
+    [
+     500200,
+     2
+    ]
+   ]
+  },
+  {
+   "stage": 7,
+   "integral": 1400,
+   "rewards01": [
+    [
+     500201,
+     2
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     50
+    ],
+    [
+     500210,
+     2
+    ]
+   ]
+  },
+  {
+   "stage": 8,
+   "integral": 1600,
+   "rewards01": [
+    [
+     200102,
+     6
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     50
+    ],
+    [
+     610002,
+     2
+    ]
+   ]
+  },
+  {
+   "stage": 9,
+   "integral": 1800,
+   "rewards01": [
+    [
+     500211,
+     2
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     100
+    ],
+    [
+     600002,
+     1
+    ]
+   ]
+  },
+  {
+   "stage": 10,
+   "integral": 2000,
+   "rewards01": [
+    [
+     620115,
+     60
+    ]
+   ],
+   "rewards02": [
+    [
+     500220,
+     2
+    ],
+    [
+     620115,
+     60
+    ]
+   ]
+  },
+  {
+   "stage": 11,
+   "integral": 2200,
+   "rewards01": [
+    [
+     200402,
+     6
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     100
+    ],
+    [
+     100073,
+     3
+    ]
+   ]
+  },
+  {
+   "stage": 12,
+   "integral": 2400,
+   "rewards01": [
+    [
+     100072,
+     2
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     100
+    ],
+    [
+     500231,
+     1
+    ]
+   ]
+  },
+  {
+   "stage": 13,
+   "integral": 2600,
+   "rewards01": [
+    [
+     200102,
+     6
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     100
+    ],
+    [
+     610002,
+     3
+    ]
+   ]
+  },
+  {
+   "stage": 14,
+   "integral": 2800,
+   "rewards01": [
+    [
+     100072,
+     3
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     200
+    ],
+    [
+     600002,
+     1
+    ]
+   ]
+  },
+  {
+   "stage": 15,
+   "integral": 3000,
+   "rewards01": [
+    [
+     620115,
+     60
+    ]
+   ],
+   "rewards02": [
+    [
+     500220,
+     2
+    ],
+    [
+     620115,
+     60
+    ]
+   ]
+  },
+  {
+   "stage": 16,
+   "integral": 3200,
+   "rewards01": [
+    [
+     200302,
+     6
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     100
+    ],
+    [
+     500200,
+     3
+    ]
+   ]
+  },
+  {
+   "stage": 17,
+   "integral": 3400,
+   "rewards01": [
+    [
+     100072,
+     5
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     100
+    ],
+    [
+     500210,
+     3
+    ]
+   ]
+  },
+  {
+   "stage": 18,
+   "integral": 3600,
+   "rewards01": [
+    [
+     200102,
+     6
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     100
+    ],
+    [
+     610002,
+     3
+    ]
+   ]
+  },
+  {
+   "stage": 19,
+   "integral": 3800,
+   "rewards01": [
+    [
+     100072,
+     5
+    ]
+   ],
+   "rewards02": [
+    [
+     101,
+     200
+    ],
+    [
+     600002,
+     1
+    ]
+   ]
+  },
+  {
+   "stage": 20,
+   "integral": 4000,
+   "rewards01": [
+    [
+     500220,
+     1
+    ]
+   ],
+   "rewards02": [
+    [
+     500220,
+     2
+    ],
+    [
+     620115,
+     60
+    ]
+   ]
+  }
+ ],
+ "special": {
+  "stage": 21,
+  "base_integral": 4000,
+  "step": 500,
+  "first_claim_score": 4500,
+  "rewards": [
+   [
+    101,
+    100
+   ],
+   [
+    200103,
+    1
+   ]
+  ],
+  "rule": "extra claims available = floor(max(0, score - base_integral) / step); extra_reward_count tracks claimed; client Read/Helper/Ctrl"
+ },
+ "task_group": {
+  "task_group": 1,
+  "reward_multiple": 2,
+  "task_list": [
+   1317101,
+   1317102,
+   1317103,
+   1317104,
+   1317105,
+   1317106
+  ],
+  "show_rewards": [
+   714,
+   510006,
+   620115,
+   100073
+  ]
+ },
+ "tasks": [
+  {
+   "id": 1317101,
+   "task_type": 106,
+   "num": 1,
+   "des": "sevendays_recriut_name_01",
+   "category": 15,
+   "reward": [
+    [
+     714,
+     200
+    ],
+    [
+     620115,
+     30
+    ],
+    [
+     200102,
+     10
+    ]
+   ],
+   "condition": [],
+   "jump": [],
+   "hook": "recruit_hero",
+   "metric": "events",
+   "hook_evidence": "daily_config hooks type:106 -> recruit_hero"
+  },
+  {
+   "id": 1317102,
+   "task_type": 133,
+   "num": 1000,
+   "des": "task_desc_041",
+   "category": 15,
+   "reward": [
+    [
+     714,
+     100
+    ],
+    [
+     620115,
+     30
+    ],
+    [
+     510006,
+     1
+    ],
+    [
+     200102,
+     20
+    ]
+   ],
+   "condition": [],
+   "jump": [],
+   "hook": "speedup_minutes",
+   "metric": "minutes",
+   "hook_evidence": "mobilization.on_speedup task type 133 -> speedup item minutes (empty condition = any speedup use_type 3/4/5/6/7/43)"
+  },
+  {
+   "id": 1317103,
+   "task_type": 139,
+   "num": 10,
+   "des": "integral_task_desc_6",
+   "category": 15,
+   "reward": [
+    [
+     714,
+     100
+    ],
+    [
+     620115,
+     30
+    ],
+    [
+     200302,
+     10
+    ]
+   ],
+   "condition": [],
+   "jump": [
+    40034
+   ],
+   "hook": "monster_kill",
+   "metric": "kills",
+   "hook_evidence": "mobilization.on_monster_kill task type 139 -> any monster mtype 3/25/101 +1"
+  },
+  {
+   "id": 1317104,
+   "task_type": 118,
+   "num": 2,
+   "des": "task_desc_018",
+   "category": 15,
+   "reward": [
+    [
+     714,
+     100
+    ],
+    [
+     620115,
+     30
+    ],
+    [
+     200402,
+     10
+    ]
+   ],
+   "condition": [
+    250,
+    2
+   ],
+   "jump": [
+    41006
+   ],
+   "hook": "recruit_hero",
+   "metric": "events",
+   "hook_evidence": "gen_daily_config type:118 -> recruit_hero (recruit 2 heroes)"
+  },
+  {
+   "id": 1317105,
+   "task_type": 134,
+   "num": 5,
+   "des": "task_desc_036",
+   "category": 15,
+   "reward": [
+    [
+     714,
+     100
+    ],
+    [
+     100073,
+     1
+    ],
+    [
+     100092,
+     2
+    ]
+   ],
+   "condition": [],
+   "jump": [
+    40042
+   ],
+   "hook": "intel_mission",
+   "metric": "events",
+   "hook_evidence": "daily_config hooks type:134 -> intel_mission"
+  },
+  {
+   "id": 1317106,
+   "task_type": 158,
+   "num": 30000,
+   "des": "integral_task_desc_26",
+   "category": 15,
+   "reward": [
+    [
+     714,
+     100
+    ],
+    [
+     500230,
+     5
+    ],
+    [
+     100092,
+     2
+    ]
+   ],
+   "condition": [],
+   "jump": [
+    40025,
+    321
+   ],
+   "hook": "troop_power",
+   "metric": "power",
+   "hook_evidence": "mobilization.on_troop_trained task type 158 -> troop_power[sid] * count"
+  }
+ ],
+ "speedups": {
+  "200101": {
+   "use_type": 6,
+   "minutes": 1
+  },
+  "200102": {
+   "use_type": 6,
+   "minutes": 5
+  },
+  "200103": {
+   "use_type": 6,
+   "minutes": 60
+  },
+  "200104": {
+   "use_type": 6,
+   "minutes": 180
+  },
+  "200105": {
+   "use_type": 6,
+   "minutes": 480
+  },
+  "200106": {
+   "use_type": 6,
+   "minutes": 1440
+  },
+  "200201": {
+   "use_type": 3,
+   "minutes": 1
+  },
+  "200202": {
+   "use_type": 3,
+   "minutes": 5
+  },
+  "200203": {
+   "use_type": 3,
+   "minutes": 60
+  },
+  "200204": {
+   "use_type": 3,
+   "minutes": 180
+  },
+  "200205": {
+   "use_type": 3,
+   "minutes": 480
+  },
+  "200206": {
+   "use_type": 3,
+   "minutes": 1440
+  },
+  "200301": {
+   "use_type": 4,
+   "minutes": 1
+  },
+  "200302": {
+   "use_type": 4,
+   "minutes": 5
+  },
+  "200303": {
+   "use_type": 4,
+   "minutes": 60
+  },
+  "200304": {
+   "use_type": 4,
+   "minutes": 180
+  },
+  "200305": {
+   "use_type": 4,
+   "minutes": 480
+  },
+  "200306": {
+   "use_type": 4,
+   "minutes": 1440
+  },
+  "200401": {
+   "use_type": 5,
+   "minutes": 1
+  },
+  "200402": {
+   "use_type": 5,
+   "minutes": 5
+  },
+  "200403": {
+   "use_type": 5,
+   "minutes": 60
+  },
+  "200404": {
+   "use_type": 5,
+   "minutes": 180
+  },
+  "200405": {
+   "use_type": 5,
+   "minutes": 480
+  },
+  "200406": {
+   "use_type": 5,
+   "minutes": 1440
+  },
+  "200501": {
+   "use_type": 7,
+   "minutes": 1
+  },
+  "200502": {
+   "use_type": 7,
+   "minutes": 5
+  },
+  "200503": {
+   "use_type": 7,
+   "minutes": 60
+  },
+  "200504": {
+   "use_type": 7,
+   "minutes": 180
+  },
+  "200505": {
+   "use_type": 7,
+   "minutes": 480
+  },
+  "200506": {
+   "use_type": 7,
+   "minutes": 1440
+  },
+  "200601": {
+   "use_type": 43,
+   "minutes": 1
+  },
+  "200602": {
+   "use_type": 43,
+   "minutes": 5
+  },
+  "200603": {
+   "use_type": 43,
+   "minutes": 60
+  },
+  "200604": {
+   "use_type": 43,
+   "minutes": 180
+  },
+  "200605": {
+   "use_type": 43,
+   "minutes": 480
+  },
+  "200606": {
+   "use_type": 43,
+   "minutes": 1440
+  }
+ },
+ "troop_power": {
+  "10100": 3,
+  "10200": 4,
+  "10300": 6,
+  "10400": 9,
+  "10500": 13,
+  "10600": 20,
+  "10700": 28,
+  "10800": 38,
+  "10900": 50,
+  "11000": 66,
+  "11100": 80,
+  "11200": 178,
+  "20100": 3,
+  "20200": 4,
+  "20300": 6,
+  "20400": 9,
+  "20500": 13,
+  "20600": 20,
+  "20700": 28,
+  "20800": 38,
+  "20900": 50,
+  "21000": 66,
+  "21100": 80,
+  "21200": 178,
+  "30100": 3,
+  "30200": 4,
+  "30300": 6,
+  "30400": 9,
+  "30500": 13,
+  "30600": 20,
+  "30700": 28,
+  "30800": 38,
+  "30900": 50,
+  "31000": 66,
+  "31100": 80,
+  "31200": 178
+ },
+ "system": {
+  "frozen_soil_bp_receive_all": 5
+ },
+ "activity_prefab": {
+  "slogan": "frozen_soil_bp_003",
+  "priority": 1000,
+  "calendar_desc": "frozen_soil_bp_003",
+  "main_icon_id": 43,
+  "calendar_color": "calendar_bg_005",
+  "activity_name": "frozen_soil_bp_001",
+  "location_rule": 0,
+  "always_jump": 0,
+  "activity_icon": "activity_icon_2416001",
+  "calendar_show_rule": 1,
+  "func_des": 43,
+  "activity_type": 2416,
+  "calendar_show_reward": [
+   101,
+   620115,
+   500220,
+   610002
+  ],
+  "ending_reminder_item": 0,
+  "banner": "",
+  "show_cumulative_recharge": 0,
+  "preview_banner": "",
+  "duration": [
+   604800,
+   0
+  ],
+  "duration_ru": [],
+  "open_condiftion": [],
+  "show_currency": [],
+  "show_currency_hide_add": [],
+  "ending_reminder_seconds": []
+ },
+ "exchange_prefab": {
+  "banner": "frozensoil_single_bg_007",
+  "calendar_show_rule": 1,
+  "ending_reminder_item": 620116,
+  "main_icon_id": 43,
+  "activity_type": 2702,
+  "activity_name": "frozen_soil_store_001",
+  "location_rule": 0,
+  "activity_icon": "activity_icon_2702005",
+  "slogan": "frozen_soil_store_002",
+  "func_des": 44,
+  "priority": 998,
+  "calendar_desc": "frozen_soil_store_002",
+  "calendar_color": "calendar_bg_006",
+  "always_jump": 0,
+  "duration": [
+   691200,
+   0
+  ],
+  "calendar_show_reward": [
+   500240,
+   302508,
+   302703,
+   500220
+  ],
+  "ending_reminder_seconds": [
+   43200
+  ],
+  "show_cumulative_recharge": 0,
+  "preview_banner": "",
+  "duration_ru": [],
+  "open_condiftion": [],
+  "show_currency": [],
+  "show_currency_hide_add": []
+ },
+ "errors": {
+  "10621": "bp_not_exist",
+  "10622": "bp_conf_not_exist",
+  "10623": "integral_not_enough",
+  "10624": "repeat_purchase",
+  "10625": "task_not_complete",
+  "10626": "task_reward_already_get",
+  "10627": "task_not_exist"
+ }
+}

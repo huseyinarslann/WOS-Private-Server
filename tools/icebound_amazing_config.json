@@ -10,7 +10,7 @@
   "gift_purchases_unmodeled": true,
   "treasure_hunt_drill_unmodeled": true,
   "notes": [
-   "Client prefab 2415001 has no duration; 7 days / ~28-day cycle / server days 16..22 are estimated from official + community guides.",
+   "Client prefab 2415001 BuildMeta default duration is [604800,0] (7 days); ~28-day cycle / offset giving server days 16..22 are estimated from official + community guides.",
    "Eligibility: official Help Center generic requirement is Furnace Lv.6+ (community guide mentions Lv.10+); server day >= 8 is estimated to keep fresh F1/day1 accounts on the 56-push baseline.",
    "Currency 620115 (Gems of Enigma) comes from Treasure Hunt Drill (Frozen Soil pass) and real-money packs, which are not in this module; 1 chest = 60 Gems, refresh = 90 Gems after 3 free/day, empty board refresh is free and does not consume the daily free.",
    "9 chests per board; each unopened chest rarity is rolled from refresh_weight (Regular 67.5%, Exquisite 24%, Splendid 8.5%); opening rolls the drop_id rates (sum 10000).",
@@ -98,7 +98,21 @@
    500220,
    100003,
    200103
-  ]
+  ],
+  "ending_reminder_item": 0,
+  "priority": 999,
+  "banner": "",
+  "show_cumulative_recharge": 0,
+  "preview_banner": "",
+  "duration": [
+   604800,
+   0
+  ],
+  "duration_ru": [],
+  "open_condiftion": [],
+  "show_currency": [],
+  "show_currency_hide_add": [],
+  "ending_reminder_seconds": []
  },
  "config": {
   "activity_id": 2415001,

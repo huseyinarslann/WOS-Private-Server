@@ -88,6 +88,7 @@ import balloon  # noqa: E402,F401  (Balloon / Dead Shot: permanent activity 2965
 import souvenir  # noqa: E402,F401  (Souvenir / Birthday Card: backpack collectible cards + wishes)
 import duck_market  # noqa: E402,F401  (Duck Market / Wander Theater: activity 2953001)
 import icebound_amazing  # noqa: E402,F401  (Frosty Fortune / Hunt Treasure chest board 2415001)
+import frozen_soil  # noqa: E402,F401  (Frozen Soil Pass / Treasure Hunt Drill 2416001)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
 import frostfire_war  # noqa: E402,F401  (Frostfire Mine / MineWar 2417001)
@@ -634,6 +635,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[icebound_amazing init] failed: %r" % (_e,), flush=True)
         icebound_pushes = []
+    # Frozen Soil Pass / Treasure Hunt Drill (activity 2416001): read-only
+    # notify_frozen_soil_info for eligible accounts during the paired 7-day
+    # Frosty Fortune window (server days 16..22; Furnace >= 6).
+    frozen_soil_pushes = []
+    try:
+        frozen_soil_pushes = frozen_soil.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[frozen_soil init] failed: %r" % (_e,), flush=True)
+        frozen_soil_pushes = []
     # Fortress / Fort War (PivotFight): notify_fortwar_activity_init only for
     # natural accounts with a qualifying real alliance (level >= 4); fresh
     # Furnace-1 accounts stay at the 56-push baseline.
@@ -760,6 +770,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *souvenir_pushes,
         *duck_market_pushes,
         *icebound_pushes,
+        *frozen_soil_pushes,
         *fort_pushes,
         *triangle_pushes,
         *frostfire_pushes,
@@ -1614,6 +1625,11 @@ class MockServer:
                 icebound_amazing.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[icebound_amazing tick] failed: %r" % (e,))
+
+            try:
+                frozen_soil.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[frozen_soil tick] failed: %r" % (e,))
 
             try:
                 fort_war.tick(self, conn, now)

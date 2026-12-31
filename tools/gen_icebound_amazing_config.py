@@ -29,14 +29,16 @@ Sources (client Lua chunks, decompiled into lua_tmp):
     brocast_num 100; systemconfig_client.hunt_treasure: record_limit 10,
     record_limit_first 50, move_speed 100, curve.hunt_treasure 11 points.
   * activity_prefab[2415001]: type 2415, name frozen_treasure_name_01,
-    calendar_show_reward [500220, 100003, 200103], no duration field.
+    calendar_show_reward [500220, 100003, 200103], BuildMeta default
+    duration [604800, 0] = 7 days.
   * game_proto_errcode: 10651 index_not_exist, 10652 chest_opened,
     10653 reward_had_gotten, 10654 progress_not_enough, 10655 progress_error.
 
-Schedule (ESTIMATED): official/community guides describe a recurring 7-day
-event roughly every 4 weeks (Frosty Fortune, 3-part series: Treasure Hunt
-Drill + chest board + Emporium of Enigma).  Client prefab has no duration.
-We use a 28-day cycle anchored to server open UTC midnight, active on
+Schedule (7-day duration from prefab BuildMeta default; cadence/offset
+ESTIMATED): official/community guides describe a recurring event roughly
+every 4 weeks (Frosty Fortune, 3-part series: Treasure Hunt Drill + chest
+board + Emporium of Enigma).  We use a 28-day cycle anchored to server open
+UTC midnight, active on
 server days 16..22 (cycle_start + 15d .. +22d), eligibility Furnace >= 6
 (official generic Help Center threshold; community guide says Lv.10+) and
 server day >= 8 (keeps fresh F1/day1 at the 56-push baseline).  Earning
@@ -278,8 +280,11 @@ def main() -> None:
     ice_sys = sysconf["icebound_amazing"]
     ht_cli = sysclient["hunt_treasure"]
     curve = (sysclient.get("curve") or {}).get("hunt_treasure") or []
-    prefab_refs, _, _ = parse_table("game_config_default_activity_prefab")
-    prefab = (prefab_refs.get("slot2") or prefab_refs.get("slot1") or {}).get(ACTIVITY_ID)
+    # Apply activity_prefab BuildMeta defaults (duration [604800, 0] = 7 days).
+    prefabs = G.parse_lua_data("game_config_default_activity_prefab")["slot2"]
+    prefab = prefabs.get(ACTIVITY_ID) or prefabs.get(str(ACTIVITY_ID))
+    if not prefab or prefab.get("duration") != [604800, 0]:
+        raise SystemExit("activity_prefab 2415001 duration mismatch: %r" % (prefab,))
     prefab_out = json.loads(json.dumps(prefab))
 
     out = {
@@ -295,8 +300,9 @@ def main() -> None:
             "gift_purchases_unmodeled": True,
             "treasure_hunt_drill_unmodeled": True,
             "notes": [
-                "Client prefab 2415001 has no duration; 7 days / ~28-day cycle / "
-                "server days 16..22 are estimated from official + community guides.",
+                "Client prefab 2415001 BuildMeta default duration is [604800,0] "
+                "(7 days); ~28-day cycle / offset giving server days 16..22 are "
+                "estimated from official + community guides.",
                 "Eligibility: official Help Center generic requirement is Furnace "
                 "Lv.6+ (community guide mentions Lv.10+); server day >= 8 is "
                 "estimated to keep fresh F1/day1 accounts on the 56-push baseline.",

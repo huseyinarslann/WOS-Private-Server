@@ -136,6 +136,11 @@ def add_progress(st, hook: str, amount: int, now: int | None = None) -> list[dic
         _duck_market.on_progress(st, hook, amount, now)
     except Exception:  # noqa: BLE001
         pass
+    try:
+        import frozen_soil as _frozen_soil
+        _frozen_soil.on_progress(st, hook, amount, now)
+    except Exception:  # noqa: BLE001
+        pass
     return changed
 
 

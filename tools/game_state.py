@@ -526,6 +526,11 @@ class GameState:
                 _slg3.on_speedup_item(self, int(iid), -int(n))
             except Exception:  # noqa: BLE001
                 pass
+            try:
+                import frozen_soil as _frozen_soil
+                _frozen_soil.on_speedup_item(self, int(iid), -int(n))
+            except Exception:  # noqa: BLE001
+                pass
         return out
 
     # -- buildings ---------------------------------------------------------
