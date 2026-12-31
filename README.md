@@ -46,7 +46,8 @@ a SQLite record/audit layer.
   Daybreak Island (homeland), Tundra/Frontier Trek (travel), Radar/Lighthouse,
   VIP, pets, experts, arena, Polar Expedition, Tundra Trade Route / Truck
   Escort, Alliance Mobilization, Brawl War / Wild Brawl, Mia's Fortune /
-  Divination Room, Chief Gear & Chief Charm (lords equipment / gems).
+  Divination Room, Chief Gear & Chief Charm (lords equipment / gems),
+  Fortress / Fort War (PivotFight alliance stronghold season).
 - **Natural new player (Furnace 1):** In a new/empty state the account starts
   only with `build_Initialize` starting buildings (301/308/309/332),
   `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
@@ -425,6 +426,36 @@ a SQLite record/audit layer.
   `tools/test_natural_lords_equipment.py` **51** checks (full 1000->10540
   gear chain and 3 full gem chains included). Details:
   `raporlar/PROJECT_STATUS.md` section 33.
+- **Fortress / Fort War (PivotFight, alliance stronghold season):**
+  `tools/fort_war.py` + `tools/fort_war_config.json` (16 forts = 4
+  strongholds type 21 open phase 4 worth 2 points + 12 fortresses type 22
+  open phase 1 worth 1 point; 304 NPC buildings, 25 goal rows, 10 season
+  reward bands 1..88+, 2432 special reward rows = 19 groups x 16 forts x 8
+  phases, 4 drop tables 800501..800504, 12 Phaethon monster powers: 10.49M
+  minor / 53.05M stronghold, battle hours [3,9,13,14,17] UTC, 2 h fights).
+  Weekly season (estimated boundaries): Monday preview, Tuesday 00 -> Friday
+  00 sign-up (`start_week_day=2`), Friday fight, Saturday-Monday
+  protect/settlement; 8 weeks per season; `index=phase` in season 1 and
+  `max(4,phase)` afterwards. Natural gates: real alliance member (else 8315),
+  alliance level >= 4 (8302), rank >= 4 for apply/cancel/dispense (8301);
+  fresh accounts keep 56 pushes, qualified alliances get
+  `notify_fortwar_activity_init`. 13 request + 3 cheat endpoints (natural
+  cheat 3503) + 6 notifications. Apply requires 3 distinct slots, manual
+  limit 1 per fort type and max 2 manual, owned forts auto-apply (8308).
+  Friday battles resolve deterministically at slot end: `compute_power` vs
+  `monster_power x 0.15` (solo scale, estimated); owned forts auto-defend.
+  Wins grant 800501/800502/800504 drops via `experts._grant_pairs`, set the
+  phase special pool and 800503 warrior boxes, update owner /
+  occupy_history / war_records / member goal ladders and audit. R4+ reward
+  distribution (`req_fortwar_dispense_rewards`) enforces window, owner,
+  single item type, pool and per-member caps (8303..8315) and records
+  allocations. Phase rollover adds `integrals` {21:2, 22:1} for owned forts
+  to the season goal; after phase 8 the matching band is mailed
+  ("Fortress Season Reward") and all forts reset to NPCs. Offline catch-up
+  processes every missed week (auto-apply -> battles -> points -> season
+  mail). Legacy fixtures delegate to previous handlers.
+  `tools/test_natural_fort_war.py` **71** checks. Details:
+  `raporlar/PROJECT_STATUS.md` section 35.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -557,6 +588,8 @@ WOS-Private-Server/
 │  ├─ fortune_card_config.json      # 28 wishes, 190 stage pool rows, 70 position rows, tickets, gift, boxes
 │  ├─ lords_equipment.py            # Chief Gear & Chief Charm (lords equipment / gems)
 │  ├─ lords_equipment_config.json   # 906 gear + 228 gem rows, next chains, day gates, costs
+│  ├─ fort_war.py                   # Fortress / Fort War (PivotFight, alliance stronghold season)
+│  ├─ fort_war_config.json          # 16 forts, 304 buildings, 25 goals, 2432 special rewards, drops
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
@@ -567,6 +600,7 @@ WOS-Private-Server/
 │  ├─ gen_brawl_war_config.py       # brawl war config generator (client chunks)
 │  ├─ gen_fortune_card_config.py    # fortune card config generator (client chunks)
 │  ├─ gen_lords_equipment_config.py # chief gear/gem config generator (client chunks)
+│  ├─ gen_fort_war_config.py        # fortress / fort war config generator (client chunks)
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition patch
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
@@ -711,7 +745,7 @@ katmanı ile çalışır.
   Radar/Lighthouse, VIP, evcil hayvanlar, uzmanlar, arena, Polar Expedition,
   Tundra Trade Route / Truck Escort, Alliance Mobilization, Brawl War / Wild
   Brawl, Mia's Fortune / Divination Room, Başkomutan Ekipmanı / Tılsımı
-  (Chief Gear & Chief Charm).
+  (Chief Gear & Chief Charm), Fortress / Fort War (PivotFight ittifak kale sezonu).
 - **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
   başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
   4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
@@ -1056,6 +1090,35 @@ katmanı ile çalışır.
   `tools/test_natural_lords_equipment.py` **51** check (tam 1000→10540
   ekipman zinciri ve 3 tam gem zinciri dahil). Ayrıntı:
   `raporlar/PROJECT_STATUS.md` bölüm 33.
+- **Fortress / Fort War (PivotFight, ittifak kale sezonu):**
+  `tools/fort_war.py` + `tools/fort_war_config.json` (16 kale = 4 güçlü kale
+  tip 21, faz 4'te açılır ve 2 puan + 12 kale tip 22, faz 1'de açılır ve 1
+  puan; 304 NPC binası, 25 hedef satırı, 10 sezon ödül bandı 1..88+, 19 grup ×
+  16 kale × 8 faz = 2432 özel ödül satırı, 4 drop tablosu 800501..800504, 12
+  Phaethon NPC gücü: 10,49M minor / 53,05M güçlü kale; UTC savaş saatleri
+  [3,9,13,14,17], 2 saatlik savaş). Haftalık sezon (estimated sınırlar):
+  Pazartesi önizleme, Salı 00 → Cuma 00 başvuru (`start_week_day=2`), Cuma
+  savaş, Cumartesi-Pazartesi koruma/dağıtım; sezon 8 hafta; sezon 1'de
+  `index=phase`, sonrasında `max(4,phase)`. Doğal kapılar: gerçek ittifak üyesi
+  (değilse 8315), ittifak seviyesi ≥ 4 (8302), başvuru/iptal/dağıtım için rank
+  ≥ 4 (8301); taze hesap 56 push korur, nitelikli ittifak
+  `notify_fortwar_activity_init` alır. 13 istek + 3 cheat ucu (doğalda 3503) +
+  6 bildirim. Başvuru 3 farklı slot ister; manuel limit her kale tipinden 1 ve
+  toplam en fazla 2; sahip kaleler otomatik başvurur (iptal 8308). Cuma
+  savaşları slot bitişinde deterministik çözülür: `compute_power` vs
+  `monster_power × 0.15` (solo ölçek, estimated); sahip kaleler otomatik
+  savunur. Kazanınca 800501/800502/800504 drop'ları `experts._grant_pairs` ile
+  verilir, fazın özel havuzu ve 800503 savaşçı sandıkları tanımlanır; sahiplik /
+  occupy_history / war_records / üye hedef merdiveni ve audit güncellenir. R4+
+  ganimet dağıtımı (`req_fortwar_dispense_rewards`) zaman aralığı, sahiplik,
+  tek item tipi, havuz ve üye başı cap kurallarını uygular (8303..8315) ve
+  dağıtım kayıtlarını yazar. Faz devrinde sahip kalelerin `integrals`
+  {21:2, 22:1} puanı sezon hedefine eklenir; 8. faz sonunda eşleşen bant
+  "Fortress Season Reward" postasıyla gönderilir ve tüm kaleler NPC'ye döner.
+  Offline catch-up kaçırılan her haftayı sırayla işler (otomatik başvuru →
+  savaşlar → puanlar → sezon postası). Legacy fixture'lar önceki handler'lara
+  delege eder. `tools/test_natural_fort_war.py` **71** check. Ayrıntı:
+  `raporlar/PROJECT_STATUS.md` bölüm 35.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -1189,6 +1252,8 @@ WOS-Private-Server/
 │  ├─ fortune_card_config.json      # 28 dilek, 190 havuz satırı, 70 konum satırı, bilet/hediye/kutular
 │  ├─ lords_equipment.py            # Başkomutan Ekipmanı / Tılsımı (lords equipment / gems)
 │  ├─ lords_equipment_config.json   # 906 ekipman + 228 gem satırı, next zincirleri, gün kapıları, maliyetler
+│  ├─ fort_war.py                   # Fortress / Fort War (PivotFight, ittifak kale sezonu)
+│  ├─ fort_war_config.json          # 16 kale, 304 bina, 25 hedef, 2432 özel ödül, drop tabloları
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
@@ -1199,6 +1264,7 @@ WOS-Private-Server/
 │  ├─ gen_brawl_war_config.py       # brawl war config üreticisi (client chunk)
 │  ├─ gen_fortune_card_config.py    # fortune card config üreticisi (client chunk)
 │  ├─ gen_lords_equipment_config.py # başkomutan ekipman/tılsım config üreticisi (client chunk)
+│  ├─ gen_fort_war_config.py        # fortress / fort war config üreticisi (client chunk)
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition eki
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json

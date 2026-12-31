@@ -103,13 +103,22 @@ dosyasının ilk bölümüne bakın.
     `req_mail_receive` kaynak id'lerini (101/109) resources + `mail_reward` ledger'a yazar;
     `test_natural_arena_slg_season.py` 23 check (mevcut `test_natural_arena_slg.py` 60 check).
     Cross-server `arena_type=4` hâlâ yok.
+  - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
+    (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
+    25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
+    kale × 8 faz), 4 drop tablosu (800501..800504), 12 Phaethon NPC gücü (10,49M /
+    53,05M); 8 haftalık sezon (Pzt önizleme, Sal-Cum başvuru, Cum 5 slot 2 saatlik
+    savaş, Cmt-Pzt koruma; estimated sınırlar), otomatik başvuru, NPC %15 solo güç +
+    otomatik savunma, ilk fetih/işgal/kontrol drop ödülleri, özel + savaşçı havuzu
+    dağıtımı (8303..8315), faz puanı + sezon sonu posta ödülü, çok haftalı offline
+    catch-up, audit/ledger, legacy delegasyon; `test_natural_fort_war.py` 71 check.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
 - Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Triangle War,
-  Frostfire War, Fort War, SLG 3 League, kalan küçük etkinlikler), Arena SLG haftalık
-  sezon/cross-server, Truck Escort expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama,
+  Frostfire War, SLG 3 League, kalan küçük etkinlikler), Arena SLG cross-server,
+  Truck Escort expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama,
   Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
   Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune,
-  Başkomutan Ekipmanı/Tılsımı ve Arena SLG haftalık sezon settlement dahil yeni
-  modüller diskte/repoda olup yeniden başlatmada yüklenir.
+  Başkomutan Ekipmanı/Tılsımı, Arena SLG haftalık sezon settlement ve Fortress /
+  Fort War dahil yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.

@@ -81,6 +81,7 @@ import truck_escort  # noqa: E402,F401  (Tundra Trade Route / Truck Escort 24260
 import mobilization  # noqa: E402,F401  (Alliance Mobilization 2300001)
 import brawl_war  # noqa: E402,F401  (Brawl War / Wild Brawl 2438001)
 import fortune_card  # noqa: E402,F401  (Mia's Fortune / Divination Room 2703001)
+import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import lords_equipment  # noqa: E402,F401  (Chief Gear & Chief Charm: real config progression)
 import heroes  # noqa: E402  (hero progression rules: shards, furnace level cap)
 import hero_skills  # noqa: E402,F401  (hero skill upgrades: real manual item costs)
@@ -541,6 +542,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[fortune_card init] failed: %r" % (_e,), flush=True)
         fortune_pushes = []
+    # Fortress / Fort War (PivotFight): notify_fortwar_activity_init only for
+    # natural accounts with a qualifying real alliance (level >= 4); fresh
+    # Furnace-1 accounts stay at the 56-push baseline.
+    fort_pushes = []
+    try:
+        fort_pushes = fort_war.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[fort_war init] failed: %r" % (_e,), flush=True)
+        fort_pushes = []
     try:
         _showdown_payloads = alliance_showdown.init_payloads(data, now)
     except Exception as _e:  # noqa: BLE001
@@ -627,6 +637,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *mob_pushes,
         *brawl_pushes,
         *fortune_pushes,
+        *fort_pushes,
         ("notify_dailyquests", daily.push_payload(data)),
         ("notify_pet_info", pets.pet_info_push(data)),
         ("notify_pet_ex_info", pets.pet_ex_push(data)),
@@ -1446,6 +1457,11 @@ class MockServer:
                 fortune_card.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[fortune_card tick] failed: %r" % (e,))
+
+            try:
+                fort_war.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[fort_war tick] failed: %r" % (e,))
 
             try:
                 if homeland.maybe_unlock(self.state, now):
