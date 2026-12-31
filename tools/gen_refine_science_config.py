@@ -117,6 +117,24 @@ def _systemconfig_table(key: str) -> dict:
     return G._parse_table_value(text[ob + 1:end], {})
 
 
+def _systemconfig_numeric_table(key: str) -> dict:
+    """Parse ``[102.0] = 1`` style tables (float literal keys are not handled
+    by the generic table parser, so read them directly)."""
+    text = (TMP / "game_config_default_systemconfig.lua").read_text("utf-8", errors="replace")
+    m = re.search(r"(?m)^\t%s = \{" % re.escape(key), text)
+    if not m:
+        raise KeyError(key)
+    ob = text.find("{", m.start())
+    end = G._balanced(text, ob)
+    body = text[ob + 1:end]
+    out = {}
+    for km in re.finditer(r"\[(\d+)(?:\.0)?\]\s*=\s*([0-9]+(?:\.[0-9]+)?)", body):
+        out[str(int(km.group(1)))] = float(km.group(2))
+    if not out:
+        raise SystemExit("numeric table %s parsed empty" % key)
+    return out
+
+
 def _systemconfig_scalar(key: str):
     text = (TMP / "game_config_default_systemconfig.lua").read_text("utf-8", errors="replace")
     m = re.search(r"(?m)^\t%s = ([^\n,]+)," % re.escape(key), text)
@@ -263,10 +281,7 @@ def main():
     rules = {
         "time_convert_price": float(_systemconfig_scalar("time_convert_price")),
         "resource_convert_factor": float(_systemconfig_scalar("resource_convert_factor")),
-        "resource_convert_price": {
-            str(int(k)): float(v)
-            for k, v in (_systemconfig_table("resource_convert_price") or {}).items()
-        },
+        "resource_convert_price": _systemconfig_numeric_table("resource_convert_price"),
         "steel_group": [106, 100082, 100083],
         "steel_item_diamond": 15,
         "diamond_id": 101,

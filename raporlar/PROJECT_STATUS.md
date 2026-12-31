@@ -20,8 +20,11 @@
 > F13, Pet F18+gün 25) ve Hero gear doğal kaynağı (arena 800038 → common_gear + giyme/
 > güçlendirme) tamamlandı. **31.12.2026 02:51 itibarıyla canlı 30101 sunucusu kullanıcı
 > isteğiyle kapatıldı** (PID 24100 durduruldu, port kapalı, state dosyalarına dokunulmadı).
-> Crystal bilimleri (Firecrystal/Spar + Refine Science) client araştırması yapıldı,
-> `tools/gen_refine_science_config.py` taslağı yazıldı (henüz çalıştırılmadı); ayrıntı bölüm 22.
+> Ardından crystal bilimleri (Firecrystal/Spar modül 37 + Refine Science modül 45)
+> tamamlandı: `tools/refine_science.py` + `tools/refine_science_config.json` (30+69
+> teknoloji, 264+1662 seviye, ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma,
+> %50 stop iadesi, anında bitirme, tick/offline, audit/ledger, T11/T12 zinciri);
+> `test_natural_refine_science` **51** check. Ayrıntı bölüm 22 (araştırma) ve 23 (modül).
 
 ## Durum lejantı
 - ✅ Tamam (gerçek config + state + audit + test + mümkünse canlı doğrulama)
@@ -678,6 +681,92 @@
   4. T11/T12 kışla eğitim kapısı ve 100082/100083 doğal kaynakları (Crystal Refining Lab 336 /
      ilgili etkinlikler) sonraki adım.
 
+### 23) Crystal bilimleri gerçek modülü: Firecrystal/Spar (37, T11) + Refine Science (45, T12) — 31.12.2026
+- **Config:** `python -X utf8 tools\gen_refine_science_config.py` çalıştırıldı →
+  `tools/refine_science_config.json` (851.773 byte): spar 30 tech / 264 timed level / 30 tree;
+  refine 69 tech / 1662 level (78 zero-time x01..x06) / 54 tree; `rules`: time_convert_price
+  0.2222222222222222, resource_convert_price {102:1,103:1,104:5,105:20,192:1,193:1,194:5,195:20},
+  resource_convert_factor 0.0005, steel_group [106,100082,100083], speedup_items
+  {'5': 200401..200406 (60..86400s), '6': 200101..200106 (60..86400s)}; spar open F35+gün 225
+  (stop %50), refine open F35+gün 701 (stop %50).
+- **`tools/refine_science.py`** (yeni, 8 req handler'ın sahibi; `__module__=refine_science`):
+  - State `data["spar_science"]` / `data["refine_science"]`: `researched {tid: lev}`,
+    `researching {tid_lev: {endtime,qid,cost_time,_paid,_base_time}}`, `done`; okuma yolları
+    boş state anahtarı oluşturmaz.
+  - **Ortak tek kuyruk:** iki ağaçta aynı anda en fazla 1 aktif araştırma; ikinci `begin` → 4206
+    (`err_cost_item_fail`), maliyet düşülmez.
+  - **Doğal kapı:** `natural_unlocked` = Fırın 35 + sunucu günü (spar 225, refine 701; UTC
+    çapası `unlock_module.server_day`); kapı öncesi 8 uç → 3503, state/audit/ledger yok.
+    Legacy fixture (`natural_start` yok) eski `features_more` handler'larına delege edilir.
+  - **`begin_research {tid_lev,qid}`:** seviye sırası `lev == researched+1 <= limit_lv`;
+    ön koşullar tip 5 (bina, ör. 337 WarCollege 35..80) ve tip 14 (teknoloji; refine önce,
+    yoksa spar'a fallback — client `IsConditionSatisfy`); maliyet gerçek envanterden
+    (102..106 resources + 100082/100083 backpack), eksikse **4105** `err_reduceitemfail`;
+    `cost_time=0` (x01..x05 weapon + x06 T12 unlock) anında tamamlanır (researched + complete
+    push + audit, researchinfo yok); süreli satırlar `features_live._build_duration`
+    (WSS scale 0.01, cap 300s) ile `researching`'e yazılır, `researchinfo` döner, audit
+    `{kind}_science_start` + ledger `{kind}_science_begin`.
+  - **`research_speed_up {tid_lev,use_diamond,items}`:** `use_diamond=true` → kalan süre
+    elması `ceil(kalan*0.2222)` (101), yoksa 51; item'lar Scientific/Common hızlandırma
+    olmalı (aksi 60), stok yetersiz 51; item süresi `result_condition[1]` sn × adet; kısmi
+    → `endtime` azalır + `notify_<...>_research_update` + bag delta + audit
+    `{kind}_science_speedup`; yeterliyse tamamlanır + `notify_<...>_research_complete`.
+  - **`research_complete_immediately {tid_lev}`:** (A) `tid_lev` aktif araştırma ise kalan süre
+    elmasla bitirilir (`diamond_time`, audit + complete push); (B) değilse "anında satın alma":
+    steel grubu (106/100082/100083) tam sahiplenilmiş olmalı (yoksa 51), tüketilir; eksik
+    diğer kaynaklar `resource_convert_price × resource_convert_factor` elmasıyla (102/103=1,
+    104=5, 105=20; `500007` ×15), süre `ceil(ölçekli süre*0.2222)`; sadece sıradaki seviye
+    (atlanırsa 3503). Push complete + resource/backpack del + audit `via=instant_buy` + ledger.
+  - **`research_stop {tid_lev}`:** aktif araştırmayı iptal, ödenenin %50'si (floor) iade
+    (resource/backpack + push add), audit `{kind}_science_stop`; aktif yoksa 3503.
+  - **tick / offline:** `mock_server.py` tick'ine `refine_science.tick` eklendi; süresi dolan
+    araştırma tamamlanır (researched, complete push, audit `via=timer`, güç push'u).
+    `refine_science.init_pushes` login'de süresi geçmiş araştırmayı tamamlar ve yalnız o
+    ağaçta kalıcı state varsa `notify_<...>_all_research` push eder (taze doğal 56 push
+    korunur; örn. F35'te spar state varken 59, ikisi de varken 60).
+  - **Güç:** `live_state.compute_power` crystal `add_combat` toplamını ekler
+    (`RefineScienceCtrl:GetSciencePower` mantığı); tamamlanmada `notify_player_power_update`.
+  - **Entegrasyon:** `mock_server.py` import + `make_init_pushes` crystal push'ları + tick;
+    `live_state.compute_power`; `natural_cleanup` ek sarmalayıcı gerektirmez (modül kendi
+    kapısını uygular, `features_more` generic wrap'ı dışında kalır). `audit_natural_freebies
+    refine_science` / `spar_science` temiz.
+- **`tools/test_natural_refine_science.py` → PASS 51:** config kanıtları; taze doğal 56 push;
+  F1 ve F35+gün 1 kilitli 3503 + state/audit/ledger yok; gün 226 spar açık/refine kilitli;
+  WarCollege 35 ön koşulu; maliyetsiz 4105; 700101 begin (qid 1, süre 288, maliyet, push,
+  audit, ledger); 4206 ortak kuyruk; tip 60 / stok 51; 200401 ile kısmi hızlandırma (update
+  push + bag del + audit); elmasla bitirme (51 elmas, complete push, +60000 güç, ledger);
+  700102 stop (%50 iade + audit) ve tekrar stop 3503; 700102 tick ile tamamlanma; 700103
+  offline tamamlanma + restart 59 push (56+2 garden+1 spar); gün 702 refine açık; 7007
+  öncesi 1000101 3503; 58 spar seviyesi (55 instant-buy isteği) ile 7007=1 (T11); 1000101
+  begin anında tamam (maliyet 40000/10/70); 1000601 ön koşulu; 10001..10005 + 1000601
+  (T12, 10006=1); 1000701 süreli araştırma (300s) + maliyet + audit; ortak kuyrukta spar
+  4206; refine kısmi 200401 (update) + 200402 ile bitirme; complete_immediately aktifken
+  0 elmas 51 / 5000 elmas ile 67 elmas harcama; instant-buy 1000901 (eksik 102/104/105
+  elmasla, 67+550=617 elmas, steel grubu tüketimi, audit/ledger); eksik 100082 51; seviye
+  atlama 3503; tekrar begin 3503; ikinci restart 60 push + iki all_research + kalıcı
+  haritalar + güç 28.864.260; legacy fixture families davranışı korunur.
+- **Regresyon:** `test_natural_unlock_module` 51, `test_natural_midgame` 23,
+  `test_natural_gear_source` 8, `test_natural_arena_slg` 60, `test_natural_early_game` 94,
+  `test_natural_guards` 73, `test_new_player_start` 50, `test_fresh_e2e` 52,
+  `test_economy_db` 60, `test_research` 34, `test_main_module_import` 5, `smoke_handlers`
+  2082/2082 (legacy + natural) PASS. `test_client.py` (eski legacy harness) 13 grup FAIL:
+  nedeni bu değişiklik dışı bayat beklentiler (lupa modülü yok, eski init push sayısı,
+  refsproto Lua harness, eski `families` anahtarları); refine/spar bölümü kendi test grubunda
+  KeyError('alliance_arsenal') öncesi çalışıp geçti, ayrıca legacy delegasyonu yeni testte
+  ayrıca doğrulandı.
+- **Limitler / dürüst notlar:**
+  - 100082 (`Firecrystal_Refine`) ve 100083 (`Firecrystal_Particle`) doğal gelir kaynağı
+    henüz bağlanmadı (client'ta Fırın 55+ Crystal Refining Lab 336 / etkinlik-mağaza);
+    araştırma gerçek envanteri tüketir, testler envanteri state'e koyarak doğrular.
+  - T11/T12 asker eğitimi kapısı (kışla) spar 7007/8007/9007 ve refine 10006/11006/12006
+    ile henüz kilitlenmedi; kışla yalnız `unlock_camp_level` kontrol ediyor.
+  - Instant-buy süre elmas bedeli sunucu ölçekli süre (cap 300s) üzerinden hesaplanır;
+    client diyaloğu ham config süresinden daha yüksek gösterebilir (modül docstring'inde not).
+  - Sunucu qtype 8 kuyruk girdisi tutmaz; client'ın gönderdiği `qid=0` 1'e normalize edilir
+    (mevcut `research.py` ile aynı davranış; client `GetQueueByType(FirecrystalScience)` 0 döner).
+  - Hızlandırma item'ları yalnız Scientific (200401..200406) + Common (200101..200106);
+    `item_use` içindeki diğer tipler (ör. 200601) bu kuyruk için client'ta da kullanılmıyor.
+
 ## Sistem matrisi (özet)
 
 | Alan | Durum | Not / Kanıt |
@@ -690,7 +779,7 @@
 | Kaynak üretimi / offline birikim | 🟡 | `economy.py` çalışıyor; output katsayıları `estimated` (client config'te yok) |
 | Survivor atama/çalışma | ✅/🟡 | doğrulama + push + audit; `guide.py` Survivors_Join gerçek yatak (308/102) şartıyla 0/2/3 survivor ekler, Plot_StoryLine step 8 4. survivor'ı öldürür; hastane/ileri cure akışı geniş test bekliyor |
 | Araştırma ağacı | ✅/🟡 | `research.py` config maliyet/süre/ön koşul + tick; 10011 doğal test; tüm ağaç geniş test bekliyor |
-| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ❌ | Client araştırması tamam (bölüm 22): 30+69 tech, 264+1662 seviye, ortak kuyruk `FirecrystalScience=8`, 8 req + 6 notify, elmas/item hızlandırma, %50 stop iadesi, 4105/4206 kodları. `tools/gen_refine_science_config.py` taslağı yazıldı (çalıştırılmadı); `tools/refine_science.py`, kapılar, testler ve dokümantasyon yarın |
+| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Limitler: 100082/100083 doğal gelir kaynağı ve T11/T12 kışla eğitim kapısı henüz bağlanmadı |
 | Kahraman seviye/yıldız/yetenek/çağırma/search | ✅ | client hero_level + Hero EXP 107; shard ile recruit/star; ücretsiz 5 + epik; skill modülü |
 | Hero gear doğal kaynağı + giyme/güçlendirme | ✅/🟡 | `arena.py` 800038 drop → `equipment.common_gear` (backpack değil) + `equip_common` push; `features.py` uid=0/eid giyme + `hero_gear.py` common gear ile XP güçlendirme; test 8. `quick_wear` doğal 3503; break/temper ileri mekanikleri legacy |
 | Kışla / asker eğitimi | ✅/🟡 | 321-323 T1 config maliyet/süre; hastane/ileri seviye doğal akışı `test_natural_midgame` ile F10/F13/F18 doğrulandı |
@@ -714,7 +803,7 @@
 | Erken Snowstorm rehberi | ✅/🟡 | `snow_guide.py` + `snow_guide_config.json`: iki dalga (Fırın 3 cutscene → 3600s, Fırın 6 → 86400s), gerçek görev/ödül configleri, `notify_snow_guide_info`/`notify_update_snowquest`/`notify_snow_end`, `req_get_snow_guide_reward`, fail/auto-success; test 37. Kaynak görev eşlemesi (wood 10000/coal 200000) `estimated`; gerçek istemci UI doğrulaması Android engeli nedeniyle bekliyor |
 | Guide/tutorial | ✅/🟡 | Doğal state `notify_guide_init` boş başlar, `req_guide_set_step` gerçek adım kaydı (137 guide max step, +1, idempotent, audit, restart); `req_guide_come_survivor` (3 seçenek, yatak 308/102 şartı, push) + `req_guide_dead_survivor` (Plot_StoryLine step 8); `test_natural_guide` 42. Legacy fixture eski tamam-işaretli davranışı korur. Gerçek istemcide snow/guide UI doğrulaması Android engeli nedeniyle bekliyor |
 | Android istemci doğrulaması | 🟡 | Cihaz (`com.gof.global` 1.35.46) 31.12.2026 02:20–02:50 arası 30101'e bağlanıp oynadı (`__main__`/unlock_module recursion düzeltmesi sonrası, heartbeat + oyun içi istekler kesintisiz, stderr 0); 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafında tamamlanmadı; Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ı içerik tamamlandıktan sonra yeniden test edilecek; doğal Fırın 1 redirect E2E hâlâ cihaz yönlendirmesi bekliyor (aşağıya bakın) |
-| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: son runtime commit `e90ade8` (hero gear; önceki `e95a28e`); bu commit ile `PROJECT_STATUS.md`, `docs/DURUM_RAPORU.md` ve `tools/gen_refine_science_config.py` taslağı + README notu eklendi |
+| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: runtime commitleri `e90ade8` (hero gear), `51228e5` (raporlar + generator taslağı), `58265eb` (iki dilli README); bu commit ile crystal bilimleri gerçek modülü (`refine_science.py` + `refine_science_config.json`, `mock_server.py`/`live_state.py` entegrasyonu) ve `raporlar/` klasörü (`README.md`, `PROJECT_STATUS.md`, `DURUM_RAPORU.md`; eski kök `PROJECT_STATUS.md` ve `docs/DURUM_RAPORU.md` kaldırıldı) push edildi (31.12.2026) |
 
 ## Android engeli (31.12.2026)
 - Cihaz: TECNO KI7, `com.gof.global` 1.35.46 (`versionCode=401`), ADB `1005954355102605`,
@@ -750,12 +839,12 @@
   Doğal Fırın 1 (redirect ile 30102) E2E'si henüz yapılmadı.
 
 ## Sonraki öncelikler (sırayla)
-0. **Crystal bilimleri (yarın ilk iş)**: `tools/gen_refine_science_config.py` çalıştır →
-   `refine_science_config.json`; `tools/refine_science.py` (spar 37 + refine 45, ortak kuyruk,
-   8 req + 6 notify, elmas/item hızlandırma, anında bitirme, %50 stop iadesi, tick/offline,
-   audit/ledger, doğal kapılar F35+gün 225 / F35+gün 701, legacy delegasyon); login init
-   push'u yalnız state doluysa (taze 56 push korunur); `tools/test_natural_refine_science.py`
-   + smoke/regresyon + GitHub push. Ayrıntı ve kurallar bölüm 22'de.
+0. **Crystal bilimleri devamı**: (a) 100082/100083 (`Firecrystal_Refine`/`Firecrystal_Particle`)
+   doğal gelir kaynakları (Crystal Refining Lab 336 / spar-refine kaynaklı etkinlikler) gerçek
+   config + state ile bağlanmalı; (b) kışla eğitimi T11/T12 kapısı spar 7007/8007/9007 ve
+   refine 10006/11006/12006 `researched` durumuna bağlanmalı (client `GetIsUnlockSoldierT11/
+   T12`); (c) `refine_technology_tree` / `firecrystal_technology_tree` UI sıralaması testi
+   ve `notify_..._research_update` (alliance help) akışı ileride doğrulanmalı.
 1. **Android E2E**: 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafından tamamlanınca
    Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ını logcat + payload ile yeniden
    test et; cihaz yönlendirmesi/root erişimi sağlandığında 30102'de izole doğal state
@@ -790,9 +879,11 @@
   sunucusu 31.12.2026 02:51'de kullanıcı isteğiyle kapatıldı** (PID 24100 durduruldu, port
   30101 kapalı, çalışan mock_server yok, state dosyaları değişmedi). Yeniden açmak için
   "Çalıştırma" bölümündeki ilk komut.
-- `tools/gen_refine_science_config.py` 31.12.2026 gecesi yazılan taslaktır; henüz
-  çalıştırılmadı, çıktısı (`tools/refine_science_config.json`) ve testi yoktur; runtime
-  handler'larına (mock_server/features) eklenmedi, mevcut davranışı etkilemez.
+- Crystal bilimleri (bölüm 23): `tools/gen_refine_science_config.py` çalıştırıldı,
+  `tools/refine_science_config.json` üretildi; `tools/refine_science.py` + `mock_server.py`
+  (import, init push, tick) + `live_state.compute_power` entegre edildi. Doğal hesapta
+  100082/100083 envanteri henüz doğal yolla kazanılamıyor; instant-buy süre elması ölçekli
+  süre üzerinden hesaplanır (client diyaloğu ham config süresinden fazla gösterebilir).
 
 ## Çalıştırma
 ```powershell
@@ -823,4 +914,7 @@ python -X utf8 tools\test_natural_arena_slg.py
 python -X utf8 tools\test_main_module_import.py
 python -X utf8 tools\test_natural_midgame.py
 python -X utf8 tools\test_natural_gear_source.py
+python -X utf8 tools\test_natural_refine_science.py
+# crystal bilimleri config üreticisi (client chunk decompile önbelleği gerekir)
+python -X utf8 tools\gen_refine_science_config.py
 ```

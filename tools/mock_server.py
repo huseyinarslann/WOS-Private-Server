@@ -71,6 +71,7 @@ import arsenal_league  # noqa: E402,F401  (Arsenal League: real config-driven st
 import arsenal_war  # noqa: E402,F401  (Arsenal War: real config-driven state, first slice)
 import economy  # noqa: E402,F401  (city production / offline accrual / timer catch-up)
 import research  # noqa: E402,F401  (technology tree: real cost/time, catch-up)
+import refine_science  # noqa: E402,F401  (Firecrystal/Spar + Refine Science trees)
 import heroes  # noqa: E402  (hero progression rules: shards, furnace level cap)
 import hero_skills  # noqa: E402,F401  (hero skill upgrades: real manual item costs)
 import daily  # noqa: E402,F401  (daily quests: config driven progress/rewards)
@@ -455,6 +456,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[unlock module init] failed: %r" % (_e,), flush=True)
         unlock_pushes = []
+    # Crystal sciences (Firecrystal/Spar + Refine): notify_<...>_all_research
+    # pushes are added only for trees that have persisted state, so a fresh
+    # natural account init stays at 56 pushes.
+    crystal_pushes = []
+    try:
+        crystal_pushes = refine_science.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[crystal science init] failed: %r" % (_e,), flush=True)
+        crystal_pushes = []
     try:
         _showdown_payloads = alliance_showdown.init_payloads(data, now)
     except Exception as _e:  # noqa: BLE001
@@ -532,6 +542,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         }),
         ("notify_hero_init", {"data": heroes}),
         ("notify_all_research", research.push_payload(data)),
+        *crystal_pushes,
         ("notify_dailyquests", daily.push_payload(data)),
         ("notify_pet_info", pets.pet_info_push(data)),
         ("notify_pet_ex_info", pets.pet_ex_push(data)),
@@ -1309,6 +1320,11 @@ class MockServer:
                 arena_slg.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[arena_slg tick] failed: %r" % (e,))
+
+            try:
+                refine_science.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[refine_science tick] failed: %r" % (e,))
 
             try:
                 if homeland.maybe_unlock(self.state, now):

@@ -167,19 +167,28 @@ a SQLite record/audit layer.
   an owned gear uid; `req_strengthen_equipment` consumes remaining common gear
   for `material_exp` XP (`equip_common` delta push, audit, restart persistence).
   `req_quick_wear_equipment` returns 3503 on natural accounts.
-- **Crystal sciences (Firecrystal/Spar + Refine Science) — research stage:**
-  Module 37 (Furnace 35 + day 225, T11) and module 45 (Furnace 35 + day 701, T12)
-  client configs have been extracted: 30 + 69 technologies, 264 + 1662 levels,
-  shared `FirecrystalScience` (type 8) queue, 8 `req_spar_science_*` /
-  `req_refine_science_*` endpoints, diamond/item speed-up and 50% stop-refund
-  rules. This repository only contains the draft config generator
-  (`tools/gen_refine_science_config.py`); because the runtime module
-  (`tools/refine_science.py`) has not been added yet, these endpoints return 3503
-  on natural accounts (the legacy fixture keeps the old generic behavior).
-  Details and roadmap: `PROJECT_STATUS.md` section 22.
-- **Reports:** `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
-  `docs/DURUM_RAPORU.md` (analysis + status report, in Turkish) are kept in the
-  repository.
+- **Crystal sciences (Firecrystal/Spar 37 + Refine Science 45):**
+  `tools/refine_science.py` + `tools/refine_science_config.json` (from client
+  configs: 30 + 69 technologies, 264 + 1662 levels; T11 unlock 7007/8007/9007,
+  T12 unlock 10006/11006/12006). Both trees share one research queue (a single
+  active research across both). Natural gate: Furnace 35 + server day 225 (spar)
+  / 701 (refine); before that all 8 `req_spar_science_*` / `req_refine_science_*`
+  endpoints return 3503 with no state/audit. Real rules: level/precondition
+  checks (building 337 WarCollege + tech level with refine→spar fallback), costs
+  from inventory (102..106, 100082/100083), `cost_time=0` weapon/T12 techs
+  complete instantly on begin, timed research uses the shared duration scale
+  (WOS_BUILD_TIME_SCALE / CAP), diamond finish `ceil(remaining*0.2222)`,
+  Scientific/Common speed-up items (200401..200406 / 200101..200106, seconds =
+  `result_condition[1]`), instant completion purchase (steel group
+  106/100082/100083 owned + missing resources priced in diamonds), 50% stop
+  refund, tick/offline completion, audit/ledger, combat power from `add_combat`,
+  and `notify_<...>_all_research` pushed at login only when that tree has
+  persisted state (fresh account init stays 56 pushes). Details:
+  `raporlar/PROJECT_STATUS.md` section 23. Limits: natural sources of
+  100082/100083 and the T11/T12 barracks training gate are not wired yet.
+- **Reports (Turkish):** `raporlar/` contains `README.md` (index),
+  `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
+  `DURUM_RAPORU.md` (analysis + status report).
 - **No dependencies:** Python standard library only.
 
 ---
@@ -287,17 +296,20 @@ WOS-Private-Server/
 │  │  heroes.py, homeland.py, hospital.py, labyrinth.py, pets.py, pet_adventure.py,
 │  │  radar.py, research.py, travel.py, travel_achievements.py, vip.py, arena.py,
 │  │  legacy_cleanup.py, alliance_chests.py
+│  ├─ refine_science.py             # Firecrystal/Spar + Refine Science trees (shared queue)
+│  ├─ refine_science_config.json    # 30+69 techs, 264+1662 levels, rules
+│  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
-│  ├─ gen_refine_science_config.py  # (draft) crystal sciences config generator
 │  └─ (created at runtime) mock_state.json, mock_state.db, backups_auto/
 ├─ research/
 │  ├─ game_proto_game_proto_c2s.txt # Client -> server sproto schema
 │  ├─ game_proto_game_proto_s2c.txt # Server -> client sproto schema
 │  └─ endpoints_catalog.json        # Endpoint catalog (generic handlers)
-├─ docs/
+├─ raporlar/
+│  ├─ README.md                     # Reports index (Turkish)
+│  ├─ PROJECT_STATUS.md             # Completed/remaining work, tests, roadmap
 │  └─ DURUM_RAPORU.md               # Analysis and status report
-├─ PROJECT_STATUS.md                # Completed/remaining work, tests, roadmap
 ├─ start.bat / start.sh
 ├─ requirements.txt
 ├─ LICENSE (Apache-2.0)
@@ -528,17 +540,26 @@ katmanı ile çalışır.
   çantadan 1 eşya tüketip sahipli gear uid'i oluşturur; `req_strengthen_equipment`
   kalan common gear'ı `material_exp` XP'si için tüketir (`equip_common` delta push,
   audit, restart kalıcılığı). `req_quick_wear_equipment` doğal hesapta 3503'tür.
-- **Crystal bilimleri (Firecrystal/Spar + Refine Science) — araştırma aşaması:**
-  Modül 37 (Fırın 35 + gün 225, T11) ve modül 45 (Fırın 35 + gün 701, T12) client
-  config'leri çıkarıldı: 30 + 69 teknoloji, 264 + 1662 seviye, ortak
-  `FirecrystalScience` (tip 8) kuyruğu, 8 `req_spar_science_*` / `req_refine_science_*`
-  ucu, elmas/item hızlandırma ve %50 durdurma iadesi kuralları. Bu klasörde yalnız
-  config üretici taslağı (`tools/gen_refine_science_config.py`) bulunur; çalışma
-  zamanı modülü (`tools/refine_science.py`) henüz eklenmediği için doğal hesapta bu
-  uçlar 3503 döner (legacy fixture eski genel davranışı korur). Ayrıntı ve yol haritası:
-  `PROJECT_STATUS.md` bölüm 22.
-- **Raporlar:** `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
-  `docs/DURUM_RAPORU.md` (analiz + durum raporu) depoda tutulur.
+- **Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45):**
+  `tools/refine_science.py` + `tools/refine_science_config.json` (client
+  config'lerinden: 30 + 69 teknoloji, 264 + 1662 seviye; T11 açan 7007/8007/9007,
+  T12 açan 10006/11006/12006). İki ağaç tek araştırma kuyruğunu paylaşır (aynı anda
+  tek aktif araştırma). Doğal kapı: Fırın 35 + sunucu günü 225 (spar) / 701 (refine);
+  kapı öncesi 8 `req_spar_science_*` / `req_refine_science_*` ucu 3503 döner, state/
+  audit oluşmaz. Gerçek kurallar: seviye/ön koşul (bina 337 WarCollege + teknoloji
+  seviyesi; refine→spar fallback), envanterden maliyet (102..106, 100082/100083),
+  `cost_time=0` weapon/T12 tech'leri begin'de anında tamamlanır, süreli araştırma
+  ortak süre ölçeğiyle (WOS_BUILD_TIME_SCALE / CAP) çalışır, elmasla bitirme
+  `ceil(kalan*0.2222)`, Scientific/Common hızlandırma item'ları (200401..200406 /
+  200101..200106, saniye = `result_condition[1]`), anında satın alma (steel grubu
+  106/100082/100083 sahipli + eksik kaynaklar elmasla), %50 stop iadesi, tick/offline
+  tamamlanma, audit/ledger, `add_combat` ile güç ve login'de yalnız o ağaçta kalıcı
+  state varsa `notify_<...>_all_research` push'u (taze hesap init 56 push kalır).
+  Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 23. Limitler: 100082/100083 doğal
+  kaynakları ve T11/T12 kışla eğitim kapısı henüz bağlanmadı.
+- **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
+  `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
+  `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
 - **Bağımlılık yok:** Yalnızca Python standart kütüphanesi.
 
 ---
@@ -647,17 +668,20 @@ WOS-Private-Server/
 │  │  heroes.py, homeland.py, hospital.py, labyrinth.py, pets.py, pet_adventure.py,
 │  │  radar.py, research.py, travel.py, travel_achievements.py, vip.py, arena.py,
 │  │  legacy_cleanup.py, alliance_chests.py
+│  ├─ refine_science.py             # Firecrystal/Spar + Refine Science ağaçları (ortak kuyruk)
+│  ├─ refine_science_config.json    # 30+69 tech, 264+1662 seviye, kurallar
+│  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
-│  ├─ gen_refine_science_config.py  # (taslak) crystal bilimleri config üreticisi
 │  └─ (çalışma zamanında oluşur) mock_state.json, mock_state.db, backups_auto/
 ├─ research/
 │  ├─ game_proto_game_proto_c2s.txt # İstemci -> sunucu sproto şeması
 │  ├─ game_proto_game_proto_s2c.txt # Sunucu -> istemci sproto şeması
 │  └─ endpoints_catalog.json        # Uç nokta kataloğu (genel işleyiciler)
-├─ docs/
+├─ raporlar/
+│  ├─ README.md                     # Rapor dizini (Türkçe)
+│  ├─ PROJECT_STATUS.md             # Tamamlanan/kalan işler, testler, yol haritası
 │  └─ DURUM_RAPORU.md               # Analiz ve durum raporu
-├─ PROJECT_STATUS.md                # Tamamlanan/kalan işler, testler, yol haritası
 ├─ start.bat / start.sh
 ├─ requirements.txt
 ├─ LICENSE (Apache-2.0)

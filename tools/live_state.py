@@ -472,6 +472,11 @@ def compute_power(data: dict) -> int:
     eq = data.get("equipment") or {}
     total += len(eq.get("lords") or {}) * 250000
     total += len(eq.get("hero_gear") or {}) * 20000
+    try:
+        import refine_science as _rs
+        total += _rs.combat_power(data)
+    except Exception:  # noqa: BLE001
+        pass
     return int(total) if total > 0 else POWER
 
 
