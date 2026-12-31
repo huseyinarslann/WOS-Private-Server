@@ -131,6 +131,11 @@ def add_progress(st, hook: str, amount: int, now: int | None = None) -> list[dic
         _arsenal_league.on_progress(st, hook, amount, now)
     except Exception:  # noqa: BLE001
         pass
+    try:
+        import duck_market as _duck_market
+        _duck_market.on_progress(st, hook, amount, now)
+    except Exception:  # noqa: BLE001
+        pass
     return changed
 
 

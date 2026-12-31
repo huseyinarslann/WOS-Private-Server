@@ -86,6 +86,7 @@ import red_packet  # noqa: E402,F401  (Red Packet / Lucky Pouch: 8 real reqs, co
 import lost_treasurebox  # noqa: E402,F401  (Lost Treasurebox / FiveDaysRecharge 2706)
 import balloon  # noqa: E402,F401  (Balloon / Dead Shot: permanent activity 2965001)
 import souvenir  # noqa: E402,F401  (Souvenir / Birthday Card: backpack collectible cards + wishes)
+import duck_market  # noqa: E402,F401  (Duck Market / Wander Theater: activity 2953001)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
 import triangle_war  # noqa: E402,F401  (Triangle War / Strongest Kingdom 2920001)
 import frostfire_war  # noqa: E402,F401  (Frostfire Mine / MineWar 2417001)
@@ -614,6 +615,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[souvenir init] failed: %r" % (_e,), flush=True)
         souvenir_pushes = []
+    # Duck Market / Wander Theater (activity 2953001): read-only
+    # notify_duck_market_act_info for eligible accounts during the estimated
+    # 6-day window (server days 9..14 of each 28-day cycle; Furnace >= 6).
+    duck_market_pushes = []
+    try:
+        duck_market_pushes = duck_market.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[duck_market init] failed: %r" % (_e,), flush=True)
+        duck_market_pushes = []
     # Fortress / Fort War (PivotFight): notify_fortwar_activity_init only for
     # natural accounts with a qualifying real alliance (level >= 4); fresh
     # Furnace-1 accounts stay at the 56-push baseline.
@@ -738,6 +748,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *ltb_pushes,
         *balloon_pushes,
         *souvenir_pushes,
+        *duck_market_pushes,
         *fort_pushes,
         *triangle_pushes,
         *frostfire_pushes,
@@ -1582,6 +1593,11 @@ class MockServer:
                 balloon.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[balloon tick] failed: %r" % (e,))
+
+            try:
+                duck_market.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[duck_market tick] failed: %r" % (e,))
 
             try:
                 fort_war.tick(self, conn, now)
