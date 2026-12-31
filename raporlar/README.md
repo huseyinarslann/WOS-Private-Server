@@ -479,3 +479,17 @@ dosyasının ilk bölümüne bakın.
   hosts_ok/iptables_ok True; `toybox nc` login domaini canlı sunucuya ulaştı).
   Nox adb'si `~/.android/adbkey` dosyasını yenilediği için telefon
   platform-tools adb'de `unauthorized` (telefonda RSA onayı gerekebilir).
+- **Vision of Dawn / Daily Task Activity (bölüm 56, 01.01.2027):**
+  `daily_activity.py` + `daily_activity_config.json` +
+  `gen_daily_activity_config.py`: 2 aktivite (2414001 erken / 2414002 Fire
+  Crystal Age, gün≥113 estimated), 10 günlük görev/aktivite (1316000..09 /
+  1316100..09; 139/160/137/158 veya 118/164), Hope=712 (5 sandık 10/30/50/
+  80/110; F2P 34/gün→102, 110 ücretli 164 ister), günlük UTC sıfırlama
+  (görev ilerleme/claim), Hope+sandık kalıcı, üst hedef alt hedefi tamamlar;
+  gerçek hook'lar (`daily.add_progress` beast/polar/gather/recruit,
+  `_finish_barrack_training`→train_power); 12921/12922 handler + 12931..33
+  notify + deferred integral_update; `init_pushes` read-only (gün 2-4 → 57
+  push), tick start/reset/archive audit; 28 gün döngü gün 2..4 estimated;
+  164 ödeme yok→0; canlı sunucu PID 19464, canlı hesap gün 2'de (UTC
+  midnight) etkinleşir; `test_natural_daily_activity.py` 57, 46/46 natural
+  test PASS, smoke 2088/2088 legacy+natural.
