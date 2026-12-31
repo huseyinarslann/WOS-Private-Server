@@ -173,6 +173,35 @@ dosyasının ilk bölümüne bakın.
     `test_natural_lost_treasurebox.py` 44 check. Sınır: 28 günlük çevrim + 7 gün
     offset ve reissue semantiği estimated; premium paketler ödeme sağlayıcısı
     olmadığından doğal solo grand 10503 (sahte satın alma yok).
+  - Balloon / Dead Shot (activity 2965001, tip 2965) (`balloon.py` +
+    `balloon_config.json` + `gen_balloon_config.py`): kalıcı activity
+    (`duration=863913600`), 5 `balloon_conf` grubu (`sign_time=1209600` 14 gün,
+    `num=4`, `chest_level=4`, `num_super=9999`, `chest_level_super=4`),
+    `balloon_point` (1 Key, 2 Up, 3..6 Add +1), `balloon_stage_type`
+    (Free 0× / Normal 1× / Boss 5× `700050`; basePoint 1/1/5), 5×12
+    `balloon_daily_sign` (gün 1 `700050x1`, gün 6 `115x300`, gün 7
+    `700050+500220`, gün 12 `700050x2+500240+510001`), 20 `balloon_reward` →
+    drop `1001001..1005004`, 250 ağırlıklı `balloon_drop` girişi (10000/drop;
+    süper ağırlık %6/%13.5/%29/%62.5), 20 `balloon_extra_reward` eşiği 5..1000
+    (240/300 default `600047x2`), `systemconfig.balloon` (`coin_id2num` 1×700050
+    = 10 coin), hatalar 40501..40507. Uygunluk: Fırın ≥ 7 (resmi) + sunucu
+    günü ≥ 8 (estimated; F1/gün1 56 push korunur, uygun hesapta +1 push). 7
+    client req + watch/rsp: `start_level` (12 hedef = 2 Key + 6 Up + 4 Boost;
+    maliyet/40501/40502/40506), `hit` (2. Key biter, 2. Up kalite +1 max 4,
+    Boost sandık +1; 40504/40505/40507; `chest_num` ağırlıklı çekiliş,
+    `experts._grant_pairs` `count*basePoint`, ledger `balloon_level_reward`,
+    `notify_balloon_level_end` base sayılar, kişisel `level_record` max 100,
+    Big/Super yalnız kendi gerçek sonucundan küresel kayıt + push),
+    `sign_reward`/`sign_reward_all` (40504/40503, ledger
+    `balloon_sign_reward`), `coin_exchange`/`coin_exchange_all` (40504/40501/
+    40503, ledger `balloon_coin_exchange`, ücretsiz 0 coin), `panel` (grup
+    değişiminde sıfır), `watch`/`rsp`. Tahmini 14 günlük döngü sunucu gün 8 UTC
+    çapalı (`group=min(5,cycle+1)`, `sign_day=min(gün,12)`, döngüde
+    `rewarded_day=[]`); `tick` günlük `notify_balloon_sign` + döngü/grup
+    değişiminde tam `notify_balloon_data`; read-only init; `balloon_stage` ham
+    8 satırı `stage_table` (point_get semantiği bilinmediğinden kullanılmaz);
+    `super_reward_idx` estimated; legacy delegasyon;
+    `test_natural_balloon.py` 158 check.
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -244,8 +273,8 @@ dosyasının ilk bölümüne bakın.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan küçük etkinlik aileleri (Balloon, Puzzle,
-  Souvenir, Lost Treasurebox, Thanksgiving, Find Goods vb.), araştırma tabanlı
+- Açık ana başlıklar: kalan küçük etkinlik aileleri (Puzzle,
+  Souvenir, Thanksgiving, Find Goods vb.), araştırma tabanlı
   `troop_limit` ve tam `battle_report` yaygınlaştırması, Truck Escort expert
   40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal Fırın 1 E2E
   doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
@@ -254,5 +283,6 @@ dosyasının ilk bölümüne bakın.
   Fort War, Triangle War aktivite katmanı + solo warzone harita katmanı, Frostfire
   Mine / Frostfire War, SLG 3 League, Arena SLG cross-server (`arena_type=4`),
   regular explore Arena cross-server (`arena_type=2`), Infinite Box (2510001),
-  Red Packet / Lucky Pouch ve Lost Treasurebox / FiveDaysRecharge (2706) dahil
+  Red Packet / Lucky Pouch, Lost Treasurebox / FiveDaysRecharge (2706) ve
+  Balloon / Dead Shot (2965001) dahil
   yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
