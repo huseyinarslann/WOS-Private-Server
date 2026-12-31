@@ -10,7 +10,14 @@ What a brand-new account receives:
     Every other building is absent and is constructed later through
     req_upgrade_building using real build_levels cost/time/preCond.
   * resources: systemconfig.init_item resources (food 3000, wood 1000,
-    Hero EXP 500; other resources 0).
+    Hero EXP 500; other resources 0) PLUS the Furnace-20 start pack
+    (tools/furnace20_pack.json: sum of real build_levels.json costs for
+    Furnace 1->20 and every prerequisite building level: food 87,220,000,
+    wood 89,097,090, coal 18,029,270, iron 4,431,610; diamonds and Hero EXP
+    stay at init_item values).  The pack only grants resources; all 71
+    upgrades still cost/time/require preconditions through the normal
+    req_upgrade_building flow.  data["furnace20_pack"] records the one-time
+    claim (existing natural accounts get it once via ensure_start_pack).
   * backpack: init_item non-resource items (610001 x1, 50006 x1, 610102 x3,
     200201 x10).
   * survivors: one per bed actually present in the seeded dorm templates
@@ -37,6 +44,60 @@ def config() -> dict:
     if _CFG is None:
         _CFG = json.loads((Path(__file__).resolve().parent / "new_player_config.json").read_text("utf-8"))
     return _CFG
+
+
+_PACK = None
+
+
+def furnace20_pack() -> dict:
+    """Real build_levels.json cost closure for Furnace 1->20 (tools/furnace20_pack.json)."""
+    global _PACK
+    if _PACK is None:
+        _PACK = json.loads((Path(__file__).resolve().parent / "furnace20_pack.json").read_text("utf-8"))
+    return _PACK
+
+
+def pack_total() -> dict[str, int]:
+    return {str(k): int(v) for k, v in (furnace20_pack().get("total_cost") or {}).items()}
+
+
+def _pack_marker(now: int, granted: dict[str, int]) -> dict:
+    return {
+        "id": "furnace20_start_pack",
+        "target_furnace_lv": int((furnace20_pack().get("meta") or {}).get("target_furnace_lv") or 20),
+        "claimed": True,
+        "claimed_ts": int(now),
+        "granted": {str(k): int(v) for k, v in granted.items()},
+        "source": "tools/furnace20_pack.json",
+        "rule": "sum of real build_levels.json costs for Furnace 1->20 + all prerequisite building levels; "
+                "buildings still cost/time/preCond through req_upgrade_building",
+    }
+
+
+def ensure_start_pack(state) -> dict | None:
+    """One-time Furnace-20 resource pack for existing natural accounts created
+    before the start-pack policy (idempotent through data['furnace20_pack'])."""
+    d = state.data
+    if not d.get("natural_start"):
+        return None
+    flag = d.get("furnace20_pack")
+    if isinstance(flag, dict) and flag.get("claimed"):
+        return None
+    now = int(time.time())
+    res = d.setdefault("resources", {})
+    granted = {}
+    before = {}
+    for rid, amt in pack_total().items():
+        cur = int(res.get(rid, 0) or 0)
+        before[rid] = cur
+        res[rid] = cur + amt
+        granted[rid] = amt
+    d["furnace20_pack"] = _pack_marker(now, granted)
+    state.save()
+    state.audit("furnace20_start_pack", category="admin", before={"resources": before},
+                after={"resources": {k: res[k] for k in granted}},
+                detail={"pack": d["furnace20_pack"], "mode": "added_to_existing_natural_account"})
+    return granted
 
 
 def is_pristine(data: dict) -> bool:
@@ -91,6 +152,14 @@ def seed_new_player(state, now: int | None = None) -> dict:
         # --- resources / backpack strictly from systemconfig.init_item
         rid_list = [int(x) for x in cfg.get("resource_ids") or []]
         d["resources"] = {str(r): int((cfg.get("init_resources") or {}).get(str(r), 0) or 0) for r in rid_list}
+        # Start-pack policy: add enough resources (real build_levels costs) to
+        # pay Furnace 1->20 + every prerequisite building upgrade.  The pack is
+        # pure resources: buildings are still upgraded through the normal
+        # req_upgrade_building flow with real cost/time/preCond.
+        pack = pack_total()
+        for _rid, _amt in pack.items():
+            d["resources"][_rid] = int(d["resources"].get(_rid, 0) or 0) + _amt
+        d["furnace20_pack"] = _pack_marker(now, pack)
         d["backpack"] = {str(k): int(v) for k, v in (cfg.get("init_backpack") or {}).items() if int(v) > 0}
         # --- survivors: systemconfig.guide.survivor.init (4 survivors, 2 per bed)
         survivors = []
@@ -165,5 +234,6 @@ def seed_new_player(state, now: int | None = None) -> dict:
             "survivors": len(survivors),
             "vip_lv": 0,
         }, detail={"seed_version": d["new_player_seed_version"],
-                   "config": "tools/new_player_config.json"})
+                   "config": "tools/new_player_config.json",
+                   "furnace20_pack": d["furnace20_pack"]})
     return d

@@ -286,6 +286,14 @@ def ensure_seed(state) -> None:
                 _nps.seed_new_player(state, now)
         except Exception as e:  # noqa: BLE001
             print("[new_player_seed] failed: %r" % (e,), flush=True)
+        # Start-pack policy: existing natural accounts created before the
+        # Furnace-20 resource pack get it once (idempotent via data["furnace20_pack"]).
+        try:
+            import new_player_seed as _nps_pack
+            if d.get("natural_start"):
+                _nps_pack.ensure_start_pack(state)
+        except Exception as e:  # noqa: BLE001
+            print("[furnace20_start_pack] failed: %r" % (e,), flush=True)
         natural = bool(d.get("natural_start"))
         if natural and not d.get("capital_war_natural_seed"):
             # Natural accounts start with no president/occupation; Capital War
