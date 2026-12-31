@@ -78,13 +78,22 @@ dosyasının ilk bölümüne bakın.
     brawl hastanesi (normal/hızlandırma/iptal/anında), `mvp_like`, 50 kayıt + sayfalama,
     görev/başarım ödülleri `experts._grant_pairs` + audit, `player_init/battlefield_result`,
     mağaza 2401 doğal kilidi, haftalık rollover (kariyer/başarımlar korunur), legacy
-    delegasyon; `test_natural_brawl_war.py` 145 check; smoke 2084/2084).
+    delegasyon; `test_natural_brawl_war.py` 145 check; smoke 2086/2086).
+  - Mia's Fortune / Divination Room (`fortune_card.py`: activity 2703001 tip 2703,
+    7 uç + 3 notify; 600029 Fortune Token; 28 dilek ödülü, 190 satırlık aşama havuzu
+    (182 eşya + 8 çarpan x2/x3/x4/x5), 70 satırlık 10 kart konumu (3/2/1/1/1/1 +
+    dilek), çekiliş 1/2/3/4/6/8/12/15/20/25 + sıfırlama 15/14/13/10/6/5/4/3/2/1;
+    çarpanlar toplanır ve sonraki ödüle uygulanır; 20/100/250/750 harcama kutuları;
+    UTC günü başına ücretsiz hediye; kazanma kaydı + watch/tick NPC akışı; günlük
+    integral sandıkları `daily.grant_boxes` → 600029 (40→1 … 270→5); haftalık
+    Cumartesi-Pazartesi estimated pencere; sürüm grupları 1 / 101..106; Fırın ≥ 6
+    doğal kapı; legacy delegasyon; `test_natural_fortune_card.py` 60 check).
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
 - Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Triangle War,
-  Frostfire War, Fort War, SLG 3 League, küçük etkinlikler), Arena SLG haftalık
+  Frostfire War, Fort War, SLG 3 League, kalan küçük etkinlikler), Arena SLG haftalık
   sezon/cross-server, Truck Escort expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama,
   Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
-  Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War dahil yeni modüller
-  diskte/repoda olup yeniden başlatmada yüklenir.
+  Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War ve Mia's Fortune
+  dahil yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.

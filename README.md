@@ -45,7 +45,8 @@ a SQLite record/audit layer.
   embassy, clinic, wall, workshop, spectator), The Labyrinth (relic adventure),
   Daybreak Island (homeland), Tundra/Frontier Trek (travel), Radar/Lighthouse,
   VIP, pets, experts, arena, Polar Expedition, Tundra Trade Route / Truck
-  Escort, Alliance Mobilization, Brawl War / Wild Brawl.
+  Escort, Alliance Mobilization, Brawl War / Wild Brawl, Mia's Fortune /
+  Divination Room.
 - **Natural new player (Furnace 1):** In a new/empty state the account starts
   only with `build_Initialize` starting buildings (301/308/309/332),
   `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
@@ -379,6 +380,27 @@ a SQLite record/audit layer.
   (backpack + audit + ledger for gem spends), store 2401 open only in
   Fight/Show for natural accounts, weekly rollover keeps career/achievements
   /records. Details: `raporlar/PROJECT_STATUS.md` section 31.
+- **Mia's Fortune / Divination Room (activity 2703001, type 2703):**
+  `tools/fortune_card.py` + `tools/fortune_card_config.json` (activity
+  [172800, 0] = 2 days; cost item 600029 Fortune Token; 10-card board:
+  chosen wish reward from 28 `choose_reward` rows (4 per version group 1 &
+  101..106) at a weighted position (`fortune_card_reward` rate_c sums to
+  10000) + 3/2/1/1/1/1 side rewards from 190-row stage pools; draw cost
+  ladder 1/2/3/4/6/8/12/15/20/25 tokens; reset ladder
+  15/14/13/10/6/5/4/3/2/1 (free first set / after wish found); multipliers
+  x2/x3/x4/x5 add together and apply to the next reward, then reset;
+  wish-open winning records + live ticker; token-spend boxes at
+  20/100/250/750; daily free gift 600029x1 + resources once per UTC day;
+  error 10151). Schedule (estimated; official monthly 2 days): weekly
+  Saturday 00:00 UTC -> Monday 00:00 UTC; version group 1 below Furnace 31,
+  Furnace >= 31 eras [155,225,323,491,701,900] server days -> 101..106.
+  Natural gate Furnace >= 6 + open window; `notify_fortune_card_init` is
+  read-only (fresh accounts keep the 56-push baseline). 7 endpoints (legacy
+  delegates to features_more) + 3 notifies; state/audit; rewards via
+  `experts._grant_pairs`; daily integral chests pay Fortune Tokens through
+  `daily.grant_boxes` -> `fortune_card.on_daily_box` (40->1, 80->1, 120->1,
+  160->2, 215->2, 270->5, 325->10). Details:
+  `raporlar/PROJECT_STATUS.md` section 32.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -507,6 +529,8 @@ WOS-Private-Server/
 │  ├─ mobilization_config.json      # 2310 tasks, 456 milestones, ranks, shop/drop tables
 │  ├─ brawl_war.py                  # Brawl War / Wild Brawl 2438001
 │  ├─ brawl_war_config.json         # 4 buildings, 4 airdrop items, 14 tasks, 28 achievements, store 2401
+│  ├─ fortune_card.py               # Mia's Fortune / Divination Room 2703001
+│  ├─ fortune_card_config.json      # 28 wishes, 190 stage pool rows, 70 position rows, tickets, gift, boxes
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
@@ -515,6 +539,7 @@ WOS-Private-Server/
 │  ├─ gen_polar_expedition_config.py # polar expedition config generator
 │  ├─ gen_truck_escort_config.py    # truck escort config generator
 │  ├─ gen_brawl_war_config.py       # brawl war config generator (client chunks)
+│  ├─ gen_fortune_card_config.py    # fortune card config generator (client chunks)
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition patch
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
@@ -658,7 +683,7 @@ katmanı ile çalışır.
   adventure), Daybreak Island (homeland), Tundra/Frontier Trek (travel),
   Radar/Lighthouse, VIP, evcil hayvanlar, uzmanlar, arena, Polar Expedition,
   Tundra Trade Route / Truck Escort, Alliance Mobilization, Brawl War / Wild
-  Brawl.
+  Brawl, Mia's Fortune / Divination Room.
 - **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
   başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
   4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
@@ -960,6 +985,25 @@ katmanı ile çalışır.
   (backpack + audit, elmas harcamaları ledger), mağaza 2401 doğalda yalnız
   Fight/Show açık, haftalık rollover kariyer/başarımları/kayıtları korur.
   Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 31.
+- **Mia's Fortune / Divination Room (activity 2703001, tip 2703):**
+  `tools/fortune_card.py` + `tools/fortune_card_config.json` (activity
+  [172800, 0] = 2 gün; 600029 Fortune Token; 10 kartlık tahta: 28 dilek
+  ödülünden (sürüm grubu 1 ve 101..106 için 4'er) seçilen dilek ağırlıklı
+  konumda + 3/2/1/1/1/1 yan ödül 190 satırlık aşama havuzlarından; çekiliş
+  maliyeti 1/2/3/4/6/8/12/15/20/25 token; sıfırlama 15/14/13/10/6/5/4/3/2/1
+  (ilk tahta ve dilek bulunduktan sonra ücretsiz); x2/x3/x4/x5 çarpanları
+  toplanır ve sonraki ödüle uygulanır, sonra 1'e döner; dilek açılışında
+  kazanma kaydı + canlı ticker; 20/100/250/750 harcama kutuları; UTC günü
+  başına ücretsiz hediye 600029x1 + kaynaklar; hata 10151). Çizelge
+  (estimated; resmi aylık 2 gün): haftalık Cumartesi 00:00 UTC → Pazartesi
+  00:00 UTC; sürüm grubu Fırın 31 altında 1, Fırın >= 31'de gün eşikleri
+  [155,225,323,491,701,900] → 101..106. Doğal kapı Fırın >= 6 + açık pencere;
+  `notify_fortune_card_init` read-only (taze hesapta 56 push korunur). 7 uç
+  (legacy features_more delegasyonu) + 3 notify; state/audit; ödüller
+  `experts._grant_pairs`; günlük integral sandıkları `daily.grant_boxes` →
+  `fortune_card.on_daily_box` ile Fortune Token verir (40→1, 80→1, 120→1,
+  160→2, 215→2, 270→5, 325→10). Ayrıntı: `raporlar/PROJECT_STATUS.md`
+  bölüm 32.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -1089,6 +1133,8 @@ WOS-Private-Server/
 │  ├─ mobilization_config.json      # 2310 görev, 456 milestone, sıralar, mağaza/drop tabloları
 │  ├─ brawl_war.py                  # Brawl War / Wild Brawl 2438001
 │  ├─ brawl_war_config.json         # 4 bina, 4 airdrop eşyası, 14 görev, 28 başarım, mağaza 2401
+│  ├─ fortune_card.py               # Mia's Fortune / Divination Room 2703001
+│  ├─ fortune_card_config.json      # 28 dilek, 190 havuz satırı, 70 konum satırı, bilet/hediye/kutular
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
@@ -1097,6 +1143,7 @@ WOS-Private-Server/
 │  ├─ gen_polar_expedition_config.py # polar expedition config üreticisi
 │  ├─ gen_truck_escort_config.py    # truck escort config üreticisi
 │  ├─ gen_brawl_war_config.py       # brawl war config üreticisi (client chunk)
+│  ├─ gen_fortune_card_config.py    # fortune card config üreticisi (client chunk)
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition eki
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json

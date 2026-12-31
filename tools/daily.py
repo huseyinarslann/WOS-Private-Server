@@ -167,19 +167,25 @@ def active_boxes(data: dict) -> list[dict]:
 def grant_boxes(st, now: int | None = None) -> list[int]:
     """Grant every reachable integral chest not yet granted; returns box ids."""
     granted = []
+    fc_tickets = 0
     d = ensure(st.data, now)
     integral = int(d.get("integral") or 0)
     have = set(int(x) for x in d.get("boxes") or [])
     for box in active_boxes(st.data):
         if int(box["integral"]) <= integral and int(box["id"]) not in have:
             _grant(st, box.get("reward") or [], d)
+            try:
+                import fortune_card as _fc
+                fc_tickets += int(_fc.on_daily_box(st, box, now) or 0)
+            except Exception:  # noqa: BLE001
+                pass
             d["boxes"].append(int(box["id"]))
             have.add(int(box["id"]))
             granted.append(int(box["id"]))
     if granted:
         st.save()
         st.audit("daily_box_reward", category="daily", after={"boxes": granted},
-                 detail={"integral": integral})
+                 detail={"integral": integral, "fortune_tickets": fc_tickets})
     return granted
 
 

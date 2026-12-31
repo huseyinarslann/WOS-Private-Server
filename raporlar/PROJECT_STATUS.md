@@ -1657,6 +1657,17 @@
 - **Regresyon:** `test_natural_mobilization` 102, `test_natural_truck_escort` 122, `test_natural_polar_expedition` 70, `test_natural_firecrystal_week` 48, `test_natural_firecrystal_leak` 45, `test_natural_refine_science` 51, `test_natural_spar_laboratory` 47, `test_natural_spar_purify` 60, `test_natural_unlock_module` 51, `test_natural_travel_gate` 36, `test_natural_arena_slg` 60, `test_natural_arena_unlock` 30, `test_natural_arsenal_gate` 17, `test_natural_capital_war_gate` 31, `test_natural_alliance_duel_gate` 27, `test_natural_alliance_showdown_gate` 16, `test_natural_midgame` 23, `test_natural_early_game` 94, `test_natural_guards` 73, `test_new_player_start` 50, `test_fresh_e2e` 52, `test_economy_db` 60, `test_research` 34, `test_radar` 25, `test_family_shops` 8, `test_pets` 97, `test_hospital_vip` 61, `test_expert` 102, `test_heroes` 30, `test_hero_train` 41, `test_hero_skills` 36, `test_hero_gear_advanced` 78, `test_arena` 60, `test_natural_guide` 42, `test_natural_snow_guide` 37, `test_garden_activity` 34, `test_event_calendar` 14, `test_natural_gear_source` 8, `test_live_stage2..6`, `test_legacy_cleanup` 8; `smoke_handlers.py` 2084/2084 (legacy + natural), `audit_natural_freebies.py` brawl filtresinde mutasyon yok.
 - **Limitler / dürüst notlar:** Haftalık çizelge (resmi 4 hafta) estimated; tek oyunculu oda 9 NPC ve NPC AI/kuvvet dağılımı (oyuncu gücünün 0.35..0.94×), şehir spawn halkası, ~4 karo/sn march hızı, savunucu 1.15× avantajı, NPC baskın oranı %6, airdrop düşüş noktası (merkez çevresi) ve eşya etkilerinin sunucu yorumu (FirstAidKit %30, Firework bina bomb_state/şehir yakma) estimated; `[253,1]`/`[253,3]`/242 istatistik eşlemesi ve tedavi süresi olmayan askerlerde `ceil(training/2)` estimated; kill_score yalnız oyuncunun NPC şehrine saldırısından gelir (puan ağırlığı bina/toplama/airdrop); sohbet odası yalnız sayısal id (gerçek chat sunucusu yok); `brawl_war_hero_show` görsel tablosu config'e alınmadı; maç başına 4 MVP beğenisi tek oturumda sınırlıdır (oy verme popülaritesi başka modüle bağlanmadı).
 
+### 32) Mia's Fortune / Divination Room (Fortune Card, activity 2703001, tip 2703) — 31.12.2026
+- **Config (`tools/gen_fortune_card_config.py` → `tools/fortune_card_config.json`, 37.2 KB):** client v1.35.46 Lua config'lerinden üretildi: `activity_prefab[2703001]` (tip 2703, `fortune_card_ui_1`, duration `[172800, 0]` = 2 gün), `systemconfig.fortune_card` (cost_item **600029 Fortune Token**, times 3, times_super 9, number 2, resources_id 711, record_max_number 100, broadcast_number 50, mail 10034), `systemconfig_client.fortune_card` (record_limit 10, reward_number `[3,2,1,1,1,1]`), `fortune_card_conf` 8 satır (calendar_id 1..8 → grup 1,1,101..106; `calendar_show`), `fortune_card_ticket` (açılan kart 0..9 için çekiliş 1/2/3/4/6/8/12/15/20/25, sıfırlama 15/14/13/10/6/5/4/3/2/1; 10 → 0/0), `fortune_card_gift` (günlük ücretsiz 600029×1 + 100013×10 + 100023×10 + 100033×2 + 100043×1), `fortune_card_extra_reward` 7 grup × 4 kutu (20/100/250/750 harcama; BuildMeta varsayılanları ile), `fortune_card_choose_reward` 28 dilek ödülü (10001..10028; 4/grup; slot1 BuildMeta varsayılanları), `fortune_card_random_pool` 190 satır (182 eşya + 8 çarpan x2/x3/x4/x5; `(grup, aşama 1..6)` havuzlarında `rate_c` toplamı 10000), `fortune_card_reward` 70 satır (grup başına 10 kart konumu; 9 yan ödül aşaması 3/2/1/1/1/1 + tip 2 dilek satırı; `rate_c` toplamı 10000 = dilek konum olasılığı), `daily_integral_reward.active_reward_client` (2703001 → 600029 ×1/1/1/2/2/5/10; integral 40/80/120/160/215/270/325) ve hata 10151 (`err_fortune_card_already_get`).
+- **Modül (`tools/fortune_card.py`):** 7 uç (`req_fortune_card_restart`, `req_fortune_card_open`, `req_fortune_card_extra_reward`, `req_fortune_card_set_flag`, `req_fortune_card_get_daily_free_gift`, `watch_fortune_card_winning_info`, `rsp_watch_fortune_card_winning_info`) + `notify_fortune_card_init/reward_pool/winning_records`. State `data["fortune_card"]`: cycle_start/serial_no/start_ts/end_ts, version, grand_award_idx, reward_pool (kart pozisyonu→ödül id), geted_reward_pool, geted_multiple, multiple, cost_num, extra_reward, client_flag, daily_reward_ts, round_seq, records, next_record_id, watch_record_id/watch_until, last_npc_record_ts. Legacy non-natural'da tüm uçlar `features_more`'a delege; doğal kapı **Fırın ≥ 6** + açık pencere (değilse 3503, state/audit yok).
+- **Çizelge / sürüm (ESTIMATED):** haftalık Cumartesi 00:00 UTC → Pazartesi 00:00 UTC (48 saat açık; resmi kadans aylık 2 gün). Sürüm grubu: Fırın < 31 (FC öncesi) → grup 1; Fırın ≥ 31 ise sunucu günü eşikleri `[155, 225, 323, 491, 701, 900]` → gruplar 101..106. `init_pushes` doğal + Fırın ≥ 6 + açık pencerede `notify_fortune_card_init{fc_info}` push eder (Fırın 1 taze hesapta 56 push korunur; read-only).
+- **Mekanik:** `restart{grand_award_idx}`: seçilen dilek ödülü grup için geçerli `choose_reward` satırı olmalı; ilk tahta veya dilek ödülü zaten açılmışsa ücretsiz, aksi halde açılan kart sayısına göre `fortune_card_ticket[n].reset_card_consume` token düşülür (yetersiz → 51), `cost_num` artar; 10 kartlık tahta üretilir: dilek kartı `fortune_card_reward` `rate_c` ağırlıklı konuma, 9 yan ödül `reward_number [3,2,1,1,1,1]` aşama havuzlarından `rate_c` ağırlıklı seçilir; `notify_fortune_card_reward_pool` push edilir. `open{card_idx}`: sıradaki çekiliş maliyeti (1..25 token) düşülür, `reward_pool[card_idx]` açılır: dilek (>=10000) veya eşya kartı `taban × aktif çarpan` kadar `experts._grant_pairs` ile verilir (backpack/ledger + audit `fortune_card_open`), çarpan kartı (tip 2) eşya vermez ve yeni çarpanı belirler (ilk çarpanda `m`, sonrakilerde `önceki + m`; eşya/dilek açılınca çarpan 1'e döner); `geted_multiple[kart]` o kart açılırken geçerli çarpanı saklar; dilek açılışında `fortune_card_winning_record` üretilir + `notify_fortune_card_winning_records` push edilir; havuz boşalınca tahta tamamlanır (yeni tahta için ücretsiz restart). `extra_reward{cost_num}`: 20/100/250/750 eşiklerinden biri, `cost_num >= eşik` ve alınmamışsa gerçek ödül (600029×5/12, eşya paketleri) verilir; tekrar → 10151, yetersiz/bilinmeyen → 3503. `set_flag`: `client_flag` (karıştırma animasyonu bayrağı) kaydedilir. `get_daily_free_gift`: UTC günü başına 1 kez `fortune_card_gift.free_gift` (600029×1 + kaynaklar), aynı gün tekrar → 10151. `watch/rsp`: `watch_until=now+300`, `record_id` sonrası kayıtlar (en fazla 10, kronolojik) push edilir; `tick` izleme aktifken 30 saniyede bir deterministik NPC dilek kaydı üretip push eder. Haftalık rollover tahta/maliyet/kayıtları/günlük hediye zamanını sıfırlar; `next_record_id` ve backpack'teki Fortune Token'lar korunur.
+- **Günlük sandık entegrasyonu (`daily.py`):** `daily.grant_boxes` her yeni integral sandığı için `fortune_card.on_daily_box` çağırır; doğal + Fırın ≥ 6 + açık pencerede `active_reward_client` tablosuna göre 600029 verir (40→1, 80→1, 120→1, 160→2, 215→2, 270→5, 325→10; F25'te 6 sandık = +12 token), audit `fortune_card_daily_box_ticket`; pencere dışında ödeme yok, tekrar çağrı idempotent.
+- **Entegrasyon:** `mock_server.py` import + `fortune_pushes` init + `fortune_card.tick`; `daily.py` sandık kancası; `smoke_handlers.py` allowlist 10151 (2086/2086 legacy + natural — 2 yeni watch/rsp ucu dahil). `research/luachunks/game_module_logic_module_activity_DivinationRoomCtrl.ljbc` lua64_blocks'tan çıkarılıp decompile edildi (`lua_tmp`, protokol/state kanıtı).
+- **Test:** `tools/test_natural_fortune_card.py` **60** check PASS (config 190/70/28/7×4 + rate_c toplamları; çizelge + sürüm eşikleri + uygunluk; read-only init + taze 56 korunumu; kapalı pencerede 3503/state yok; restart invalid/ilk ücretsiz 10 kart + aşama dağılımı 3/2/1/1/1/1; 10 kart açma maliyet merdiveni 96 token, ödül/çarpan/audit/push doğrulaması, dilek kaydı; 10/10 sonrası ücretsiz restart; extra 20/100/250/750 eşikleri + 10151 + crafted çarpan x2+x3=5 → dilek 12×5=60 → sıfırlama; 4 kart açıp dilek bulmadan sıfırlama 6 token; günlük hediye + aynı gün 10151 + ertesi gün; watch/rsp + tick NPC kaydı + izleme bitişi; init state yansıması; daily.grant_boxes 6 sandık +12 token + audit + idempotent + pencere dışı 0; haftalık rollover; restart kalıcılık; legacy delegasyon; gerçek TCP restart/open + push'lar + make_init_pushes). Tüm push/response payload'ları gerçek sproto şemalarıyla encode edilir.
+- **Regresyon:** `test_natural_brawl_war` 145, `test_natural_mobilization` 102, `test_daily` 38, `test_daily_hooks` 15, `test_daily_train` 9, `test_natural_truck_escort` 122, `test_natural_polar_expedition` 70, `test_natural_firecrystal_week` 48, `test_natural_firecrystal_leak` 45, `test_natural_refine_science` 51, `test_natural_spar_laboratory` 47, `test_natural_spar_purify` 60, `test_natural_unlock_module` 51, `test_natural_travel_gate` 36, `test_natural_arena_slg` 60, `test_natural_arena_unlock` 30, `test_natural_arsenal_gate` 17, `test_natural_capital_war_gate` 31, `test_natural_alliance_duel_gate` 27, `test_natural_alliance_showdown_gate` 16, `test_natural_midgame` 23, `test_natural_early_game` 94, `test_natural_guards` 73, `test_new_player_start` 50, `test_fresh_e2e` 52, `test_economy_db` 60, `test_research` 34, `test_radar` 25, `test_family_shops` 8, `test_pets` 97, `test_hospital_vip` 61, `test_expert` 102, `test_heroes` 30, `test_hero_train` 41, `test_hero_skills` 36, `test_hero_gear_advanced` 78, `test_arena` 60, `test_natural_guide` 42, `test_natural_snow_guide` 37, `test_garden_activity` 34, `test_event_calendar` 14, `test_natural_gear_source` 8, `test_live_stage2..6` OK, `test_legacy_cleanup` 8, `test_main_module_import` 5; `smoke_handlers.py` 2086/2086 (legacy + natural); `audit_natural_freebies.py` fortune/brawl mutasyonu yok.
+- **Limitler / dürüst notlar:** Haftalık Cumartesi-Pazartesi çizelgesi (resmi aylık 2 gün) estimated; sürüm grubu eşikleri (FC Fırın 31 + gün 155/225/323/491/701/900) estimated; tahta üretiminde dilek konumu `fortune_card_reward.rate_c`, yan ödüller aşama havuzları `rate_c` ağırlığıyla seçilir; `first_grand_prize_probability` alanı kullanılmadı; `fortune_card_ticket` 7. günlük sandık (325 → +10 token) `daily_config.json` mevcut 6 sandığında olmadığı için pratikte tetiklenmez (hook tablosunda hazır); `fortune_card_gift.gift` paket id'leri (gerçek para) kullanılmaz; `travel_fortune_card_*` (Expert Travel Divination Room) ayrı alt sistem olup bu modüle dahil edilmedi; canlı NPC kayıt akışı yalnız istemci izlerken (`watch`) tick'te üretilir.
+
 ## Sistem matrisi (özet)
 
 | Alan | Durum | Not / Kanıt |
@@ -1756,16 +1767,20 @@
    koşulları; generic `features_more` ailelerinin (kalan etkinlik/uçlar) gerçek modülleri;
    doğal orta oyun (hospital/gear/pet/ileri savaş) ve gerçek istemci E2E.
    Polar Expedition / Journey of Light (bölüm 28), Tundra Trade Route / Truck
-   Escort (bölüm 29), Alliance Mobilization (bölüm 30) ve Brawl War / Wild
-   Brawl (bölüm 31) tamamlandı; sıradaki generic aileler: Triangle War,
-   Frostfire War, Fort War, SLG 3 League ve küçük etkinlikler. (Truck Escort
+   Escort (bölüm 29), Alliance Mobilization (bölüm 30), Brawl War / Wild
+   Brawl (bölüm 31) ve Mia's Fortune / Divination Room (bölüm 32) tamamlandı;
+   sıradaki generic aileler: Triangle War, Frostfire War, Fort War, SLG 3
+   League ve kalan küçük etkinlikler. (Truck Escort
    limitleri: çizelge/NPC/helper/predator/random slot dağılımı estimated;
    expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama bağlı değil.
    Mobilization: haftalık estimated çizelge, tek oyunculu ittifak/NPC lig
    fıravunu estimated, 135/157 nakit görevleri ilerlemez, nakit hediye
    paketleri satın alınamaz. Brawl War: haftalık estimated çizelge, 9 NPC'li
    oda + NPC savaş simülasyonu estimated, `[253,1]/[253,3]/242` istatistik
-   eşlemesi ve eşya etkileri sunucu yorumu; ayrıntılar bölüm 31'dedir.)
+   eşlemesi ve eşya etkileri sunucu yorumu; ayrıntılar bölüm 31'dedir.
+   Mia's Fortune: haftalık Cumartesi-Pazartesi estimated çizelge, sürüm
+   grupları/`first_grand_prize_probability` kullanımı ve 7. sandık eşiği
+   (325) estimated/bağlı değil; ayrıntılar bölüm 32'dedir.)
 3. **Doğal orta oyun**: hospital/ileri cure, arena doğal fight, world map savaş formülleri,
    ekipman üretimi (hero gear / lords gear gerçek maliyet), pet unlock akışı, kalan Fırın
    seviyeleri ve bina ön koşul zinciri.
@@ -1787,9 +1802,9 @@
   sunucusu 31.12.2026 14:01'de yeniden açıldı** (PID 16332, `listening on 0.0.0.0:30101`,
   log `%TEMP%\opencode\wos_30101_run3.log`, err 0 byte; cihaz bağlı ve heartbeat akıyor).
   Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_laboratory, FireCrystalLeak,
-  Firecrystal Science Week, Polar Expedition, Truck Escort, Alliance Mobilization ve
-  Brawl War modülleri diskte ve repoda olup bir sonraki yeniden başlatmada yüklenir
-  (cihaz oturumu kesilmedi). Mobilization haftalık estimated çizelge, tek oyunculu
+  Firecrystal Science Week, Polar Expedition, Truck Escort, Alliance Mobilization,
+  Brawl War ve Mia's Fortune / Divination Room modülleri diskte ve repoda olup bir
+  sonraki yeniden başlatmada yüklenir (cihaz oturumu kesilmedi). Mobilization haftalık estimated çizelge, tek oyunculu
   ittifak (15 üye yerine gerçek aid) ve 19 NPC lig fıravunu kullanır; 135/157 nakit
   görevleri ile gerçek para hediye paketleri (payment_id 100199) ödeme entegrasyonu
   olmadığından ilerlemez/satın alınamaz.
@@ -1857,7 +1872,8 @@ python -X utf8 tools\test_natural_polar_expedition.py
 python -X utf8 tools\test_natural_truck_escort.py
 python -X utf8 tools\test_natural_mobilization.py
 python -X utf8 tools\test_natural_brawl_war.py
-# crystal bilimleri + polar + truck escort + mobilization + brawl war config üreticileri (client chunk decompile önbelleği gerekir)
+python -X utf8 tools\test_natural_fortune_card.py
+# crystal bilimleri + polar + truck escort + mobilization + brawl war + fortune card config üreticileri (client chunk decompile önbelleği gerekir)
 python -X utf8 tools\gen_refine_science_config.py
 python -X utf8 tools\gen_spar_purify_config.py
 python -X utf8 tools\gen_spar_laboratory_config.py
@@ -1867,5 +1883,6 @@ python -X utf8 tools\gen_polar_expedition_config.py
 python -X utf8 tools\gen_truck_escort_config.py
 python -X utf8 tools\gen_mobilization_config.py
 python -X utf8 tools\gen_brawl_war_config.py
+python -X utf8 tools\gen_fortune_card_config.py
 python -X utf8 tools\gen_shop_sp_fields.py
 ```
