@@ -332,6 +332,33 @@ dosyasının ilk bölümüne bakın.
     item_exchange [100092,1] 1:1 yorumu + mail 10116 template; 67 HaveDressUp
     proxy (dress-up equip sistemi yok); diğer 2702 mağazaları kapsam dışı.
     `test_natural_frozen_exchange.py` 107 check.
+  - Tundra Album / Puzzle (kalıcı koleksiyon) (`puzzle.py` +
+    `puzzle_config.json` + `gen_puzzle_config.py`, bölüm 52):
+    `puzzle_config[1]` (Fırın 10 + OpenServerDay 10 + BattleFieldDay 10,
+    currency 620261, istek 3/gün, hediye 5/gün, use_limit 100, auto_puzzle 5,
+    gift_box 6270002×1/6270003×5/6270013×1); 16 tema (7 ücretsiz; 4 GardenGuide
+    79, 9 hafta4+Fırın19+bina331, 10 Pet 55001, 11 gün 70, 12 hafta 12,
+    13..16 BF 225/323/365/274; rewards/reward_buffs/rewards_attr), 144 sahne
+    (16×9; ör. 6250011→600021×2000), 2211 fragment (kalite 340/466/464/531/410;
+    1-4 yıldız paylaşılır share 2/4/8/10 recycle 1/2/4/5; 5 yıldız paylaşılamaz
+    recycle 10), 68 kutu (17 havuz×4: Q3/Q4/Q5 4/5/6 fragment `normal_floors` +
+    tip 2 Master Q5×1; eksik en yüksek yıldız garanti, tamamsa 5 yıldız kopya),
+    95 albüm basamağı 25..2211 (15 milestone), 844 görev/69 tip (409 canlı
+    state/event, 351 event-ready, 84 unsupported 217/246/257/258), mağaza
+    230101 (6270003/60, 6270002/120, 6270001/250 limitsiz, 6270004/2500 aylık
+    1), 13 gerçek handler (30651..30660/30361..30363) + 10 notify. Kutu açma
+    (deferred response-sonrası item/process push; `fragment_map` 1-tabanlı
+    simple_idx), sahne birleştirme, albüm/tema ödülleri (çift ödül engelli,
+    ledger), recycle, mağaza limit/reset, görev claim (preconditions +
+    task_unlock + çoklu ids; ödül kutuları `boxes`), ittifak istek/iptal/hediye/
+    teslim/beğeni (günlük 3/5, ilk kopya korunur, otomatik iptal+iade, ayrılma
+    hook'u), `init_pushes` 21 read-only + tick; `daily.add_progress`/
+    `game_state`/`economy`/`features_live`/`pets`/`mobilization`/`spar_purify`/
+    `homeland`/`alliance_core` hook'ları; audit + SQLite/JSON kalıcılık.
+    Sınır: BF günü=sunucu günü estimated; rewards_attr/buffs yalnız audit;
+    217/246/257/258 kaynak yok; event-ready 35 tip üretici bekler; tek gerçek
+    hesapta give/receive oluşmaz (ikinci uid fixture); canlı 30101 ve cihaz
+    oturumuna dokunulmadı. `test_natural_puzzle.py` 208 check.
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -403,8 +430,10 @@ dosyasının ilk bölümüne bakın.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan küçük etkinlik aileleri (Puzzle,
-  Thanksgiving, Find Goods vb.), tam `battle_report`
+- Açık ana başlıklar: kalan küçük etkinlik aileleri (Thanksgiving,
+  Find Goods vb.), Puzzle'ın event-ready 35 görev tipi için eksik üreticiler
+  (Frostfire Orichalcum, Alliance Chest, Bear Hunt, Frostdragon vb.) ve
+  217/246/257/258 için gerçek state kaynakları (84 görev), tam `battle_report`
   yaygınlaştırması, Truck Escort expert
   40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal Fırın 1 E2E
   doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
@@ -417,6 +446,6 @@ dosyasının ilk bölümüne bakın.
   Balloon / Dead Shot (2965001), Souvenir / Birthday Card (630001..630020),
   araştırma tabanlı troop_limit (bölüm 47), Duck Market / Wander Theater
   (bölüm 48), Hunt Treasure / Icebound Amazing — Frosty Fortune (bölüm 49),
-  Frozen Soil Pass / Treasure Hunt Drill (bölüm 50) ve FrozenExchange /
-  Emporium of Enigma (bölüm 51) dahil
+  Frozen Soil Pass / Treasure Hunt Drill (bölüm 50), FrozenExchange /
+  Emporium of Enigma (bölüm 51) ve Tundra Album / Puzzle (bölüm 52) dahil
   yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
