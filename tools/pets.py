@@ -362,6 +362,13 @@ def pet_break(st, pid: int, now: int | None = None) -> dict:
             spent.append({"id": iid, "count": cnt})
         before = {"pid": pid, "lv": lv, "break_lv": cur_b}
         p["break_lv"] = nb
+        try:
+            import mobilization as _mob
+            _delta = _mob._pet_awake_delta(st.data, pid, cur_b, nb)
+            if _delta > 0:
+                _mob.on_pet_awake_delta(st, _delta, now)
+        except Exception:  # noqa: BLE001
+            pass
         passive = _passive_sync(st, p, pc)
         st.save()
         st.audit("pet_break", category="pet", before=before,

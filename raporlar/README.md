@@ -56,10 +56,20 @@ dosyasının ilk bölümüne bakın.
     cooldown / 2 soyulma (UR 1), destek birimi/helper + NPC işe alımı, predator tick,
     22 uç + 6 notify, gerçek `battle_report` binary, end-stage/cycle oto-claim,
     `req_world_march_detail`, audit/ledger, legacy delegasyon; test 122).
+  - Alliance Mobilization (`mobilization.py`: activity 2300001 tip 2300, 16 req + 4 cheat
+    ucu, 9 notify; 2310 g?rev, 456 milestone (4 grup ? 5 lig), 5 lig, 27 skor seviyesi,
+    30/28 rank sat?r?, 18 hediye, ma?aza 3401 (630300 coin), expert 7006/70061 ?? skor
+    sand??? 1500/3000/5000, drop 801211; haftal?k estimated ?izelge (Pzt-Cmt aktif + Pazar
+    settlement), 2 ki?isel slot (200%/120%, 510028 se?imi, 120/300s bekleme, 500 elmas
+    an?nda), 9+10 kabul hakk? (0/50/50/50/200/200/200/1000/1000/1000 elmas), a??k pano
+    (14/17/20, 1800s), milestone tekli/toplu + s?n?rs?z sand?k, Pazar settlement
+    promotion/demotion + rank ?d?lleri, 122/133/139/150/151/156/158/166/167/275/282
+    g?rev kancalar?, `GameState.add_item`/`spend` + features_live + pets + features_gameplay
+    entegrasyonu, legacy delegasyon; test 102).
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Alliance Mobilization,
-  Brawl War, Triangle War vb.), Arena SLG haftalık sezon/cross-server, Truck Escort
+- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Brawl War, Triangle War,
+  Frostfire War, Fort War, SLG 3 League vb.), Arena SLG haftalık sezon/cross-server, Truck Escort
   expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama, Android doğal Fırın 1 E2E
   doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.

@@ -554,6 +554,11 @@ def h_trigger_opinion(srv, conn, req):
 def h_uplv_lords_equipment(srv, conn, req):
     st = srv.state
     pid = int((req or {}).get("e_pid") or 1)
+    try:
+        import mobilization as _mob
+        before_score = _mob.compute_equip_score(st.data)
+    except Exception:  # noqa: BLE001
+        _mob, before_score = None, 0
     with st.lock:
         eq = st.data.setdefault("equipment", {})
         lords = eq.setdefault("lords", {})
@@ -561,6 +566,13 @@ def h_uplv_lords_equipment(srv, conn, req):
         cur["lv"] = int(cur.get("lv", 1)) + 1
         cur["equip_id"] = live_state.LORDS_EQUIP_MAX.get(pid)
         st.save()
+    if _mob is not None:
+        try:
+            delta = _mob.compute_equip_score(st.data) - before_score
+            if delta > 0:
+                _mob.on_equip_score_delta(st, delta)
+        except Exception:  # noqa: BLE001
+            pass
     push(srv, conn, "notify_lords_equipment_info", live_state.lords_equipment_push(st.data))
     return ok()
 
@@ -568,6 +580,20 @@ def h_uplv_lords_equipment(srv, conn, req):
 @hl("req_uplv_lords_equipment_gem")
 def h_uplv_lords_equipment_gem(srv, conn, req):
     st = srv.state
+    try:
+        import mobilization as _mob
+        before = _mob.compute_gem_score(st.data)
+    except Exception:  # noqa: BLE001
+        _mob, before = None, 0
+    with st.lock:
+        st.save()
+    if _mob is not None:
+        try:
+            delta = _mob.compute_gem_score(st.data) - before
+            if delta > 0:
+                _mob.on_gem_score_delta(st, delta)
+        except Exception:  # noqa: BLE001
+            pass
     push(srv, conn, "notify_lords_equipment_info", live_state.lords_equipment_push(st.data))
     return ok()
 

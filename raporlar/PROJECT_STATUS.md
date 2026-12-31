@@ -1634,6 +1634,16 @@
   Canlı 30101 süreci 14:01'deki kodla (PID 16332) çalışıyor; Truck Escort
   modülü diskte ve repoda, yeniden başlatmada yüklenir.
 
+### 30) Alliance Mobilization (activity 2300001, tip 2300) — 31.12.2026
+- **Config (`tools/gen_mobilization_config.py` → `tools/mobilization_config.json`, 662 KB):** client v1.35.46 Lua config'lerinden üretildi: `activity_prefab[2300001]` (`league_name_1`, `duration [518400, 86400]` = 6 gün aktif + 1 gün settlement, `ending_reminder_item 630300`), `systemconfig.mobilization_conf` (`player_level 10`, `alliance_count 15`, `refresh_time 1800`, `receive_count 9`, `buy_cost [0,50,50,50,200,200,200,1000,1000,1000]`, `optional_itemid 510028`, `personal_position {count 2, refresh_time [120,300], cd_pay_cost [101,500]}`, `activity_end_time 60`, `special_count 10`, `unlimited_goal 200`, `unlimited_reward [801211]`, `mobilization_milestone`), `mobilization_grade` 5 lig (`public_task_position` 14/14/14/17/20, promote/downgrade rank/score), `mobilization_score_lv` 27 eşik (0..120000), `mobilization_task_config` 9 satır (kategori 1 public, 2 personal_normal, 3 personal_high; `weak_range` server açılış haftası + `weak_1..weak_6` gün), `mobilization_task_detail` **2310** satır (görev tipleri 122/133/135/139/150/151/156/157/158/166/167/275/282; skorlar 100%/120%/200% çarpanıyla config'te hazır), `mobilization_milestone` **456** satır (4 grup × 5 lig × 18..27 seviye; alliance/personal reward + bitmask 1/2), `mobilization_personal_rank` 30, `mobilization_alliance_rank` 28, `mobilization_gift_config` 18 (gerçek para `payment_id` 100199, `week_day [1,2]/[3,4]/[5,6]`), `firecrystal_points_config` (100081=10, 100082=150, 100083=5), `drop_conf[801211]` (`[110,5000,10000,510024,1,10000]`), item hızlandırma kategorileri (`use_type` 3/4/5/6/7/43 → dakika `resources_num`; görev 133: 1=inşaat(use_type3), 2=araştırma(use_type5), 3=eğitim(use_type4), 5=tedavi(use_type7), boş=herhangi), `item_type` 3 (hero shard) / 6 (expert sigil), `lords_equipment_config.score` (906) + `lords_gem_config.score` (228), `troops_config` güçleri, `pet_awake` awakening puanları.
+- **Modül (`tools/mobilization.py`):** 16 req ucu + 4 cheat ucu (doğalda 3503, legacy'de features_more delegasyonu) ve `notify_mobilization_init/activity_update/position_update/personal_position_update/score_update/quest_update/del_receive_info/alliance_init` push'ları. **Çizelge (estimated):** haftalık Pazartesi 00:00 UTC → Cumartesi 23:59 aktif (stage 3), Pazar 00:00–Pazartesi settlement (stage 4); `stage_ts [mon, mon, mon+6d, mon+7d]` (prediction sıkıştırıldı; resmi kadans 4 haftada 1, özel sunucu haftalık çalışır). **Tek oyunculu ittifak (estimated):** gerçek ittifak `aid>0` ise 15 üye şartı aranmadan katılım (`is_join=true`); `alliance.score` gerçek üye skorlarının toplamı (tek oyuncu = kendi skoru); 20'lik lig fıravunu 19 deterministik NPC ittifakla tamamlanır (skor 800..6499; sıra/promotion/demotion/ödül bu fıravuna göre).
+- **Mekanikler:** açık pano görevleri `grade.public_task_position` kadar slot (grup 1, `public_weight` ağırlıklı, `public_condition <= lig`, `get_condition <= fırın`), kabulde slot boşalır + `receive_list` kaydı; sahiplenilen görev bitince slot anında yeni görevle dolar; R4/R5 yenilemesi 1800s kilit + tick'te yeni görev. Kişisel 2 slot: ilk üretimde bir 200% (`finish_high=false` iken `IsPersonalHigh` → grup 3) + bir 120%, günlük ilk 200% tamamlanınca `finish_high=true`; `get_personal_quest`/`give_up_quest` 120s (o slot bugün tamamlandıysa 300s) yenileme kilidi, tick'te yeni görev; `pick_personal_quest` 510028 rozeti tüketir (`is_pick`, günlük slot başına en fazla 2 tamamlama), `refresh_personal_quest_immediately` 500 elmas (kalan >60s); günlük reset UTC gece yarısı (`day_data.count/finish_map/finish_high`, boş slotlar yenilenir). Kabul hakkı `receive_count 9 + buy_count` (günlük 10 satın alma; ilk ücretsiz, sonra 50/50/50/200/200/200/1000/1000/1000 elmas; `day_data.count` günlük, `buy_count` toplam). Tek aktif görev; iptal hakkı yakmaz. Ödül: görev skoru kadar `player.score` + `alliance.score` + **630300 Alliance Mobilization Coin** (mağaza 3401 para birimi; `experts._grant_pairs` ile ledger/backpack), audit `mobilization_quest_reward`.
+- **Görev ilerleme kancaları (`GameState.add_item` negatif + `GameState.spend(101)` + `features_live` + `pets` + `features_gameplay`):** 122 item kullanımı (`[200,101]` elmas, `[200,100081/500240/570300/600047]`, `[250,3]` item_type 3 hero shard, `[250,6]` item_type 6 expert sigil), 275 Fire Crystal Points (100081=10/100082=150/100083=5), 282 Chief Gear/Charm material puanı (`[203,item,unit,points]`, artık puan `mat_acc`'ta taşınır), 133 hızlandırma dakikaları (item `resources_num`), 166 dünya toplama (`features_live` gather tamamlanması), 139 her canavar (mtype 3/25/101) / 156 Polar Terror (yalnız mtype 3), 158 kışla eğitim gücü (`troops_config.power × adet`, `_finish_barrack_training`), 150 Chief Gear skoru (`lords_equipment_config.score` farkı, `req_uplv_lords_equipment`), 151 Chief Charm skoru (`lords_gem_config.score` farkı), 167 pet awakening puanı (`pet_awakening.awakening_point` farkı, `pets.pet_break`); 135/157 nakit/paket puanı ödeme entegrasyonu olmadığı için ilerlemez (dürüst not).
+- **Ödüller/settlement:** milestone tekli (`get_milestone_reward`, bitmask 1=a alliance / 2=personal) ve toplu (`batch_get_milestone`); puan yetersizse 8412, zaten alınmışsa 8413. Expert 7006 skill 70061 (`sp_buff2`): skor sandıkları 1500→100081×20+600025×20 (lv1), 3000→500240×10+500231×10 (lv6), 5000→100081×30+600024×20 (lv10); `get_score_reward` 8424/8425/8416 ve `score_reward_lst`. Sınırsız sandık: son milestone `personal_score + 200×(count+1)` eşiği, `unlimited_reward_count` artar, drop 801211 ([110×5000] veya [510024×1]) grant. Pazar settlement'ta (`ts[3]`): lig fıravun sırası, personal rank ödülü (`personal_rank`, skor seviyesi + kişisel skor eşiği), alliance rank ödülü (`alliance_rank`, sıra aralığı + skor seviyesi), promotion/demotion (`promote_rank/score`, `downgrade_rank/score`), `grade_old` gösterimi, ödüller `experts._grant_pairs` ile doğrudan grant (`mobilization_settlement` audit, 101 ledger); idempotent (tek settlement), çevrimdışı Pazar atlanırsa Pazartesi ilk istekte eski döngü settle edilir. Yeni hafta: skor/sayaç/görevler sıfır, lig korunur, init+activity_update push. Mağaza 3401 doğalda yalnız aktivite/settlement açık (`features_live`), oyuncu görev ödülü coin'i ile gerçek katalogdan alışveriş yapar. Legacy non-natural istekler features_more handler'larına delege edilir; doğal cheat uçları 3503.
+- **Test:** `tools/test_natural_mobilization.py` **102** check PASS (config 2310/456/30/28/18, skor çarpanı/chest parse/equip-gem score/speedup tablosu; çizelge; read-only init; login state; open_info; rank listeleri; açık görev kabul/red/claim/board replenish/receive_list; 200% voucher seçimi/finish_high/finish_map/300s tick; 120s give-up/500 elma immediate/1800s board refresh; buy_count maliyet 0+50+50+200.../günlük reset/10 limit/8408; milestone tekli+toplu+8412/8413; expert skor sandıkları lv1/6/10 + 8424/8425/8416; sınırsız sandık; mağaza 3401 coin alışverişi; tüm 122/133/275/282/139/156/158/166/150/151/167 kancaları + gerçek world march gather, kışla eğitim, pet_break, chief gear entegrasyonu; Pazar settlement promotion 1→2 + ödüller + idempotent + settlement'ta eski lig milestone; Pazartesi devri; restart SQLite/JSON; legacy delegasyon).
+- **Regresyon:** `test_client` eski/bağımsız gruplarındaki lupa/refsproto ortam hataları hariç bu turda çalıştırılan tüm ilgili testler PASS: `test_natural_truck_escort` 122, `test_natural_polar_expedition` 70, `test_natural_firecrystal_week` 48, `test_natural_firecrystal_leak` 45, `test_natural_refine_science` 51, `test_natural_spar_laboratory` 47, `test_natural_spar_purify` 60, `test_natural_unlock_module` 51, `test_natural_travel_gate` 36, `test_natural_arena_slg` 60, `test_natural_arena_unlock` 30, `test_natural_arsenal_gate` 17, `test_natural_capital_war_gate` 31, `test_natural_alliance_duel_gate` 27, `test_natural_alliance_showdown_gate` 16, `test_natural_midgame` 23, `test_natural_early_game` 94, `test_natural_guards` 73, `test_new_player_start` 50, `test_fresh_e2e` 52, `test_economy_db` 60, `test_research` 34, `test_radar` 25, `test_family_shops` 8, `test_pets` 97, `test_hospital_vip` 61, `test_expert` 102, `test_heroes` 30, `test_hero_train` 41, `test_hero_skills` 36, `test_hero_gear_advanced` 78, `test_arena` 60, `test_natural_guide` 42, `test_natural_snow_guide` 37, `test_garden_activity` 34, `test_event_calendar` 14, `test_natural_gear_source` 8, `test_live_stage2..6` OK, `test_legacy_cleanup` 8, `audit_natural_freebies` (mobilization mutasyonu yok), `smoke_handlers` 2084/2084 legacy + natural. Init push yalnız Fırın>=10 + kendi üyesi olan gerçek ittifakta eklenir; mevcut 56/57 push sayıları bozulmaz.
+- **Limitler / dürüst notlar:** Çizelge haftalık (resmi 4 hafta), tek oyunculu ittifak üye sayısı kapısı 15 yerine gerçek ittifak aid'i, NPC lig fıravunu/skor profili, görev havuzu ağırlık/optional seçiminden bazıları `estimated`. 135/157 nakit puan görevleri ödeme yok → ilerlemez. Gerçek para hediye paketleri (`mobilization_gift_config`, payment_id 100199) oyun protokolü olmadığından satın alınamaz; `gift_group_id=1` varsayılan. Chief Gear/Charm upgrade handler'ları doğal cleanup tarafından kapılı olduğundan 150/151 kancaları gerçek skor farkı hesaplanarak bağlandı; gem upgrade state'i (lords_gems) tam chief charm akışı ileride genişletilecek. Görev ödülü item 630300'dür (resource ledger değil, backpack + audit/DB snapshot). Canlı 30101 süreci hâlâ 14:01 kodundadır (PID 16332); bu modül diskte/repoda olup bir sonraki yeniden başlatmada yüklenir.
+
 ## Sistem matrisi (özet)
 
 | Alan | Durum | Not / Kanıt |
@@ -1732,11 +1742,14 @@
    doğrulanmalı), diğer `activity_prefab.open_condiftion` / `function_open_conditon`
    koşulları; generic `features_more` ailelerinin (kalan etkinlik/uçlar) gerçek modülleri;
    doğal orta oyun (hospital/gear/pet/ileri savaş) ve gerçek istemci E2E.
-   Polar Expedition / Journey of Light (bölüm 28) ve Tundra Trade Route / Truck
-   Escort (bölüm 29) tamamlandı; sıradaki generic aileler: Alliance Mobilization,
-   Brawl War, Triangle War vb. (Truck Escort limitleri: çizelge/NPC/helper/
+   Polar Expedition / Journey of Light (bölüm 28), Tundra Trade Route / Truck
+   Escort (bölüm 29) ve Alliance Mobilization (bölüm 30) tamamlandı; sıradaki
+   generic aileler: Brawl War, Triangle War, Frostfire War, Fort War, SLG 3
+   League ve küçük etkinlikler. (Truck Escort limitleri: çizelge/NPC/helper/
    predator/random slot dağılımı estimated; expert 40/41/42/44 ve 2426002 çok
-   sunuculu zamanlama bağlı değil).
+   sunuculu zamanlama bağlı değil. Mobilization: haftalık estimated çizelge,
+   tek oyunculu ittifak/NPC lig fıravunu estimated, 135/157 nakit görevleri
+   ilerlemez, nakit hediye paketleri satın alınamaz.)
 3. **Doğal orta oyun**: hospital/ileri cure, arena doğal fight, world map savaş formülleri,
    ekipman üretimi (hero gear / lords gear gerçek maliyet), pet unlock akışı, kalan Fırın
    seviyeleri ve bina ön koşul zinciri.
@@ -1758,8 +1771,12 @@
   sunucusu 31.12.2026 14:01'de yeniden açıldı** (PID 16332, `listening on 0.0.0.0:30101`,
   log `%TEMP%\opencode\wos_30101_run3.log`, err 0 byte; cihaz bağlı ve heartbeat akıyor).
   Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_laboratory, FireCrystalLeak,
-  Firecrystal Science Week, Polar Expedition ve Truck Escort modülleri diskte ve
-  repoda olup bir sonraki yeniden başlatmada yüklenir (cihaz oturumu kesilmedi).
+  Firecrystal Science Week, Polar Expedition, Truck Escort ve Alliance Mobilization
+  modülleri diskte ve repoda olup bir sonraki yeniden başlatmada yüklenir (cihaz oturumu
+  kesilmedi). Mobilization haftalık estimated çizelge, tek oyunculu ittifak (15 üye yerine
+  gerçek aid) ve 19 NPC lig fıravunu kullanır; 135/157 nakit görevleri ile gerçek para
+  hediye paketleri (payment_id 100199) ödeme entegrasyonu olmadığından ilerlemez/satın
+  alınamaz.
   Truck Escort çizelgesi `estimated` (haftalık 7 gün, sunucu günü 3 çapası, 4 aktif
   gün); NPC yağma havuzu/helper birimleri/predator/güç formülü ve random ödül slot
   dağılımı `estimated` simülasyon; 2426002 çok sunuculu varyant zamanlanmaz;
@@ -1817,7 +1834,8 @@ python -X utf8 tools\test_natural_firecrystal_leak.py
 python -X utf8 tools\test_natural_firecrystal_week.py
 python -X utf8 tools\test_natural_polar_expedition.py
 python -X utf8 tools\test_natural_truck_escort.py
-# crystal bilimleri + polar + truck escort config üreticileri (client chunk decompile önbelleği gerekir)
+python -X utf8 tools\test_natural_mobilization.py
+# crystal bilimleri + polar + truck escort + mobilization config üreticileri (client chunk decompile önbelleği gerekir)
 python -X utf8 tools\gen_refine_science_config.py
 python -X utf8 tools\gen_spar_purify_config.py
 python -X utf8 tools\gen_spar_laboratory_config.py
@@ -1825,5 +1843,6 @@ python -X utf8 tools\gen_fire_crystal_leak_config.py
 python -X utf8 tools\gen_firecrystal_week_config.py
 python -X utf8 tools\gen_polar_expedition_config.py
 python -X utf8 tools\gen_truck_escort_config.py
+python -X utf8 tools\gen_mobilization_config.py
 python -X utf8 tools\gen_shop_sp_fields.py
 ```

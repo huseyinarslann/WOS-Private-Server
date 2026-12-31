@@ -78,6 +78,7 @@ import fire_crystal_leak  # noqa: E402,F401  (FireCrystalLeak / Flame and Fangs 
 import firecrystal_week  # noqa: E402,F401  (Firecrystal Science Week tasks 30311-30315)
 import polar_expedition  # noqa: E402,F401  (Polar Expedition / Journey of Light 2937001)
 import truck_escort  # noqa: E402,F401  (Tundra Trade Route / Truck Escort 2426001)
+import mobilization  # noqa: E402,F401  (Alliance Mobilization 2300001)
 import heroes  # noqa: E402  (hero progression rules: shards, furnace level cap)
 import hero_skills  # noqa: E402,F401  (hero skill upgrades: real manual item costs)
 import daily  # noqa: E402,F401  (daily quests: config driven progress/rewards)
@@ -511,6 +512,14 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[truck escort init] failed: %r" % (_e,), flush=True)
         truck_pushes = []
+    # Alliance Mobilization (2300001): notify_mobilization_init while the
+    # natural account has Furnace >= 10 and a real alliance (read-only).
+    mob_pushes = []
+    try:
+        mob_pushes = mobilization.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[mobilization init] failed: %r" % (_e,), flush=True)
+        mob_pushes = []
     try:
         _showdown_payloads = alliance_showdown.init_payloads(data, now)
     except Exception as _e:  # noqa: BLE001
@@ -594,6 +603,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *fcweek_pushes,
         *polar_pushes,
         *truck_pushes,
+        *mob_pushes,
         ("notify_dailyquests", daily.push_payload(data)),
         ("notify_pet_info", pets.pet_info_push(data)),
         ("notify_pet_ex_info", pets.pet_ex_push(data)),
@@ -1398,6 +1408,11 @@ class MockServer:
                 truck_escort.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[truck_escort tick] failed: %r" % (e,))
+
+            try:
+                mobilization.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[mobilization tick] failed: %r" % (e,))
 
             try:
                 if homeland.maybe_unlock(self.state, now):

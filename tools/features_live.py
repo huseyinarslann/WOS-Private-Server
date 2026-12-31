@@ -1005,6 +1005,11 @@ def _finish_barrack_training(srv, conn, bid: str, now: int | None = None):
                 daily_ups = _daily.add_progress(st, "train_%d" % int(tr.get("bid") or bid), done[1], now)
             except Exception:  # noqa: BLE001
                 daily_ups = []
+            try:
+                import mobilization as _mob
+                _mob.on_troop_trained(st, done[0], done[1], now)
+            except Exception:  # noqa: BLE001
+                pass
         for upd in daily_ups:
             pushes.append(("notify_update_dailyquest", {"quest": upd}))
         pushes.append(("notify_barrack_train_finish",
@@ -2453,6 +2458,14 @@ _SHOP_NATURAL_OPEN_DAY = {1101: 225}
 def _shop_natural_locked(st, store_id: int, now: int) -> bool:
     if not st.data.get("natural_start"):
         return False
+    if int(store_id) == 3401:
+        # Alliance Mobilization store: open only during the activity
+        # (activiting or settlement stage).
+        try:
+            import mobilization as _mob
+            return not _mob.store_open(st.data, now)
+        except Exception:  # noqa: BLE001
+            return True
     day = _SHOP_NATURAL_OPEN_DAY.get(int(store_id))
     if not day:
         return False
@@ -2817,6 +2830,11 @@ def tick(srv, conn, now: int | None = None):
                             srv.log("[spar_laboratory] gather hook failed: %r" % (e,))
                         except Exception:  # noqa: BLE001
                             pass
+                    try:
+                        import mobilization as _mob
+                        _mob.on_gather(st, res_id, amt, now)
+                    except Exception:  # noqa: BLE001
+                        pass
                 elif mtype in (2, 3, 20, 25, 100, 101):
                     st.add_res(101, 5)
                     st.add_res(102, 200)
@@ -2843,6 +2861,11 @@ def tick(srv, conn, now: int | None = None):
                                 srv.log("[firecrystal_week] polar hook failed: %r" % (_e,))
                             except Exception:  # noqa: BLE001
                                 pass
+                    try:
+                        import mobilization as _mob
+                        _mob.on_monster_kill(st, mtype, now)
+                    except Exception:  # noqa: BLE001
+                        pass
                     march_events.append(("resource", mid, [
                         {"id": 102, "count": 200}, {"id": 103, "count": 200},
                         {"id": 101, "count": 5}]))

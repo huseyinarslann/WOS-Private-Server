@@ -493,6 +493,12 @@ class GameState:
         if cur < n:
             return False
         self.data["resources"][key] = cur - n
+        if key == "101" and n > 0 and self.data.get("natural_start"):
+            try:
+                import mobilization as _mob
+                _mob.on_gems_spent(self, int(n))
+            except Exception:  # noqa: BLE001
+                pass
         return True
 
     # -- backpack ----------------------------------------------------------
@@ -504,9 +510,18 @@ class GameState:
         cur = int(self.data["backpack"].get(key, 0)) + int(n)
         if cur <= 0:
             self.data["backpack"].pop(key, None)
-            return max(cur, 0)
-        self.data["backpack"][key] = cur
-        return cur
+            out = max(cur, 0)
+        else:
+            self.data["backpack"][key] = cur
+            out = cur
+        if int(n) < 0 and self.data.get("natural_start"):
+            try:
+                import mobilization as _mob
+                _mob.on_item_used(self, int(iid), -int(n))
+                _mob.on_speedup(self, int(iid), -int(n))
+            except Exception:  # noqa: BLE001
+                pass
+        return out
 
     # -- buildings ---------------------------------------------------------
     def building(self, bid) -> dict | None:

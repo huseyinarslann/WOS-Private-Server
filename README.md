@@ -45,7 +45,7 @@ a SQLite record/audit layer.
   embassy, clinic, wall, workshop, spectator), The Labyrinth (relic adventure),
   Daybreak Island (homeland), Tundra/Frontier Trek (travel), Radar/Lighthouse,
   VIP, pets, experts, arena, Polar Expedition, Tundra Trade Route / Truck
-  Escort.
+  Escort, Alliance Mobilization.
 - **Natural new player (Furnace 1):** In a new/empty state the account starts
   only with `build_Initialize` starting buildings (301/308/309/332),
   `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
@@ -319,6 +319,36 @@ a SQLite record/audit layer.
   `req_world_march_detail` returns truck details. Legacy fixtures delegate to
   the captured handlers with no init push/state. Details:
   `raporlar/PROJECT_STATUS.md` section 29.
+- **Alliance Mobilization (activity 2300001, type 2300):**
+  `tools/mobilization.py` + `tools/mobilization_config.json` (2310 task rows,
+  456 milestone rows = 4 groups x 5 leagues, 30 personal-rank + 28
+  alliance-rank rows, 18 real-money gift rows, 5 leagues, 27 score levels,
+  2310 tasks of types 122/133/135/139/150/151/156/157/158/166/167/275/282,
+  expert 7006 skill 70061 score chests 1500/3000/5000, drop 801211, store
+  3401 currency 630300). Schedule (estimated; official cadence monthly):
+  weekly Monday 00:00 UTC active 6 days (stage 3) + Sunday settlement
+  (stage 4), Monday rollover. 16 request + 4 cheat endpoints (natural cheat
+  3503, legacy delegates to features_more) and notify_mobilization_* pushes.
+  Mechanics: weighted open board (`public_task_position` 14/14/14/17/20,
+  1800 s refresh), 2 personal exclusive slots (one 200% + one 120% per day,
+  120/300 s cooldown, 500-diamond instant refresh, 510028 voucher pick,
+  daily 2 completions/slot), 9 base accepts + up to 10 bought/day
+  (0/50/50/50/200/200/200/1000/1000/1000 gems), single active quest, give-up
+  spends the attempt, completion grants personal/alliance score + 630300
+  Mobilization Coin (store 3401, open during activity/settlement).
+  Milestone single/batch claims (bitmask 1 alliance / 2 personal), unlimited
+  chest beyond last milestone + 200 points, expert score chests gated by
+  skill level, Sunday settlement with final bracket rank, personal/alliance
+  rank rewards, promotion/demotion (grade_old display), idempotent and
+  offline-safe. Progress hooks: item consumption (122 explicit items, hero
+  shards type 3, expert sigils type 6, Fire Crystal Points 275, Gear/Charm
+  material points 282), diamond spending (101), speedup minutes (133,
+  build/research/training/treatment/any), world gather (166), monsters and
+  Polar Terrors (139/156), barrack troop power (158), pet awakening points
+  (167), Chief Gear/Charm score deltas (150/151). Natural solo alliance
+  joins with a real alliance aid (estimated; 15-member rule relaxed) and
+  the 20-alliance league bracket is filled with 19 deterministic NPC
+  alliances (estimated). Details: `raporlar/PROJECT_STATUS.md` section 30.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -443,6 +473,8 @@ WOS-Private-Server/
 │  ├─ polar_expedition_config.json  # 4 teams, chests, drops, milestones, schedule
 │  ├─ truck_escort.py               # Tundra Trade Route / Truck Escort 2426001
 │  ├─ truck_escort_config.json      # qualities, rewards, drops, 820 routes, errors
+│  ├─ mobilization.py               # Alliance Mobilization 2300001
+│  ├─ mobilization_config.json      # 2310 tasks, 456 milestones, ranks, shop/drop tables
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
@@ -592,7 +624,7 @@ katmanı ile çalışır.
   occupy, embassy, clinic, wall, workshop, spectator), The Labyrinth (relic
   adventure), Daybreak Island (homeland), Tundra/Frontier Trek (travel),
   Radar/Lighthouse, VIP, evcil hayvanlar, uzmanlar, arena, Polar Expedition,
-  Tundra Trade Route / Truck Escort.
+  Tundra Trade Route / Truck Escort, Alliance Mobilization.
 - **Doğal yeni oyuncu (Fırın 1):** Yeni/boş state'te yalnızca `build_Initialize`
   başlangıç binaları (301/308/309/332), `systemconfig.init_item` kaynak/çantaları,
   4 rehber survivor (2 yatak) ve 1 başlangıç kahramanı (50006) ile başlar; eski
@@ -837,6 +869,35 @@ katmanı ile çalışır.
   `cycle_settle` audit) işler; `req_world_march_detail` truck ayrıntısı
   döner. Legacy fixture'lar önceki handler'lara delege edilir (init
   push/state yok). Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 29.
+- **Alliance Mobilization (activity 2300001, tip 2300):**
+  `tools/mobilization.py` + `tools/mobilization_config.json` (2310 görev
+  satırı, 456 milestone = 4 grup × 5 lig, 30 personal + 28 alliance rank
+  satırı, 18 gerçek para hediyesi, 5 lig, 27 skor seviyesi; görev tipleri
+  122/133/135/139/150/151/156/157/158/166/167/275/282; expert 7006 skill
+  70061 skor sandıkları 1500/3000/5000; drop 801211; mağaza 3401 para
+  birimi 630300). Çizelge (estimated; resmi kadans aylık): haftalık Pazartesi
+  00:00 UTC aktif 6 gün (stage 3) + Pazar settlement (stage 4), Pazartesi
+  devri. 16 req + 4 cheat ucu (doğal cheat 3503, legacy features_more
+  delegasyonu) ve `notify_mobilization_*` push'ları. Mekanik: ağırlıklı açık
+  pano (`public_task_position` 14/14/14/17/20, 1800s yenileme), 2 kişisel
+  özel slot (günde bir 200% + bir 120%, 120/300s bekleme, 500 elmasla
+  anında, 510028 ile seçim, slot başına günde 2 tamamlama), 9 temel kabul +
+  günde en fazla 10 satın alma (0/50/50/50/200/200/200/1000/1000/1000
+  elmas), tek aktif görev, iptal hakkı yakar, tamamlama kişisel/ittifak
+  skoru + 630300 Mobilization Coin verir (mağaza 3401 aktivite/settlement
+  açık). Milestone tekli/toplu (bitmask 1 ittifak / 2 kişisel), son
+  milestone + 200 puan sonrası sınırsız sandık, expert skor sandıkları skill
+  seviyesine kilitli, Pazar settlement'ta final sıra, personal/alliance rank
+  ödülleri, promotion/demotion (`grade_old` gösterimi), idempotent ve
+  çevrimdışı güvenli. İlerleme kancaları: item tüketimi (122 açık item, hero
+  shard tip 3, expert sigil tip 6, Fire Crystal Points 275, Gear/Charm
+  material puanı 282), elmas harcama (101), hızlandırma dakikaları (133;
+  inşaat/araştırma/eğitim/tedavi/herhangi), dünya toplama (166), canavar ve
+  Polar Terror (139/156), kışla asker gücü (158), pet awakening puanı (167),
+  Chief Gear/Charm skor farkı (150/151). Doğal tek oyunculu ittifak gerçek
+  aid ile katılır (estimated; 15 üye kuralı esnetildi), 20'lik lig fıravunu
+  19 deterministik NPC ittifakla doldurulur (estimated). Ayrıntı:
+  `raporlar/PROJECT_STATUS.md` bölüm 30.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -962,6 +1023,8 @@ WOS-Private-Server/
 │  ├─ polar_expedition_config.json  # 4 ekip, sandıklar, düşüşler, ödüller, çizelge
 │  ├─ truck_escort.py               # Tundra Trade Route / Truck Escort 2426001
 │  ├─ truck_escort_config.json      # kaliteler, ödüller, droplar, 820 rota, hatalar
+│  ├─ mobilization.py               # Alliance Mobilization 2300001
+│  ├─ mobilization_config.json      # 2310 görev, 456 milestone, sıralar, mağaza/drop tabloları
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
