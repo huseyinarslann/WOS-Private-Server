@@ -258,7 +258,14 @@ def h_upgrade_building(srv, conn, req):
         cur_lv = 0 if is_new_build else int(b.get("lv", 0))
         target_lv = cur_lv + 1
         bcfg = _build_cfg().get(str(bid)) or {}
-        lvcfg = (bcfg.get("levels") or {}).get(str(target_lv))
+        levels = bcfg.get("levels") or {}
+        if is_new_build and str(target_lv) not in levels:
+            # Crystal-era buildings may start at a base level > 1 (client
+            # build337 War Academy rows are blv 35..80; state lv 35 = built).
+            nk = sorted(int(k) for k in levels.keys() if str(k).isdigit())
+            if nk:
+                target_lv = nk[0]
+        lvcfg = levels.get(str(target_lv))
         if lvcfg is None:
             try:
                 srv.log("[live-upgrade] bid=%s lv=%s max (no cfg for %s)" % (bid, cur_lv, target_lv))
@@ -272,6 +279,18 @@ def h_upgrade_building(srv, conn, req):
             try:
                 import unlock_module as _um
                 _entry = (_um.config().get("modules") or {}).get("32")
+                if not _entry or not _um.conditions_met(st.data, _entry, now):
+                    return ok(code=3503)
+            except Exception:  # noqa: BLE001
+                return ok(code=3503)
+        # War Academy (337) client build337 unlock_condition is [32, module]:
+        # lv 35..55 -> module 37 FirecrystalScience (F35 + day 225),
+        # lv 56..70 -> module 33 (day 323), lv 71..80 -> module 34 (day 491).
+        if st.data.get("natural_start") and int(bid) == 337:
+            try:
+                import unlock_module as _um
+                mid = 37 if target_lv <= 55 else (33 if target_lv <= 70 else 34)
+                _entry = (_um.config().get("modules") or {}).get(str(mid))
                 if not _entry or not _um.conditions_met(st.data, _entry, now):
                     return ok(code=3503)
             except Exception:  # noqa: BLE001
@@ -2706,6 +2725,7 @@ def tick(srv, conn, now: int | None = None):
     due_barracks = []
     daily_updates: list[dict] = []
     spar_lab_updates: list[dict] = []
+    fcweek_updates: list[dict] = []
     march_events = []
     with st.lock:
         try:
@@ -2811,6 +2831,15 @@ def tick(srv, conn, now: int | None = None):
                             daily_updates.extend(_daily.add_progress(st, "defeat_polar_terror", 1, now))
                         except Exception:  # noqa: BLE001
                             pass
+                        try:
+                            import firecrystal_week as _fcw
+                            fcweek_updates.extend(_fcw.on_daily_progress(
+                                st, "defeat_polar_terror", 1, now))
+                        except Exception as _e:  # noqa: BLE001
+                            try:
+                                srv.log("[firecrystal_week] polar hook failed: %r" % (_e,))
+                            except Exception:  # noqa: BLE001
+                                pass
                     march_events.append(("resource", mid, [
                         {"id": 102, "count": 200}, {"id": 103, "count": 200},
                         {"id": 101, "count": 5}]))
@@ -2884,6 +2913,11 @@ def tick(srv, conn, now: int | None = None):
     for upd in spar_lab_updates:
         try:
             _push(srv, conn, "notify_spar_laboratory_quest_update", upd)
+        except Exception:  # noqa: BLE001
+            pass
+    for upd in fcweek_updates:
+        try:
+            _push(srv, conn, "notify_update_firecrystal_quest", {"quest": upd})
         except Exception:  # noqa: BLE001
             pass
     if econ_gains:

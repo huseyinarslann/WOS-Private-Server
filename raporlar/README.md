@@ -33,10 +33,16 @@ dosyasının ilk bölümüne bakın.
     84s boşluk), 8 mağaza tablosu + 76 satır, 610601 para birimi, 10 tip-11 intel olayı,
     radar ACTIVE havuzu, ek 610601 ödülü, döngü sonu dönüşümü, 10201/10202/51/3503,
     audit/ledger, legacy delegasyon; test 45).
+  - Firecrystal Science Week (`firecrystal_week.py`: 9 haftalık görev — 105 giriş 1/3/5,
+    134 intel 10/20/40, 160 Polar Terror 5/15/30; 4 grup × 36 ödül (ücretsiz 277+100083,
+    ücretli ekstra 100083+steel), 4 integral sandığı 2/4/6/8, Pazartesi UTC reset,
+    `req_get_firecrystal_quest_award` / `req_get_firecrystal_chest_award`, 40172/40173/901/
+    3503, radar + Polar Terror + tick kancaları; War Academy 337 doğal ilk inşa lv35 +
+    modül 37/33/34 kapıları; test 48). `firecrystal_points_config` Alliance Mobilization
+    puan tablosudur, kristal kaynağı değildir.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
-- Açık ana başlıklar: Firecrystal Week/mission kaynakları (hâlâ generic `features_more`,
-  doğalda 3503), kalan `features_more` etkinlik aileleri, Arena SLG haftalık
-  sezon/cross-server, Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank`
-  hatasının yeniden testi.
+- Açık ana başlıklar: kalan `features_more` etkinlik aileleri (Truck Escort, Alliance
+  Mobilization, Brawl War, Triangle War vb.), Arena SLG haftalık sezon/cross-server,
+  Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.

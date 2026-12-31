@@ -464,6 +464,7 @@ def h_intel_receive(srv, conn, req):
     st = srv.state
     eid = _int((req or {}).get("id"))
     now = _now()
+    fw_updates: list = []
     with st.lock:
         it = _state(st, now)
         ev = (it.get("events") or {}).get(str(eid))
@@ -503,10 +504,22 @@ def h_intel_receive(srv, conn, req):
             _daily.add_progress(st, "intel_mission", 1, now)
         except Exception:  # noqa: BLE001
             pass
+        try:
+            import firecrystal_week as _fcw
+            fw_updates = _fcw.on_daily_progress(st, "intel_mission", 1, now)
+        except Exception as _e:  # noqa: BLE001
+            try:
+                st.audit("firecrystal_week_hook_error", category="firecrystal_week",
+                         detail={"hook": "intel_mission", "error": repr(_e)})
+            except Exception:  # noqa: BLE001
+                pass
+            fw_updates = []
         lv, exp = _int(it["radar_level"]), _int(it["radar_exp"])
         net = _int(it.get("next_event_time"))
     push(srv, conn, "notify_intelligence_events_del", {"ids": [eid] + list(removed)})
     _publish_rewards(srv, conn, res_add, bag_add)
+    for upd in fw_updates:
+        push(srv, conn, "notify_update_firecrystal_quest", {"quest": upd})
     if pl != old_power:
         push(srv, conn, "notify_intelligence_power_info", {"power_lv": pl})
     if levelled:
@@ -521,6 +534,7 @@ def h_intel_receive(srv, conn, req):
 def h_intel_receive_onekey(srv, conn, req):
     st = srv.state
     now = _now()
+    fw_updates: list = []
     with st.lock:
         it = _state(st, now)
         done = [ev for ev in (it.get("events") or {}).values() if _int(ev.get("status")) == 2]
@@ -552,6 +566,16 @@ def h_intel_receive_onekey(srv, conn, req):
                 _daily.add_progress(st, "intel_mission", len(ids), now)
             except Exception:  # noqa: BLE001
                 pass
+            try:
+                import firecrystal_week as _fcw
+                fw_updates = _fcw.on_daily_progress(st, "intel_mission", len(ids), now)
+            except Exception as _e:  # noqa: BLE001
+                try:
+                    st.audit("firecrystal_week_hook_error", category="firecrystal_week",
+                             detail={"hook": "intel_mission", "error": repr(_e)})
+                except Exception:  # noqa: BLE001
+                    pass
+                fw_updates = []
         pl = _power_for(_int(it.get("total_received")))
         it["power_level"] = pl
         if ids and not levelled:
@@ -571,6 +595,8 @@ def h_intel_receive_onekey(srv, conn, req):
     if all_ids:
         push(srv, conn, "notify_intelligence_events_del", {"ids": all_ids})
     _publish_rewards(srv, conn, res_add, bag_add)
+    for upd in fw_updates:
+        push(srv, conn, "notify_update_firecrystal_quest", {"quest": upd})
     if ids and pl != old_power:
         push(srv, conn, "notify_intelligence_power_info", {"power_lv": pl})
     if levelled:

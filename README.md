@@ -199,8 +199,8 @@ a SQLite record/audit layer.
   10x 100081 -> 13x 100083. `features_live._start_barrack` gates natural
   T11/T12 training and upgrades on the researched crystal unlock tech
   (7007/8007/9007, 10006/11006/12006 -> 3503 until unlocked). Details:
-  `raporlar/PROJECT_STATUS.md` section 24. Limits: the Firecrystal Week/mission
-  sources remain generic `features_more` endpoints.
+  `raporlar/PROJECT_STATUS.md` section 24. Limits: cash gifts use real payment
+  outside the game protocol.
 - **Spar Laboratory (FireCrystalLab, activities 2602001-2602004):**
   `tools/spar_laboratory.py` + `tools/spar_laboratory_config.json` (4 phases,
   2 quests, 5 gifts, 5-6-6-6 exchanges each). Schedule (estimated): crystal era
@@ -235,6 +235,32 @@ a SQLite record/audit layer.
   grant the extra 610601 x1. Shop table follows the cycle-start server day
   (3→4→5→6→7→8 at days 1/155/225/323/491/701). Legacy fixtures delegate to
   `features_more`. Details: `raporlar/PROJECT_STATUS.md` section 26.
+- **Firecrystal Science Week (Firecrystal Week, protocols 30311-30315):**
+  `tools/firecrystal_week.py` + `tools/firecrystal_week_config.json` (4 mission
+  groups, 9 weekly tasks, 36 task rewards, 16 integral chests). Natural gate:
+  War Academy 337 lv >= 1 (the client's `build337` rows start at blv 35, so
+  natural first construction now uses the real queue -> lv 35 with unlock gates
+  module 37 at lv 35..55 [Furnace 35 + day 225], module 33 at lv 56..70 [day
+  323], module 34 at lv 71..80 [day 491]). Tasks: 105 login days 1/3/5, 134
+  intel missions 10/20/40 (radar receive hooks), 160 Polar Terrors 5/15/30
+  (world march type-3 victory hook). Weekly reset Monday 00:00 UTC; `tick`
+  counts the first active request of each UTC day for login days and pushes
+  `notify_update_firecrystal_quest`; `notify_firecrystal_quests` is pushed at
+  login when 337 is built (fresh/locked accounts stay at 56 init pushes).
+  `req_get_firecrystal_quest_award` claims atomic free reward (integral 277 +
+  100083; integral id is accumulated, not a backpack item) and paid extra
+  (100083 + steel 106, only when `is_pay`) with reward_types 0 both / 1 free /
+  2 paid, errors 3503 unknown/locked, 901 incomplete, 40172 already claimed;
+  `req_get_firecrystal_chest_award` claims all reachable unclaimed chests and
+  returns the newly rewarded ids (40173 when none). Group chosen from the
+  Monday-zero 00:00 UTC server day and the Timestamp condition_2 (ts < now):
+  g1 [225,322] gift 300279; g3 [323,700] gift 300280; g4 [701+] gift 300350;
+  g2 [323,9999] fallback; no match -> (1,0). Paid weekly gift is real money
+  (PayCtrl/GiftCtrl, no game protocol) so `is_pay` stays false (extra-reward
+  path is implemented and tested with `is_pay=true`). `firecrystal_points_config`
+  (100081=10, 100082=150, 100083=5) is the Alliance Mobilization Fire Crystal
+  Points table, not a crystal source. Legacy fixtures delegate to
+  `features_more`. Details: `raporlar/PROJECT_STATUS.md` section 27.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -353,10 +379,13 @@ WOS-Private-Server/
 │  ├─ spar_laboratory_config.json   # 4 phases: quests, gifts, exchanges, schedule
 │  ├─ fire_crystal_leak.py          # FireCrystalLeak (Flame and Fangs) 2705001
 │  ├─ fire_crystal_leak_config.json # 8 tables, 76 store rows, type-11 pool, schedule
+│  ├─ firecrystal_week.py           # Firecrystal Science Week tasks 30311-30315
+│  ├─ firecrystal_week_config.json  # 4 groups, 9 tasks, 36 rewards, 16 chests
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
 │  ├─ gen_fire_crystal_leak_config.py # firecrystal leak config generator
+│  ├─ gen_firecrystal_week_config.py # firecrystal week config generator
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition patch
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
@@ -628,8 +657,8 @@ katmanı ile çalışır.
   1..700 / 701+) 5000 steel veya 10×100081 → 13×100083 ile 100083 satar.
   `features_live._start_barrack` doğal T11/T12 eğitim ve yükseltmelerini araştırılan
   crystal açılış teknolojisine bağlar (7007/8007/9007, 10006/11006/12006 → açılmadan
-  3503). Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 24. Limitler: Firecrystal
-  Week/mission kaynakları hâlâ generic `features_more` uçlarıdır.
+  3503). Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 24. Limitler: nakit hediyeler
+  oyun protokolü dışında gerçek ödeme gerektirir.
 - **Spar Laboratory (FireCrystalLab, activity 2602001-2602004):**
   `tools/spar_laboratory.py` + `tools/spar_laboratory_config.json` (4 faz; her biri
   2 görev, 5 hediye, 5-6-6-6 takas). Çizelge (estimated): kristal çağı çapası =
@@ -663,6 +692,31 @@ katmanı ile çalışır.
   başlangıç gününe göre seçilir (gün 1/155/225/323/491/701 → tablo 3/4/5/6/7/8).
   Legacy fixture'lar `features_more`'a delege edilir. Ayrıntı:
   `raporlar/PROJECT_STATUS.md` bölüm 26.
+- **Firecrystal Science Week (Firecrystal Week, protokoller 30311-30315):**
+  `tools/firecrystal_week.py` + `tools/firecrystal_week_config.json` (4 görev grubu,
+  9 haftalık görev, 36 görev ödülü, 16 integral sandığı). Doğal kapı: War Academy
+  337 lv >= 1 (client `build337` satırları blv 35'ten başlar; doğal ilk inşa artık
+  gerçek kuyrukla lv 35'e tamamlanır: lv 35..55 modül 37 [Fırın 35 + gün 225],
+  lv 56..70 modül 33 [gün 323], lv 71..80 modül 34 [gün 491]). Görevler: 105 giriş
+  günü 1/3/5, 134 intel görevi 10/20/40 (radar receive kancaları), 160 Polar Terror
+  5/15/30 (dünya march tip 3 zaferi kancası). Haftalık reset Pazartesi 00:00 UTC;
+  `tick` her UTC gününün ilk aktif isteğini giriş günü sayar ve
+  `notify_update_firecrystal_quest` push eder; 337 kurulunca login'de
+  `notify_firecrystal_quests` push edilir (taze/kilitli hesap 56 push kalır).
+  `req_get_firecrystal_quest_award` atomik olarak ücretsiz ödülü (integral 277 +
+  100083; integral id biriktirilir, backpack item'ı değildir) ve ücretli ekstra
+  ödülü (100083 + steel 106, yalnız `is_pay`) verir; reward_types 0 ikisi / 1
+  ücretsiz / 2 ücretli; hatalar 3503 bilinmeyen/kilitli, 901 tamamlanmamış, 40172
+  zaten alınmış. `req_get_firecrystal_chest_award` erişilebilir tüm alınmamış
+  sandıkları verir ve yeni verilen id'leri döner (yoksa 40173). Grup, Pazartesi
+  00:00 UTC sunucu günü + Timestamp condition_2 (ts < now) ile seçilir: g1 [225,322]
+  gift 300279; g3 [323,700] gift 300280; g4 [701+] gift 300350; g2 [323,9999]
+  fallback; hiçbiri yoksa (1,0). Haftalık ücretli hediye gerçek paradır
+  (PayCtrl/GiftCtrl, oyun protokolü yok), `is_pay` false kalır (`is_pay=true` ile
+  ekstra ödül yolu uygulandı ve test edildi). `firecrystal_points_config`
+  (100081=10, 100082=150, 100083=5) Alliance Mobilization "Fire Crystal Points"
+  tablosudur, kristal kaynağı değildir. Legacy fixture'lar `features_more`'a delege
+  edilir. Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 27.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -782,10 +836,13 @@ WOS-Private-Server/
 │  ├─ spar_laboratory_config.json   # 4 faz: görev, hediye, takas, çizelge
 │  ├─ fire_crystal_leak.py          # FireCrystalLeak (Flame and Fangs) 2705001
 │  ├─ fire_crystal_leak_config.json # 8 tablo, 76 mağaza satırı, tip-11 havuzu, çizelge
+│  ├─ firecrystal_week.py           # Firecrystal Science Week görevleri 30311-30315
+│  ├─ firecrystal_week_config.json  # 4 grup, 9 görev, 36 ödül, 16 sandık
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
 │  ├─ gen_fire_crystal_leak_config.py # firecrystal leak config üreticisi
+│  ├─ gen_firecrystal_week_config.py # firecrystal week config üreticisi
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition eki
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json

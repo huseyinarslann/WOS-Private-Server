@@ -36,8 +36,15 @@
 > 2705001, tip 2705): 8 tablo, 76 mağaza satırı, 10 tip-11 intel olayı, 610601 mağaza
 > para birimi + ek ödül + döngü sonu dönüşümü, radar ACTIVE havuzu, `notify_spar_leak_info`
 > / `req_spar_leak_buy`, audit/ledger, `test_natural_firecrystal_leak` **45** check.
+> Ardından **Firecrystal Science Week** (Firecrystal Week; 9 görev: 1/3/5 gün giriş,
+> 10/20/40 intel, 5/15/30 Polar Terror; 4 görev grubu, 4 integral sandığı, 100083/steel
+> ödülleri, haftalık Pazartesi UTC sıfırlama, `req_get_firecrystal_quest_award` /
+> `req_get_firecrystal_chest_award`, 40172/40173/901/3503); War Academy 337 doğal
+> inşası (ilk seviye 35, modül 37/33/34 kapıları) düzeltildi; `test_natural_firecrystal_week`
+> **48** check. Not: `firecrystal_points_config` (100081=10, 100082=150, 100083=5 puan)
+> Alliance Mobilization "Fire Crystal Points" içindir, 100083 kaynağı değildir.
 > Canlı 30101 sunucusu 31.12.2026 14:01'de yeniden açıldı (PID 16332; cihaz bağlı,
-> heartbeat akıyor). Ayrıntı bölüm 22-26.
+> heartbeat akıyor). Ayrıntı bölüm 22-27.
 
 ## Durum lejantı
 - ✅ Tamam (gerçek config + state + audit + test + mümkünse canlı doğrulama)
@@ -1067,6 +1074,144 @@
     süreci 14:01'deki kodla (PID 16332) çalışıyor; bu turdaki FireCrystalLeak modülü
     diskte ve repoda, yeniden başlatmada yüklenir (cihaz oturumu kesilmedi).
 
+### 27) Firecrystal Science Week (Firecrystal Week, protokoller 30311-30315) — 31.12.2026
+- **Client kanıtı:** `firecrystal_mission_config`: `integral_id=277`,
+  `lock_condition=[5,337,1]` (BuildingUnlock: War Academy 337 lv >= 1).
+  `firecrystal_mission_group` 4 satır (order 1..4):
+  grup 1 `[225,322]` gift 300279; grup 2 `[323,9999]` gift 300280; grup 3 `[323,700]`
+  + `condition_2 [39,1776643200]` gift 300280; grup 4 `[701,99999]` + `[39,1776643200]`
+  gift 300350. Client `GetMissionGroup()` (FirecrystalScienceTaskHelper) aktif haftanın
+  Pazartesi 00:00 UTC'sindeki `GetBattleFieldOpenDayByTime` gününü kullanır, grupları
+  `order` azalan sırada tarar, `condition` aralığı + `condition_2` (tip 39 Timestamp:
+  `ts < server_time`) tutan ilk grubu döndürür; hiçbiri tutmazsa (1,0). `LockConditionHelper`
+  Timestamp için `ts < GetServerTime()`; BuildingUnlock için `GetBuildingLevel(bid) >= lv`.
+  `firecrystal_mission_progress` 16 satır (dizi id 1..16): grup 1..4 × 4 sandık,
+  integral eşikleri 2/4/6/8, ödüller 100083 veya 106 steel (grup 1: 1→100083x20,
+  2→106x10000, 3→100083x30, 4→106x20000; grup 4: 35/20000/50/30000).
+  `firecrystal_mission_reward` 36 satır = 4 grup × 9 görev (1319412..1319420):
+  `reward` (ücretsiz) `[277 x1, 100083 x10/13/13/18]`, `extra_reward` (haftalık
+  ücretli hediye) `[100083 x aynı, 106 x 4000/6000/12000/8000]`.
+  `basic_task_config` kategori 33 (FirecrystalScienceWeekTask): 1319412-14 tip 105
+  num 1/3/5; 1319415-17 tip 134 num 10/20/40 (jump 40042); 1319418-20 tip 160 num
+  5/15/30 (jump 40028). Görev tipleri: 105 = kümülatif giriş günü, 134 = intel
+  görevi, 160 = Polar Terror (Japon "Fire Crystal Deep Exploration" rehberi + daily
+  config eşlemeleriyle doğrulandı). Client hata kodları: 40171
+  `err_firecrystal_repeat_purchase`, 40172 `err_firecrystal_already_rewarded`,
+  40173 `err_firecrystal_no_rewarded_chest`; genel 901 `err_quest_unfinish`, 3503.
+  `firecrystal_points_config` (100081=10, 100082=150, 100083=5) `AllianceMobilizationRead`
+  ve `AllianceMobilizationQuestDetailsPopupView` tarafından kullanılır (Alliance
+  Mobilization "Fire Crystal Points" görevleri); Firecrystal Week kaynağı değildir.
+- **Protokol (`FirecrystalScienceTaskCtrl`, `FirecrystalScienceTaskInfo`,
+  `FirecrystalScienceWeekTaskView/TaskItem/ProgressItem`):**
+  - `notify_firecrystal_quests {quests *quest(id), finishs *firecrystal_quest_reward(id),
+    integral, rewarded_chest_ids[], is_pay}`; client `quests` için `progress` alır,
+    `finishs` için progress=config.num + `is_free_rewarded/is_pay_rewarded` alır,
+    `_weekTaskGoal=integral`, `_rewardedChestIds=rewarded_chest_ids`, `_isPay=is_pay`.
+  - `notify_update_firecrystal_quest {quest{id, progress}}`; `notify_update_firecrystal_integral
+    {integral}`.
+  - `req_get_firecrystal_quest_award {quest_ids[]}` → `{code, reward_types *pair_int_int(),
+    finish_infos *firecrystal_quest_reward(id)}`. Client `finish_infos` ile görev
+    bayraklarını günceller; `reward_types` (map id→tip) UI'da 0=ücretsiz+ücretli,
+    1=sadece ücretsiz, 2=sadece ücretli ödül animasyonu için kullanılır.
+    `request_data`'yı client NetMsg ekler; liste birden fazla görevi toplu claim eder.
+  - `req_get_firecrystal_chest_award {}` → `{code, rewarded_chest_ids[]}`; istek id
+    taşımaz, erişilebilir tüm alınmamış sandıkları aktif grup için verir; yanıt o
+    istekte YENİ verilen sandık id'lerini döner (client bunları yerel listeye ekler ve
+    fly-tip açar).
+- **Config:** `tools/gen_firecrystal_week_config.py` → `tools/firecrystal_week_config.json`
+  (mission, groups 4, tasks 9, rewards 36, progress 16, rules; `meta.estimated`
+  `["login_day_activity_rule"]`; `meta.task_types` 105/134/160).
+- **`tools/firecrystal_week.py`:**
+  - State `data["firecrystal_week"] = {week_start (Pazartesi 00:00 UTC), progress:{tid:int},
+    finishs:{tid:{is_free_rewarded,is_pay_rewarded}}, integral:int,
+    rewarded_chest_ids:[int], is_pay:bool, login_days:[utc gün indeksi]}`.
+  - **Haftalık reset:** Pazartesi 00:00 UTC (`week_start` değişince); `tick` state'i
+    sıfırlar, eski özetle `firecrystal_week_reset` audit yazar ve yeni tam
+    `notify_firecrystal_quests` push eder (giriş günü ilerlemesi dahil).
+  - **Görev 105 (kümülatif giriş günü):** `tick` her UTC gününün ilk aktif isteğinde
+    `login_days`e günü ekler, aktif gruptaki tip 105 görevlerini gün sayısına göre
+    (1/3/5 tavan) ilerletir; değişenler için `notify_update_firecrystal_quest` +
+    `firecrystal_week_login_day` audit.
+  - **Görev 134 (intel):** `radar.h_intel_receive` (+1) ve `h_intel_receive_onekey`
+    (+len(ids)) → `on_daily_progress(st,"intel_mission", amount, now)`; görev ilerlemesi
+    (10/20/40 tavan), `firecrystal_week_progress` audit (`hook=intel_mission`) ve
+    `notify_update_firecrystal_quest` push. Radar günlük `intel_mission` sayacıyla aynı
+    anda tetiklenir.
+  - **Görev 160 (Polar Terror):** `features_live.tick` dünya haritası tip 3 (Polar
+    Terror) zaferinde `daily.add_progress("defeat_polar_terror",1)` yanında
+    `on_daily_progress(st,"defeat_polar_terror",1,now)`; ilerleme 5/15/30 tavan,
+    audit + push.
+  - **Ödül claim (`h_req_get_firecrystal_quest_award`):** doğal + bina 337 lv>=1 kapısı
+    (değilse 3503, state/audit yok); legacy non-natural `features_more`'a delege.
+    Atomik doğrulama: bilinmeyen görev 3503, tamamlanmamış 901
+    (`err_quest_unfinish`), tüm haklar alınmış 40172. Ücretsiz ödül `277` integral_id
+    ise `integral`e eklenir (backpack'e item olarak girmez), diğerleri
+    `experts._grant_pairs` ile verilir; ücretli `extra_reward` yalnız `is_pay=true`
+    ise verilir. Ücretsiz+ücretli birlikte → reward_type 0, sadece ücretsiz → 1,
+    sadece ücretli → 2. `notify_backpack_update`/`notify_resource_update` +
+    `notify_update_firecrystal_integral` push; `firecrystal_week_quest_award` audit.
+  - **Sandık (`h_req_get_firecrystal_chest_award`):** aktif grubun integral eşiği
+    karşılanan ve alınmamış sandıklarını toplu verir; yoksa 40173; 277/106/100083
+    grant, `rewarded_chest_ids` güncelleme, `firecrystal_week_chest_award` audit,
+    yeni id listesi döner.
+  - **Login push:** doğal + bina 337 lv>=1 ise `notify_firecrystal_quests` (taze/kilitli
+    hesap 56 push kalır; 337 açılınca +1); `init_pushes` read-only state yaratmaz.
+  - **`is_pay`:** haftalık ücretli hediye (gift 300279/300280/300350) PayCtrl/GiftCtrl
+    üzerinden gerçek para satın alımıdır; oyun protokolünde satın alma ucu yoktur, bu
+    yüzden `is_pay` doğal akışta false kalır (nakit ödeme entegrasyonu yok). Ödeme
+    sağlanırsa `extra_reward` claim yolu hazır ve test edilmiştir (state üzerinden
+    `is_pay=true`).
+- **War Academy 337 doğal inşası (`features_live.py`):** client `build337` satırları
+  `blv 35..80` olduğundan (lv1 yok) ilk inşada hedef seviye `min(levels)=35` yapılır;
+  `unlock_condition=[32,mod]` doğal kapısı: lv 35..55 modül 37 (`FirecrystalScience`,
+  F35 + gün 225), lv 56..70 modül 33 (gün 323), lv 71..80 modül 34 (gün 491);
+  F35 öncesi veya gün 225 öncesi 337 → 3503. `pre [301,35]`, maliyet lv35 boş, süre
+  2s (ölçekli 1s) gerçek kuyrukla `lv=35` olarak tamamlanır. Mevcut F80/legacy
+  kurulumları etkilenmez (`is_new_build` dalı).
+- **Entegrasyon:** `mock_server.py` import + init `fcweek_pushes` + tick; `radar.py`
+  intel hook push'ları; `features_live.py` Polar hook push'ları + build337; `smoke_handlers.py`
+  allowlist 901/40171/40172/40173; güncellenen testler: `test_natural_refine_science`
+  (gün 226 restart 61→62, gün 702 restart 62→63: +1 `notify_firecrystal_quests`),
+  `test_natural_spar_laboratory` (radar finish_all test bölümünde FireCrystalLeak
+  aktif saatlerinde tip-11 havuzu yerine test-local `radar_override` ile seviye havuzu
+  kullanılır; 47 check korunur).
+- **`tools/test_natural_firecrystal_week.py` → PASS 48:** config (mission/4 grup/9
+  görev/36 ödül/16 sandık); `week_start` Pazartesi UTC sınırları; grup seçimi gün
+  224/225/322/323/700/701/99999 + Timestamp condition (ts öncesi/eşit/sonrası);
+  unlock 337 lv kapısı; read-only payload/init; tick gün 1..6 login ilerlemesi
+  (1/1/1→1/2/2→…→1/3/5, aynı gün tekrar yok), Pazartesi reset + audit + tam payload;
+  HTTP doğal: gün 1 56 push, kilitli 3503, gün 226+Monday 226 grup1; 337 F34→3503,
+  F35+kuyruk→lv35, heartbeat sonrası state+3 update push; init +1 payload; sandık
+  40173→claim; 1319412 ücretsiz (integral 1, 100083+10, audit/push), tekrar 40172,
+  eksik 901, bilinmeyen/boş 3503; radar receive intel hook 1319415..17=1/1/1 + 3 push;
+  doğrudan intel hook +9/+10/+20 tavanlar; polar hook +3/+2; **gerçek Polar Terror
+  world march (tip 3) zaferi** → 1319418=5 tavan, 1319419/20=6, 2 push + audit;
+  toplu intel claim (integral 4), sandık 1,2 (100083+20, steel+10000), tekrar 40173;
+  `is_pay=true` pay-only 1319412 → tip 2 (steel+4000), both 1319414 → tip 0
+  (100083+20, steel+8000, integral 5); mid-week init payload; 1319418 both → integral 6;
+  sandık 3 (100083+30); audit sayıları; restart state + init; aynı gün login tekrarı yok;
+  HTTP haftalık reset (stale week_start heartbeat) + audit + tam payload; legacy
+  delegasyon code 0 + state/audit/notify yok.
+- **Regresyon:** `test_natural_firecrystal_leak` 45, `test_natural_refine_science` 51,
+  `test_natural_spar_laboratory` 47, `test_natural_spar_purify` 60,
+  `test_natural_unlock_module` 51, `test_natural_midgame` 23, `test_natural_early_game`
+  94, `test_natural_guards` 73, `test_new_player_start` 50, `test_fresh_e2e` 52,
+  `test_economy_db` 60, `test_research` 34, `test_radar` 25, `test_natural_arena_slg`
+  60, `test_natural_guide` 42, `test_natural_snow_guide` 37, `test_garden_activity` 34,
+  `test_event_calendar` 14, `smoke_handlers` 2082/2082 (legacy + natural) PASS.
+- **Limitler / dürüst notlar:**
+  - Giriş günü kuralı `estimated`: UTC gününün ilk aktif isteği "giriş günü" sayılır
+    (rehber kümülatif giriş günü diyor; gerçek sunucu login anını ayrı tutuyorsa yalnız
+    bu zamanlama nüansı değişir).
+  - Haftalık ücretli hediye gerçek para (PayCtrl/GiftCtrl) gerektirir; oyun içi
+    protokolü yoktur, `is_pay` doğal akışta false kalır; ücretli ödül claim kodu
+    `is_pay=true` iken test edildi.
+  - `firecrystal_mission_reward` grup 2/3/4 ödülleri config'ten birebir; grup 2 ve 3
+    aynı ödül içerikli (13 adet 100083), farkları gift/koşul.
+  - Canlı 30101 süreci 14:01'deki kodla (PID 16332) çalışıyor; FireCrystalLeak ve
+    Firecrystal Week modülleri diskte ve repoda, yeniden başlatmada yüklenir (cihaz
+    oturumu kesilmedi).
+
 ## Sistem matrisi (özet)
 
 | Alan | Durum | Not / Kanıt |
@@ -1079,7 +1224,7 @@
 | Kaynak üretimi / offline birikim | 🟡 | `economy.py` çalışıyor; output katsayıları `estimated` (client config'te yok) |
 | Survivor atama/çalışma | ✅/🟡 | doğrulama + push + audit; `guide.py` Survivors_Join gerçek yatak (308/102) şartıyla 0/2/3 survivor ekler, Plot_StoryLine step 8 4. survivor'ı öldürür; hastane/ileri cure akışı geniş test bekliyor |
 | Araştırma ağacı | ✅/🟡 | `research.py` config maliyet/süre/ön koşul + tick; 10011 doğal test; tüm ağaç geniş test bekliyor |
-| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Kaynak/kapı (bölüm 24): `spar_purify.py` (bina 336; günlük 9 kademe → 100081, haftalık 100082, %50 ilk işlem indirimi, 10051-10055 kodları), mağaza 1101 (106/100081 → 100083, `count`, gün 225 açılışı, ürün `refresh_condition`), bina 336 gün 155 kapısı, kışla T11/T12 eğitim/yükseltme kapısı (7007/8007/9007, 10006/11006/12006); `test_natural_spar_purify` **60**; Spar Laboratory etkinliği (bölüm 25): `spar_laboratory.py` + `spar_laboratory_config.json` (activity 2602001-2602004, 4 faz × 48s, görev 137/122, hediye 500 elmas → 720001, takaslar, `notify_spar_laboratory_*`, 9951-9956 kodları, radar/toplama kancaları, audit/ledger); `test_natural_spar_laboratory` **47**; FireCrystalLeak (bölüm 26): `fire_crystal_leak.py` + `fire_crystal_leak_config.json` (activity 2705001 tip 2705, 8 tablo, 76 mağaza satırı, 10 tip-11 intel olayı, 610601 mağaza + ek ödül + döngü sonu dönüşümü, 10201/10202/51/3503, radar ACTIVE havuzu 2 tip-11, audit/ledger, legacy delegasyon); `test_natural_firecrystal_leak` **45**. Kalan: Firecrystal Week/mission (100083), UI sıralama/help update testi |
+| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Kaynak/kapı (bölüm 24): `spar_purify.py` (bina 336; günlük 9 kademe → 100081, haftalık 100082, %50 ilk işlem indirimi, 10051-10055 kodları), mağaza 1101 (106/100081 → 100083, `count`, gün 225 açılışı, ürün `refresh_condition`), bina 336 gün 155 kapısı, kışla T11/T12 eğitim/yükseltme kapısı (7007/8007/9007, 10006/11006/12006); `test_natural_spar_purify` **60**; Spar Laboratory etkinliği (bölüm 25): `spar_laboratory.py` + `spar_laboratory_config.json` (activity 2602001-2602004, 4 faz × 48s, görev 137/122, hediye 500 elmas → 720001, takaslar, `notify_spar_laboratory_*`, 9951-9956 kodları, radar/toplama kancaları, audit/ledger); `test_natural_spar_laboratory` **47**; FireCrystalLeak (bölüm 26): `fire_crystal_leak.py` + `fire_crystal_leak_config.json` (activity 2705001 tip 2705, 8 tablo, 76 mağaza satırı, 10 tip-11 intel olayı, 610601 mağaza + ek ödül + döngü sonu dönüşümü, 10201/10202/51/3503, radar ACTIVE havuzu 2 tip-11, audit/ledger, legacy delegasyon); `test_natural_firecrystal_leak` **45**; Firecrystal Science Week (bölüm 27): `firecrystal_week.py` + `firecrystal_week_config.json` (9 görev: 105 giriş 1/3/5, 134 intel 10/20/40, 160 Polar Terror 5/15/30; 4 grup × 9 ödül (ücretsiz 277+100083, ücretli ekstra 100083+steel); 4 integral sandığı 2/4/6/8; Pazartesi UTC reset; `req_get_firecrystal_quest_award` / `req_get_firecrystal_chest_award`; 40172/40173/901/3503; radar intel + Polar Terror + tick login kancaları; War Academy 337 doğal ilk inşa lv35 + modül 37/33/34 kapıları); `test_natural_firecrystal_week` **48**. Kalan crystal: `firecrystal_points_config` Alliance Mobilization puanlarıdır (100083 kaynağı değil); UI sıralama/help update testi |
 | Kahraman seviye/yıldız/yetenek/çağırma/search | ✅ | client hero_level + Hero EXP 107; shard ile recruit/star; ücretsiz 5 + epik; skill modülü |
 | Hero gear doğal kaynağı + giyme/güçlendirme | ✅/🟡 | `arena.py` 800038 drop → `equipment.common_gear` (backpack değil) + `equip_common` push; `features.py` uid=0/eid giyme + `hero_gear.py` common gear ile XP güçlendirme; test 8. `quick_wear` doğal 3503; break/temper ileri mekanikleri legacy |
 | Kışla / asker eğitimi | ✅/🟡 | 321-323 T1 config maliyet/süre; hastane/ileri seviye doğal akışı `test_natural_midgame` ile F10/F13/F18 doğrulandı; T11/T12 doğal kapısı (spar 7007/8007/9007, refine 10006/11006/12006) `test_natural_spar_purify` 60 ile doğrulandı (legacy serbest) |
@@ -1103,7 +1248,7 @@
 | Erken Snowstorm rehberi | ✅/🟡 | `snow_guide.py` + `snow_guide_config.json`: iki dalga (Fırın 3 cutscene → 3600s, Fırın 6 → 86400s), gerçek görev/ödül configleri, `notify_snow_guide_info`/`notify_update_snowquest`/`notify_snow_end`, `req_get_snow_guide_reward`, fail/auto-success; test 37. Kaynak görev eşlemesi (wood 10000/coal 200000) `estimated`; gerçek istemci UI doğrulaması Android engeli nedeniyle bekliyor |
 | Guide/tutorial | ✅/🟡 | Doğal state `notify_guide_init` boş başlar, `req_guide_set_step` gerçek adım kaydı (137 guide max step, +1, idempotent, audit, restart); `req_guide_come_survivor` (3 seçenek, yatak 308/102 şartı, push) + `req_guide_dead_survivor` (Plot_StoryLine step 8); `test_natural_guide` 42. Legacy fixture eski tamam-işaretli davranışı korur. Gerçek istemcide snow/guide UI doğrulaması Android engeli nedeniyle bekliyor |
 | Android istemci doğrulaması | 🟡 | Cihaz (`com.gof.global` 1.35.46) 31.12.2026 02:20–02:50 arası 30101'e bağlanıp oynadı (`__main__`/unlock_module recursion düzeltmesi sonrası, heartbeat + oyun içi istekler kesintisiz, stderr 0); 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafında tamamlanmadı; Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ı içerik tamamlandıktan sonra yeniden test edilecek; doğal Fırın 1 redirect E2E hâlâ cihaz yönlendirmesi bekliyor (aşağıya bakın) |
-| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: runtime commitleri `e90ade8` (hero gear), `51228e5` (raporlar + generator taslağı), `58265eb` (iki dilli README); `d0490d1` ile crystal bilimleri gerçek modülü (`refine_science.py` + `refine_science_config.json`, `mock_server.py`/`live_state.py` entegrasyonu) ve `raporlar/` klasörü (`README.md`, `PROJECT_STATUS.md`, `DURUM_RAPORU.md`; eski kök `PROJECT_STATUS.md` ve `docs/DURUM_RAPORU.md` kaldırıldı); `f34cf60` ile crystal kaynakları + T11/T12 kışla kapısı (`spar_purify.py`, `spar_purify_config.json`, `shop_catalog.json`, `features_live.py`, `features_gameplay.py`, `mock_server.py`, `refine_science.py`, `gen_spar_purify_config.py`, `gen_shop_sp_fields.py`) ve güncel raporlar; `4d90eca` ile Spar Laboratory etkinliği (`spar_laboratory.py`, `spar_laboratory_config.json`, `gen_spar_laboratory_config.py`, `features_live.py`/`radar.py`/`mock_server.py` kancaları, test 47) ve güncel raporlar push edildi; FireCrystalLeak modülü (`fire_crystal_leak.py`, `fire_crystal_leak_config.json`, `gen_fire_crystal_leak_config.py`, radar/mock_server kancaları, test 45) bu commit ile push edildi (31.12.2026) |
+| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: runtime commitleri `e90ade8` (hero gear), `51228e5` (raporlar + generator taslağı), `58265eb` (iki dilli README); `d0490d1` ile crystal bilimleri gerçek modülü (`refine_science.py` + `refine_science_config.json`, `mock_server.py`/`live_state.py` entegrasyonu) ve `raporlar/` klasörü (`README.md`, `PROJECT_STATUS.md`, `DURUM_RAPORU.md`; eski kök `PROJECT_STATUS.md` ve `docs/DURUM_RAPORU.md` kaldırıldı); `f34cf60` ile crystal kaynakları + T11/T12 kışla kapısı (`spar_purify.py`, `spar_purify_config.json`, `shop_catalog.json`, `features_live.py`, `features_gameplay.py`, `mock_server.py`, `refine_science.py`, `gen_spar_purify_config.py`, `gen_shop_sp_fields.py`) ve güncel raporlar; `4d90eca` ile Spar Laboratory etkinliği (`spar_laboratory.py`, `spar_laboratory_config.json`, `gen_spar_laboratory_config.py`, `features_live.py`/`radar.py`/`mock_server.py` kancaları, test 47) ve güncel raporlar push edildi; `44aaa87` ile FireCrystalLeak modülü (`fire_crystal_leak.py`, `fire_crystal_leak_config.json`, `gen_fire_crystal_leak_config.py`, radar/mock_server kancaları, test 45) push edildi; Firecrystal Science Week modülü (`firecrystal_week.py`, `firecrystal_week_config.json`, `gen_firecrystal_week_config.py`, radar/features_live/mock_server kancaları, War Academy 337 doğal inşası, test 48) bu commit ile push edildi (31.12.2026) |
 
 ## Android engeli (31.12.2026)
 - Cihaz: TECNO KI7, `com.gof.global` 1.35.46 (`versionCode=401`), ADB `1005954355102605`,
@@ -1139,16 +1284,19 @@
   Doğal Fırın 1 (redirect ile 30102) E2E'si henüz yapılmadı.
 
 ## Sonraki öncelikler (sırayla)
-0. **Crystal devamı**: (a) Firecrystal Week/mission (`firecrystal_mission_config/group/
-   progress/reward`, `firecrystal_points_config`, `fire_crystal_*` → 100083 ek kaynağı)
-   gerçek modül olarak bağlanmalı; (b) `refine_technology_tree` / `firecrystal_technology_tree`
-   UI sıralaması testi, `notify_..._research_update` (alliance help) ve
-   `notify_spar_laboratory_preview` akışı ileride doğrulanmalı; (c) Spar Laboratory görev
-   tetikleyicileri (137/122), faz çizelgesi ve FireCrystalLeak çizelgesi `estimated` —
-   gerçek sunucu davranışı doğrulandıkça güncellenebilir; (d) diğer mağazaların ürün
-   `refresh_condition` koşulları (stove günü, timestamp vb.) istenirse 1101 modeliyle
-   genişletilebilir. FireCrystalLeak (bölüm 26) tamamlandı; kalan crystal boşluğu
-   Firecrystal Week/mission ve 100083 ek kaynaklarıdır.
+0. **Crystal devamı**: FireCrystalLeak (bölüm 26) ve Firecrystal Science Week (bölüm 27)
+   tamamlandı; 100083 kaynakları (Spar Purify 100081, mağaza 1101, Spar Laboratory,
+   Flame and Fangs mağazası 610601, Firecrystal Week görev/sandıkları) gerçek config ile
+   bağlı. Kalanlar: (a) `refine_technology_tree` / `firecrystal_technology_tree` UI
+   sıralaması testi, `notify_..._research_update` (alliance help) ve
+   `notify_spar_laboratory_preview` akışı ileride doğrulanmalı; (b) Spar Laboratory görev
+   tetikleyicileri (137/122), faz çizelgesi, FireCrystalLeak çizelgesi ve Firecrystal Week
+   giriş günü kuralı `estimated` — gerçek sunucu davranışı doğrulandıkça güncellenebilir;
+   (c) Firecrystal Week haftalık ücretli hediyesi gerçek para (PayCtrl/GiftCtrl) olduğundan
+   `is_pay` doğal akışta false; ödeme sağlayıcı entegrasyonu yok; (d) diğer mağazaların
+   ürün `refresh_condition` koşulları (stove günü, timestamp vb.) istenirse 1101 modeliyle
+   genişletilebilir. Not: `firecrystal_points_config` Alliance Mobilization "Fire Crystal
+   Points" puanlarıdır (100081=10, 100082=150, 100083=5), ayrı bir 100083 kaynağı değildir.
 1. **Android E2E**: 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafından tamamlanınca
    Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ını logcat + payload ile yeniden
    test et; cihaz yönlendirmesi/root erişimi sağlandığında 30102'de izole doğal state
@@ -1182,12 +1330,15 @@
   `--midgame-start` legacy fixture korunuyor; testler ayrı state/port kullanır. **30101
   sunucusu 31.12.2026 14:01'de yeniden açıldı** (PID 16332, `listening on 0.0.0.0:30101`,
   log `%TEMP%\opencode\wos_30101_run3.log`, err 0 byte; cihaz bağlı ve heartbeat akıyor).
-  Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_laboratory ve FireCrystalLeak
-  modülleri diskte ve repoda olup bir sonraki yeniden başlatmada yüklenir (cihaz oturumu
-  kesilmedi). FireCrystalLeak çizelgesi `estimated` (gün 155 çapası, haftalık 12h/48h/24h
-  + 84h boşluk); `event_expired_item_exchange` dönüşüm oranı alan adı/systemconfig
-  deseninden yorumlandı (kalan 610601 x1 → 100113/100013 x1); radar tip-11 havuzu
-  `intel_config.power_level` sınırına tabidir (düşük güçte 2 yerine 1 olay olabilir).
+  Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_laboratory, FireCrystalLeak ve
+  Firecrystal Science Week modülleri diskte ve repoda olup bir sonraki yeniden
+  başlatmada yüklenir (cihaz oturumu kesilmedi). FireCrystalLeak çizelgesi `estimated`
+  (gün 155 çapası, haftalık 12h/48h/24h + 84h boşluk); `event_expired_item_exchange`
+  dönüşüm oranı alan adı/systemconfig deseninden yorumlandı (kalan 610601 x1 →
+  100113/100013 x1); radar tip-11 havuzu `intel_config.power_level` sınırına tabidir
+  (düşük güçte 2 yerine 1 olay olabilir). Firecrystal Week giriş günü kuralı
+  `estimated` (UTC gününün ilk aktif isteği); haftalık ücretli hediye gerçek para
+  satın alımıdır, oyun protokolü yoktur (`is_pay` doğal akışta false).
 - Crystal bilimleri (bölüm 23-24): `gen_refine_science_config.py`, `gen_spar_purify_config.py`,
   `gen_shop_sp_fields.py` çalıştırıldı; `refine_science_config.json`, `spar_purify_config.json`
   üretildi, `shop_catalog.json` güncellendi. Doğal hesapta 100082 (super purify) ve 100083
@@ -1228,10 +1379,12 @@ python -X utf8 tools\test_natural_refine_science.py
 python -X utf8 tools\test_natural_spar_purify.py
 python -X utf8 tools\test_natural_spar_laboratory.py
 python -X utf8 tools\test_natural_firecrystal_leak.py
+python -X utf8 tools\test_natural_firecrystal_week.py
 # crystal bilimleri config üreticileri (client chunk decompile önbelleği gerekir)
 python -X utf8 tools\gen_refine_science_config.py
 python -X utf8 tools\gen_spar_purify_config.py
 python -X utf8 tools\gen_spar_laboratory_config.py
 python -X utf8 tools\gen_fire_crystal_leak_config.py
+python -X utf8 tools\gen_firecrystal_week_config.py
 python -X utf8 tools\gen_shop_sp_fields.py
 ```
