@@ -103,6 +103,19 @@ a SQLite record/audit layer.
   unaffected and build times stay real-time. `test_natural_furnace20_pack.py`
   **14** checks; all 45 `test_natural_*.py` and the updated
   `test_new_player_start.py` (51), `test_furniture.py` (41) pass.
+- **Nox emulator attempt (section 55):** The installed NoxPlayer 7.0.6.2
+  default VM (`127.0.0.1:62001`, Android 7.1.2, root, abilist
+  `x86,armeabi-v7a,armeabi`) cannot install the arm64-v8a-only game APK
+  (`adb install-multiple com.gof.global.apk config.arm64_v8a.apk` ->
+  `INSTALL_FAILED_NO_MATCHING_ABIS`, res=-113). A 64-bit Nox instance
+  (Multi-Drive -> Android 9 64bit / Android 7 64bit, ROM download) is
+  required. `tools/nox_setup.py` was added and verified on the 32-bit VM:
+  it writes `/system/etc/hosts` (login/gateway/CDN domains -> PC IP) and the
+  idempotent `iptables -t nat OUTPUT --dport 30101 DNAT <pc>:30101` rule;
+  hosts_ok=True, iptables_ok=True and a `toybox nc` connection to
+  `gof-login-formal-ga.centurygame.com:30101` reached the live server. Nox's
+  bundled adb (v36) regenerated `~/.android/adbkey`, so the physical phone
+  now shows `unauthorized` under platform-tools adb (RSA prompt on phone).
 - **Furniture:** `req_create_furniture` / `req_upgrade_furniture` with real
   costs driven by `furnitureinfo` + `build<bid>` caps (215 furniture items,
   2195 levels).

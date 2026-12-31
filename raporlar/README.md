@@ -470,3 +470,12 @@ dosyasının ilk bölümüne bakın.
   `backups\20270101_furnace20_pack\`). `test_natural_furnace20_pack` 14; 45/45
   `test_natural_*.py` PASS. Not: depo kapasitesi üstü stokta pasif üretim 0
   (mevcut kural), inşaat süreleri gerçek zamanlı.
+- **Nox emülatör denemesi (bölüm 55, 01.01.2027):** Kurulu NoxPlayer 7.0.6.2
+  varsayılan VM'i (127.0.0.1:62001, Android 7.1.2, root, abilist
+  x86,armeabi-v7a,armeabi) arm64-v8a-only APK'yı kuramıyor
+  (`INSTALL_FAILED_NO_MATCHING_ABIS`). Multi-Drive'dan 64-bit instance
+  (Android 9 64bit / Android 7 64bit) gerekli. `tools/nox_setup.py` eklendi ve
+  32-bit VM'de doğrulandı (hosts + iptables DNAT 30101 → 192.168.1.107,
+  hosts_ok/iptables_ok True; `toybox nc` login domaini canlı sunucuya ulaştı).
+  Nox adb'si `~/.android/adbkey` dosyasını yenilediği için telefon
+  platform-tools adb'de `unauthorized` (telefonda RSA onayı gerekebilir).
