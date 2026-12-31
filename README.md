@@ -83,6 +83,26 @@ a SQLite record/audit layer.
   `systemconfig.init_item` resources/items, 4 guide survivors (2 beds) and 1
   starting hero (50006); `--midgame-start` is used for the legacy Furnace-22
   fixture.
+- **Furnace-20 start pack (section 54):** New natural accounts additionally
+  receive a one-time resource pack (food 102 +87,220,000, wood 103
+  +89,097,090, coal 104 +18,029,270, iron 105 +4,431,610; diamonds 0 and Hero
+  EXP 500 stay at `init_item`) computed by `tools/gen_furnace20_pack.py` →
+  `tools/furnace20_pack.json` from the real `build_levels.json` costs of
+  Furnace 1→20 plus every prerequisite building level (71 upgrades: 301×19,
+  302×1, 303×3, 304×5, 305×6, 308×1, 318×1, 321×7, 323×9, 325×19; final levels
+  301:20 325:19 323:9 321:7 305:6 304:5 303:3 308:2). The pack only grants
+  resources: all 71 upgrades still cost/time/preCond through the normal
+  `req_upgrade_building` flow (test walks all 71 and ends at Furnace 20 with
+  exactly the init_item amounts left). `new_player_seed.seed_new_player`
+  applies it and records `data["furnace20_pack"]`; existing natural accounts
+  without the pack get it once via `new_player_seed.ensure_start_pack`
+  (`live_state.ensure_seed`, audit `furnace20_start_pack`; legacy fixtures are
+  untouched). Honest note: the existing Storehouse capacity rule caps city
+  production at 0 while stocks exceed the lv1 capacity (100k), so passive
+  production pauses until the pack is spent; quest/event rewards are
+  unaffected and build times stay real-time. `test_natural_furnace20_pack.py`
+  **14** checks; all 45 `test_natural_*.py` and the updated
+  `test_new_player_start.py` (51), `test_furniture.py` (41) pass.
 - **Furniture:** `req_create_furniture` / `req_upgrade_furniture` with real
   costs driven by `furnitureinfo` + `build<bid>` caps (215 furniture items,
   2195 levels).

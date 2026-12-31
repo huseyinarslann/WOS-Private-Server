@@ -459,3 +459,14 @@ dosyasının ilk bölümüne bakın.
   test 15). Cihazda tutorial takılmadan ilerledi: `guide 100101=9`,
   `dead_done=true`, survivors [1,2,4], Fırın 2, bina 302/305, logcat'te yeni
   LuaException/HandleGuideError yok (log `backups\20270101_guide_store_fix\`).
+- **Fırın 20 başlangıç kaynak paketi (bölüm 54, 01.01.2027 01:57):** Yeni doğal
+  hesaplar `init_item` üzerine `tools/furnace20_pack.json` paketini alır
+  (`gen_furnace20_pack.py`; `build_levels.json` gerçek maliyetleriyle Fırın 1→20
+  + ön koşullar = 71 yükseltme): yiyecek +87,220,000, odun +89,097,090, kömür
+  +18,029,270, demir +4,431,610 (elmas 0, Hero EXP 500 kalır). Binalar gerçek
+  `req_upgrade_building` ile yükseltilir (71 adım testi Fırın 20'de biter).
+  Mevcut doğal hesaba bir kez eklendi (`ensure_start_pack`, audit
+  `furnace20_start_pack`); canlı sunucu **PID 3584** (state yedeği
+  `backups\20270101_furnace20_pack\`). `test_natural_furnace20_pack` 14; 45/45
+  `test_natural_*.py` PASS. Not: depo kapasitesi üstü stokta pasif üretim 0
+  (mevcut kural), inşaat süreleri gerçek zamanlı.
