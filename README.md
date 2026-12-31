@@ -261,6 +261,32 @@ a SQLite record/audit layer.
   (100081=10, 100082=150, 100083=5) is the Alliance Mobilization Fire Crystal
   Points table, not a crystal source. Legacy fixtures delegate to
   `features_more`. Details: `raporlar/PROJECT_STATUS.md` section 27.
+- **Polar Expedition / Journey of Light (activity 2937001, type 2937):**
+  `tools/polar_expedition.py` + `tools/polar_expedition_config.json` (4 teams,
+  8 h flights, 5-day exploration + 1-day treasure collection, 6 reward-box
+  groups and 5 gift groups by server day, chests 700016..700019, 14 milestone
+  rewards per group, drops 801205/801206/801207). Schedule (estimated; the
+  client has no calendar anchor and guides call it irregular): 60-day cycle
+  anchored at server day 7 -> explore days 7..11 (432000 s, stage 2), collect
+  day 12 (86400 s, stage 3), 54-day gap. Team 1 is auto-unlocked; team 2 costs
+  2000 diamonds, team 3 10000 diamonds, team 4 is a real-money pack (3503);
+  `req_polar_expedition_unlock/start/start_all/speed_up/speed_up_all/get_chest/
+  get_all_chest/get_times_reward/merge_chest/get_daily_reward` (tags
+  20301..20310) plus `notify_polar_expedition_info` / `notify_polar_expedition_
+  update`. One Pocket Watch (700020) removes 3600 s; flights complete by tick
+  into 700016/700017 (90/10 drop 801207) and increment `num`; chest claims move
+  them to the backpack. Natural `req_use_item` opens 700016..700019 with the
+  active group's chest_reward; `merge_chest` turns 3x700016 -> 700017 (drop
+  801205) and 3x700017 -> 700018 (75%) / 700019 (25%) (drop 801206). Daily free
+  watch once per UTC day in stage 2; milestones pay at 3..900 completed
+  flights; errors 16651..16663. At event end all remaining chests (backpack,
+  unclaimed team item_maps, in-flight) auto-open with the cycle group rewards
+  (`polar_expedition_settle` audit); watches stay in the backpack. Fresh
+  accounts and all existing day-1/155/225/702 flows keep their init push counts;
+  days 7..12 / 67..72 ... add `notify_polar_expedition_info`. Legacy fixtures
+  delegate to the captured features_more / legacy_cleanup handlers (the 5
+  former cleanup reward endpoints stay 3503 on legacy). Details:
+  `raporlar/PROJECT_STATUS.md` section 28.
 - **Reports (Turkish):** `raporlar/` contains `README.md` (index),
   `PROJECT_STATUS.md` (completed/remaining work, tests, risks) and
   `DURUM_RAPORU.md` (analysis + status report).
@@ -381,11 +407,14 @@ WOS-Private-Server/
 │  ├─ fire_crystal_leak_config.json # 8 tables, 76 store rows, type-11 pool, schedule
 │  ├─ firecrystal_week.py           # Firecrystal Science Week tasks 30311-30315
 │  ├─ firecrystal_week_config.json  # 4 groups, 9 tasks, 36 rewards, 16 chests
+│  ├─ polar_expedition.py           # Polar Expedition / Journey of Light 2937001
+│  ├─ polar_expedition_config.json  # 4 teams, chests, drops, milestones, schedule
 │  ├─ gen_refine_science_config.py  # crystal sciences config generator (client chunks)
 │  ├─ gen_spar_purify_config.py     # spar purify config generator
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config generator
 │  ├─ gen_fire_crystal_leak_config.py # firecrystal leak config generator
 │  ├─ gen_firecrystal_week_config.py # firecrystal week config generator
+│  ├─ gen_polar_expedition_config.py # polar expedition config generator
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition patch
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json
@@ -717,6 +746,31 @@ katmanı ile çalışır.
   (100081=10, 100082=150, 100083=5) Alliance Mobilization "Fire Crystal Points"
   tablosudur, kristal kaynağı değildir. Legacy fixture'lar `features_more`'a delege
   edilir. Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 27.
+- **Polar Expedition / Journey of Light (activity 2937001, tip 2937):**
+  `tools/polar_expedition.py` + `tools/polar_expedition_config.json` (4 ekip,
+  8 saatlik uçuş, 5 gün keşif + 1 gün sandık toplama, server gününe göre 6
+  ödül kutusu grubu ve 5 hediye grubu, 700016..700019 sandıkları, grup başına
+  14 sefer ödülü, 801205/801206/801207 düşüşleri). Çizelge (estimated; client
+  config'te takvim çapası yok, rehberler "irregular" der): 60 günlük döngü gün 7
+  çapası → gün 7..11 keşif (432000s, stage 2), gün 12 toplama (86400s, stage 3),
+  54 gün boşluk. Ekip 1 otomatik açık; ekip 2 2000 elmas, ekip 3 10000 elmas,
+  ekip 4 nakit paket (3503). `req_polar_expedition_unlock/start/start_all/
+  speed_up/speed_up_all/get_chest/get_all_chest/get_times_reward/merge_chest/
+  get_daily_reward` (tag 20301..20310) + `notify_polar_expedition_info` /
+  `notify_polar_expedition_update`. Bir Pocket Watch (700020) 3600s kısaltır;
+  uçuşlar tick ile 700016/700017 sandığına döner (drop 801207 %90/%10) ve
+  `num` artar; sandık alma backpack'e taşır. Doğal `req_use_item` 700016..700019
+  sandıklarını aktif grubun chest_reward'ıyla açar; `merge_chest` 3x700016 →
+  700017 (drop 801205) ve 3x700017 → 700018 (%75) / 700019 (%25) (drop 801206).
+  Günlük ücretsiz watch stage 2'de UTC günü başına 1; sefer ödülleri 3..900
+  tamamlanan uçuşta; hatalar 16651..16663. Etkinlik sonunda kalan tüm sandıklar
+  (backpack, alınmamış ekip item_map'leri, uçuştaki ekipler) döngü grubunun
+  ödülleriyle otomatik açılır (`polar_expedition_settle` audit); watch'lar
+  backpack'te kalır. Taze hesap ve mevcut gün 1/155/225/702 akışları init push
+  sayılarını korur; gün 7..12 / 67..72 ... +1 `notify_polar_expedition_info`
+  alır. Legacy fixture'lar yakalanan features_more / legacy_cleanup
+  handler'larına delege edilir (eski 5 cleanup ödül ucu legacy'de 3503 kalır).
+  Ayrıntı: `raporlar/PROJECT_STATUS.md` bölüm 28.
 - **Raporlar (Türkçe):** `raporlar/` klasöründe `README.md` (dizin),
   `PROJECT_STATUS.md` (tamamlanan/kalan işler, testler, riskler) ve
   `DURUM_RAPORU.md` (analiz + durum raporu) bulunur.
@@ -838,11 +892,14 @@ WOS-Private-Server/
 │  ├─ fire_crystal_leak_config.json # 8 tablo, 76 mağaza satırı, tip-11 havuzu, çizelge
 │  ├─ firecrystal_week.py           # Firecrystal Science Week görevleri 30311-30315
 │  ├─ firecrystal_week_config.json  # 4 grup, 9 görev, 36 ödül, 16 sandık
+│  ├─ polar_expedition.py           # Polar Expedition / Journey of Light 2937001
+│  ├─ polar_expedition_config.json  # 4 ekip, sandıklar, düşüşler, ödüller, çizelge
 │  ├─ gen_refine_science_config.py  # crystal bilimleri config üreticisi (client chunk)
 │  ├─ gen_spar_purify_config.py     # spar purify config üreticisi
 │  ├─ gen_spar_laboratory_config.py # spar laboratory config üreticisi
 │  ├─ gen_fire_crystal_leak_config.py # firecrystal leak config üreticisi
 │  ├─ gen_firecrystal_week_config.py # firecrystal week config üreticisi
+│  ├─ gen_polar_expedition_config.py # polar expedition config üreticisi
 │  ├─ gen_shop_sp_fields.py         # store_item_sp_conf count/refresh_condition eki
 │  ├─ *_config.json / build_levels.json / hero_skills.json / mock_guides.json /
 │  │  shop_catalog.json / hero_recruit_data.json / troops_config.json

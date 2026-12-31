@@ -40,6 +40,12 @@ dosyasının ilk bölümüne bakın.
     3503, radar + Polar Terror + tick kancaları; War Academy 337 doğal ilk inşa lv35 +
     modül 37/33/34 kapıları; test 48). `firecrystal_points_config` Alliance Mobilization
     puan tablosudur, kristal kaynağı değildir.
+  - Polar Expedition / Journey of Light (`polar_expedition.py`: activity 2937001, 4 ekip
+    (1 ücretsiz, 2=2000, 3=10000 elmas, 4 nakit paket), 8 saatlik uçuşlar, gün 7 çapalı
+    60 günlük estimated çizelge (5 gün keşif + 1 gün toplama), 6 ödül/5 hediye grubu,
+    700016..700019 sandıkları, %90/10 uçuş + 3→1 merge, 14 sefer ödülü, günlük 700020,
+    `req_use_item` sandık açma, settlement otomatik açma, 10 req + 2 notify, 16651..16663,
+    legacy delegasyon; test 70).
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.

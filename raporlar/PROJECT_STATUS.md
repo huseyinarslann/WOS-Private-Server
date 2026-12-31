@@ -43,8 +43,15 @@
 > inşası (ilk seviye 35, modül 37/33/34 kapıları) düzeltildi; `test_natural_firecrystal_week`
 > **48** check. Not: `firecrystal_points_config` (100081=10, 100082=150, 100083=5 puan)
 > Alliance Mobilization "Fire Crystal Points" içindir, 100083 kaynağı değildir.
+> Ardından **Polar Expedition / Journey of Light** (activity 2937001, tip 2937):
+> 4 ekip (1 ücretsiz, 2=2000, 3=10000 elmas, 4=nakit paket), 8 saatlik uçuşlar,
+> 5 gün keşif + 1 gün toplama, 6 ödül kutusu/grup, 700016-700019 sandıkları,
+> %90/10 uçuş düşüşü, 3→1 sandık birleştirme, 14 basamaklı sefer ödülleri,
+> günlük ücretsiz Pocket Watch, etkinlik sonu otomatik sandık açma; 10 req ucu +
+> 2 notify, `req_use_item` sandık açma kancası, legacy delegasyon;
+> `test_natural_polar_expedition` **70** check.
 > Canlı 30101 sunucusu 31.12.2026 14:01'de yeniden açıldı (PID 16332; cihaz bağlı,
-> heartbeat akıyor). Ayrıntı bölüm 22-27.
+> heartbeat akıyor). Ayrıntı bölüm 22-28.
 
 ## Durum lejantı
 - ✅ Tamam (gerçek config + state + audit + test + mümkünse canlı doğrulama)
@@ -1212,6 +1219,157 @@
     Firecrystal Week modülleri diskte ve repoda, yeniden başlatmada yüklenir (cihaz
     oturumu kesilmedi).
 
+### 28) Polar Expedition / Journey of Light (activity 2937001, tip 2937) — 31.12.2026
+- **Client kanıtı:** `activity_prefab[2937001]`: type 2937, ad
+  `polarExpedition_title_01`, `duration=[432000, 86400]` = 5 gün keşif + 1 gün
+  sandık toplama; `polar_expedition_config[2937001]`: speedup_item 700020
+  (Pocket Watch), speedup_time 3600, queue_gift 3001951, speedup_confirm 300,
+  gift_free [700020,1], gift_free_name `polarExpeditionGift_name_01`, mail
+  10241, mail_recyle 10242, auto_explore_set [1.2,0.5,1]. `polar_expedition_queue`:
+  4 ekip, expedition_time 28800s (8 saat): ekip 1 unlock [1] (NoCost; UI'da
+  NoCost tıklama dalı yok, sunucu initial info'da otomatik açık gönderir),
+  ekip 2 [2,2000] elmas, ekip 3 [2,10000] elmas, ekip 4 [3,700021] nakit paket
+  (helper queue_gift 3001951'e eşler; oyun protokolünde satın alma yok).
+  `polar_expedition_reward_box`: 6 ödül grubu server günü aralıklarıyla
+  [0,49]/[50,154]/[155,224]/[225,322]/[323,448]/[449,99999], flight drop
+  801207. `polar_expedition_gift`: 5 hediye grubu [0,154]/[155,224]/[225,322]/
+  [323,448]/[449,99999], queue_gift 3001951/3002431/3002491/3002551/3002611.
+  `polar_expedition_chest_reward`: 6 grup × 4 sandık (grup 6'da 700019 yok):
+  700016 ödül 100003x2+500230x5+200102x10 combine [3,801205]; 700017 ödül
+  100003x5+500231x2+200103x2 combine [3,801206]; 700018 ödül
+  500220x2+510001x2+200103x2; 700019 ödül 500220x10+510001x10+200103x10.
+  `polar_expedition_times_reward`: 6 grup × 14 eşik (3/10/20/30/50/70/100/150/
+  200/270/420/570/720/900). `drop_conf`: 801205 → 700017 x1; 801206 →
+  700018 x1 %75 / 700019 x1 %25; 801207 → 700016 x1 %90 / 700017 x1 %10.
+  Client hata kodları 16651..16663: conf_not_exist, unlocked, prev_locked,
+  locked, not_idle, not_working, not_finish, times_not_enough,
+  not_enough_combine_fail, receive_same_day, received, stage_err,
+  speed_up_finish.
+- **Protokol (`PolarExpeditionCtrl`, `ExploreSubView`, `BoxSubView`):**
+  `notify_polar_expedition_info {info pe_act_info}` (id, start_ts, end_ts,
+  serial_no, stage 2 keşif / 3 toplama, num tamamlanan sefer, receive_set
+  map times→bool, team_infos, group, daily_reward_ts, cur_stage_end_ts,
+  gift_group) ve `notify_polar_expedition_update {team_info pe_team_info}` (id,
+  state 0 Normal/1 Exploring/2 CanReceive, end_ts, item_map chest→count).
+  `req_polar_expedition_unlock {id,team_id}->{code}`;
+  `start {id,team_id}->{team_info}`; `start_all {id,auto}->{team_infos}`;
+  `speed_up {id,team_id,num}->{team_info,num}`; `speed_up_all {id,auto}->
+  {team_infos,num}`; `get_chest {id,team_id}->{code}`; `get_all_chest
+  {id,auto}->{team_infos}`; `get_times_reward {id,times}->{code}`;
+  `merge_chest {id,item_id,num}->{items[{id,num}]}`; `get_daily_reward
+  {id}->{code}` (tag 20301..20310). `pe_team_info.item_map` ve `receive_set`
+  pair map olarak encode edilir. Sandık açma ayrı oyun protokolü
+  `req_use_item` (700016..700019, use_type 38; `OpenBoxView` →
+  `ItemUseHelper.JustUseItem`) üzerinden çalışır.
+- **Config:** `tools/gen_polar_expedition_config.py` → `tools/polar_expedition_config.json`
+  (activity, main, queue 4, reward_boxes 6, gifts 5, chests 6 grup, times 6×14,
+  drops 801205-801207, schedule estimated, rules). ConfigMeta varsayılanları
+  (queue expedition_time 28800, reward_box expedition_reward 801207 /
+  activity_id 2937001) parse_lua_data tarafından merge edilmediğinden generator
+  elle uygular; boş `slot2` elemanı atlanır.
+- **`tools/polar_expedition.py`:**
+  - **Çizelge (estimated):** client config'te takvim çapası yok (rehberler
+    "irregular" der); 60 günlük döngü, sunucu günü 7 çapası: gün 7..11 keşif
+    (432000s, stage 2), gün 12 toplama (86400s, stage 3), 54 gün boşluk. Açık
+    pencere 518400s; stage 2→3 start+432000'de. Taze hesap (gün 1) ve testlerin
+    çoğu (gün 155/225/226/229/702 vb.) pencere dışında kaldığından mevcut init
+    push sayıları değişmedi; yalnız gün 7..12 / 67..72 ... penceresinde +1
+    `notify_polar_expedition_info` gelir.
+  - **Grup seçimi:** döngü başlangıç gününde `server_day(data, start)` →
+    `reward_boxes` (1..6) ve `gifts` (1..5) aralıkları; döngü boyunca sabit
+    (state group/gift_group).
+  - **State:** `data["polar_expedition"] = {serial_no,start,end,stage,group,
+    gift_group,num,teams:{id:{id,state,end_ts,item_map}},receive_set,
+    daily_reward_ts,settled}`. Yeni döngüde sıfırlanır; ekip 1 otomatik açık.
+  - **Ekip açma:** 16652 zaten açık, 16653 önceki ekip açık değil, 16654 kilitli
+    (start/get), 16651 bilinmeyen id, 16656 etkinlik kapalı, 16662 stage 3'te
+    unlock/start/speed_up/daily yasak. Ekip 2/3 elmas (101) düşer, ledger
+    `polar_expedition_unlock`; ekip 4 nakit paket → 3503.
+  - **Sefer:** start/start_all yalnız stage 2, Normal ekip → Exploring
+    end_ts=now+28800; 16655 meşgul. `tick` süresi dolan ekipleri tamamlar:
+    drop 801207 ile 700016/700017 sandığını item_map'e koyar, state 2,
+    num+1, `polar_expedition_arrive` audit + `notify_polar_expedition_update`
+    push (tam info push edilecekse çift sayım olmaması için update atlanır).
+  - **Hızlandırma:** speed_up num Pocket Watch (700020) düşer, end_ts'den
+    num×3600s azaltır; süre biterse sefer tamamlanır; yetersiz item 51,
+    tamamlanmış ekip 16663, num<=0 3503, stage 3 16662. speed_up_all keşifteki
+    tüm ekipler için ceil(kalan/3600) toplam watch düşer ve hepsini tamamlar;
+    keşifte ekip yoksa 16663. Response `num` güncel tamamlanan sefer sayısıdır.
+  - **Sandık alma:** get_chest state 2 ekibin item_map'ini `experts._grant_pairs`
+    ile backpack'e aktarır (state 0); değilse 16657. get_all_chest tüm state 2
+    ekipleri toplu alır, `team_infos` döner; yoksa 16657. Push backpack/resource
+    add + audit.
+  - **Sandık açma (`open_chest`, features_gameplay `req_use_item` kancası):**
+    doğal hesapta 700016..700019 için aktif döngünün group chest_reward tablosu
+    uygulanır (açık döngü yoksa güncel server günü grubu); sandık düşülür,
+    ödüller backpack'e verilir, `polar_expedition_open_chest` audit + push;
+    cevap `result[{id,count}]`.
+  - **Sandık birleştirme:** 700016×3 → 801205 → 700017×1; 700017×3 → 801206 →
+    700018 (%75) veya 700019 (%25); combine'sız/eksik sandık 16659, num<=0
+    3503; kaynak sandık düşer, sonuç eklenir, `items[{id,num}]` döner, audit.
+  - **Sefer ödülleri:** get_times_reward `receive_set` ve `num >= times`
+    kontrolü; bilinmeyen eşik 16651, zaten alınmış 16661, yetersiz 16658;
+    grup reward'ı backpack'e verilir, audit.
+  - **Günlük ücretsiz:** get_daily_reward stage 2'de UTC günü başına 1 kez
+    [700020,1] verir (`daily_reward_ts`); aynı gün 16660, stage 3 16662.
+  - **Etkinlik sonu (settlement):** süre bitince `tick` (aktif döngü yokken)
+    `settled` olmayan state'i kapatır: keşifteki ekipleri tamamlar, backpack'teki
+    ve ekip item_map'lerindeki tüm Radiance sandıklarını döngü grubunun
+    chest_reward'ıyla otomatik açar (backpack'ten siler, ödülleri verir),
+    `polar_expedition_settle` audit + backpack del/add + resource add push;
+    Pocket Watch'lar backpack'te kalır. Yeni döngüye atlarken de eski state
+    önce kapatılır; tekrar tick'te çift açma yok.
+  - **Legacy delegasyon:** non-natural state'te 5 uç (`unlock`, `start`,
+    `start_all`, `speed_up`, `speed_up_all`) features_more generic'e,
+    5 ödül ucu (`get_chest`, `get_all_chest`, `get_times_reward`,
+    `merge_chest`, `get_daily_reward`) legacy_cleanup'ın 3503 handler'ına
+    delege edilir; legacy init push yok, state/audit yok.
+- **Entegrasyon:** `mock_server.py` import + init `polar_pushes` + tick;
+  `features_gameplay.h_use_item` doğal 700016..700019 → `polar_expedition.open_chest`;
+  `smoke_handlers.py` allowlist 16651..16663; `test_legacy_cleanup.py` 5 polar
+  ödül ucunun sahipliğini `polar_expedition` (legacy'de legacy_cleanup'a delege)
+  kabul eder; legacy davranış tüm 84 temizleme ucu için 3503/no-mutation korunur.
+- **`tools/test_natural_polar_expedition.py` → PASS 70:** config (activity,
+  schedule, main, queue 4, reward_box 6, gift 5, chest 6 grup+combine, times
+  6×14, drops); drop sınır testleri (90/10, 75/25); saf çizelge (gün 7 çapası,
+  432000/518400 sınırları, 60 gün sonra serial 2); gün→grup tablosu 12 sınır;
+  read-only payload/init (otomatik ekip 1); tick başlangıç/stage 2→3/collect
+  içinde uçuş tamamlanması + notify_update; HTTP doğal: gün 1 56 push + kapalı
+  16656/16651, gün 7 57 push + read-only info, heartbeat tick state/audit/push,
+  ekip 1 16652, ekip 2/3 elmas (12000→10000→0, ledger), önceki ekip 16653,
+  ekip 4 nakit 3503, start/start_all, speed_up (2 watch -7200s; 51; 0→3503;
+  +6 watch tamamlanma; 16663), speed_up_all (16 watch, num 3), get_chest/
+  get_all_chest (3 sandık), `req_use_item` sandık açma (grup 1 ödülleri),
+  merge 700016×3→700017, merge 700017×3→700018/700019, hatalı merge 16659/3503,
+  times 3 ödülü/16661/16658/16651, daily 16660, stage 3 kilitleri 16662,
+  gün 14 settlement (backpack+team2+team3 uçuşu otomatik açma, audit/push,
+  watch korunur), tekrar tick yok, gün 67 yeni döngü serial2 group2/gift1
+  reset + watch taşınması, restart kalıcılığı + yeni gün daily, legacy
+  delegasyon + 10 handler kaydı.
+- **Regresyon:** `test_natural_firecrystal_week` 48, `test_natural_firecrystal_leak`
+  45, `test_natural_refine_science` 51, `test_natural_spar_laboratory` 47,
+  `test_natural_spar_purify` 60, `test_natural_unlock_module` 51,
+  `test_natural_midgame` 23, `test_natural_early_game` 94, `test_natural_guards`
+  73, `test_new_player_start` 50, `test_fresh_e2e` 52, `test_economy_db` 60,
+  `test_research` 34, `test_radar` 25, `test_natural_arena_slg` 60,
+  `test_natural_guide` 42, `test_natural_snow_guide` 37, `test_garden_activity`
+  34, `test_event_calendar` 14, `test_legacy_cleanup` 8, `smoke_handlers`
+  2082/2082 (legacy + natural) PASS; `audit_natural_freebies polar` temiz.
+- **Limitler / dürüst notlar:**
+  - **Çizelge `estimated`:** Polar Expedition/Journey of Light client
+    config'inde takvim çapası yoktur (rehberler "irregular" der); 60 günlük
+    döngü + gün 7 çapası sunucu kuralıdır, yalnız bu zamanlamayı etkiler.
+  - **Ekip 4 nakit paket:** `queue_gift` 3001951 gerçek para (5 USD pack) ile
+    açılır; oyun protokolünde satın alma yoktur → 3503 (kilitli kalır).
+  - **Aylık/haftalık ek paket hediyeleri** (gift_group 3001901..) ve `mail`
+    10241/10242 şablonları kullanılmıyor; otomatik sandık açma ödülleri
+    doğrudan backpack'e verilir (posta yerine) ve audit'lenir.
+  - **Rastgelelik:** uçuş sandığı %90/%10 ve merge %75/%25 sunucu RNG ile
+    yuvarlanır; test sınırları deterministik FakeRng ile doğrulanır.
+  - Canlı 30101 süreci 14:01'deki kodla (PID 16332) çalışıyor; FireCrystalLeak,
+    Firecrystal Week ve Polar Expedition modülleri diskte ve repoda, yeniden
+    başlatmada yüklenir (cihaz oturumu kesilmedi).
+
 ## Sistem matrisi (özet)
 
 | Alan | Durum | Not / Kanıt |
@@ -1224,7 +1382,7 @@
 | Kaynak üretimi / offline birikim | 🟡 | `economy.py` çalışıyor; output katsayıları `estimated` (client config'te yok) |
 | Survivor atama/çalışma | ✅/🟡 | doğrulama + push + audit; `guide.py` Survivors_Join gerçek yatak (308/102) şartıyla 0/2/3 survivor ekler, Plot_StoryLine step 8 4. survivor'ı öldürür; hastane/ileri cure akışı geniş test bekliyor |
 | Araştırma ağacı | ✅/🟡 | `research.py` config maliyet/süre/ön koşul + tick; 10011 doğal test; tüm ağaç geniş test bekliyor |
-| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Kaynak/kapı (bölüm 24): `spar_purify.py` (bina 336; günlük 9 kademe → 100081, haftalık 100082, %50 ilk işlem indirimi, 10051-10055 kodları), mağaza 1101 (106/100081 → 100083, `count`, gün 225 açılışı, ürün `refresh_condition`), bina 336 gün 155 kapısı, kışla T11/T12 eğitim/yükseltme kapısı (7007/8007/9007, 10006/11006/12006); `test_natural_spar_purify` **60**; Spar Laboratory etkinliği (bölüm 25): `spar_laboratory.py` + `spar_laboratory_config.json` (activity 2602001-2602004, 4 faz × 48s, görev 137/122, hediye 500 elmas → 720001, takaslar, `notify_spar_laboratory_*`, 9951-9956 kodları, radar/toplama kancaları, audit/ledger); `test_natural_spar_laboratory` **47**; FireCrystalLeak (bölüm 26): `fire_crystal_leak.py` + `fire_crystal_leak_config.json` (activity 2705001 tip 2705, 8 tablo, 76 mağaza satırı, 10 tip-11 intel olayı, 610601 mağaza + ek ödül + döngü sonu dönüşümü, 10201/10202/51/3503, radar ACTIVE havuzu 2 tip-11, audit/ledger, legacy delegasyon); `test_natural_firecrystal_leak` **45**; Firecrystal Science Week (bölüm 27): `firecrystal_week.py` + `firecrystal_week_config.json` (9 görev: 105 giriş 1/3/5, 134 intel 10/20/40, 160 Polar Terror 5/15/30; 4 grup × 9 ödül (ücretsiz 277+100083, ücretli ekstra 100083+steel); 4 integral sandığı 2/4/6/8; Pazartesi UTC reset; `req_get_firecrystal_quest_award` / `req_get_firecrystal_chest_award`; 40172/40173/901/3503; radar intel + Polar Terror + tick login kancaları; War Academy 337 doğal ilk inşa lv35 + modül 37/33/34 kapıları); `test_natural_firecrystal_week` **48**. Kalan crystal: `firecrystal_points_config` Alliance Mobilization puanlarıdır (100083 kaynağı değil); UI sıralama/help update testi |
+| Crystal bilimleri (Firecrystal/Spar 37 + Refine Science 45) | ✅/🟡 | `tools/refine_science.py` + `refine_science_config.json` (bölüm 23): 30+69 tech, 264+1662 seviye (78 zero-time), ortak tek kuyruk, 8 req + 6 notify, elmas/item hızlandırma, anında bitirme (steel grubu + elmas), %50 stop iadesi, 4105/4206/60/51 kodları, tick/offline, login all_research yalnız state doluysa, audit/ledger, `compute_power` add_combat, doğal kapı F35+gün 225/701, legacy delegasyon; `test_natural_refine_science` **51**. Kaynak/kapı (bölüm 24): `spar_purify.py` (bina 336; günlük 9 kademe → 100081, haftalık 100082, %50 ilk işlem indirimi, 10051-10055 kodları), mağaza 1101 (106/100081 → 100083, `count`, gün 225 açılışı, ürün `refresh_condition`), bina 336 gün 155 kapısı, kışla T11/T12 eğitim/yükseltme kapısı (7007/8007/9007, 10006/11006/12006); `test_natural_spar_purify` **60**; Spar Laboratory etkinliği (bölüm 25): `spar_laboratory.py` + `spar_laboratory_config.json` (activity 2602001-2602004, 4 faz × 48s, görev 137/122, hediye 500 elmas → 720001, takaslar, `notify_spar_laboratory_*`, 9951-9956 kodları, radar/toplama kancaları, audit/ledger); `test_natural_spar_laboratory` **47**; FireCrystalLeak (bölüm 26): `fire_crystal_leak.py` + `fire_crystal_leak_config.json` (activity 2705001 tip 2705, 8 tablo, 76 mağaza satırı, 10 tip-11 intel olayı, 610601 mağaza + ek ödül + döngü sonu dönüşümü, 10201/10202/51/3503, radar ACTIVE havuzu 2 tip-11, audit/ledger, legacy delegasyon); `test_natural_firecrystal_leak` **45**; Firecrystal Science Week (bölüm 27): `firecrystal_week.py` + `firecrystal_week_config.json` (9 görev: 105 giriş 1/3/5, 134 intel 10/20/40, 160 Polar Terror 5/15/30; 4 grup × 9 ödül (ücretsiz 277+100083, ücretli ekstra 100083+steel); 4 integral sandığı 2/4/6/8; Pazartesi UTC reset; `req_get_firecrystal_quest_award` / `req_get_firecrystal_chest_award`; 40172/40173/901/3503; radar intel + Polar Terror + tick login kancaları; War Academy 337 doğal ilk inşa lv35 + modül 37/33/34 kapıları); `test_natural_firecrystal_week` **48**. Kalan crystal: `firecrystal_points_config` Alliance Mobilization puanlarıdır (100083 kaynağı değil); UI sıralama/help update testi. Ayrıca Polar Expedition / Journey of Light (bölüm 28): `polar_expedition.py` + `polar_expedition_config.json` (activity 2937001, 4 ekip, 8h uçuş, 5g keşif + 1g toplama, 6 ödül grubu/5 hediye grubu, 700016..700019 sandıkları, %90/10 uçuş + 3→1 merge, 14 sefer ödülü, günlük 700020, `req_use_item` sandık açma, settlement otomatik açma, 10 req + 2 notify, 16651..16663, legacy delegasyon); `test_natural_polar_expedition` **70** |
 | Kahraman seviye/yıldız/yetenek/çağırma/search | ✅ | client hero_level + Hero EXP 107; shard ile recruit/star; ücretsiz 5 + epik; skill modülü |
 | Hero gear doğal kaynağı + giyme/güçlendirme | ✅/🟡 | `arena.py` 800038 drop → `equipment.common_gear` (backpack değil) + `equip_common` push; `features.py` uid=0/eid giyme + `hero_gear.py` common gear ile XP güçlendirme; test 8. `quick_wear` doğal 3503; break/temper ileri mekanikleri legacy |
 | Kışla / asker eğitimi | ✅/🟡 | 321-323 T1 config maliyet/süre; hastane/ileri seviye doğal akışı `test_natural_midgame` ile F10/F13/F18 doğrulandı; T11/T12 doğal kapısı (spar 7007/8007/9007, refine 10006/11006/12006) `test_natural_spar_purify` 60 ile doğrulandı (legacy serbest) |
@@ -1248,7 +1406,7 @@
 | Erken Snowstorm rehberi | ✅/🟡 | `snow_guide.py` + `snow_guide_config.json`: iki dalga (Fırın 3 cutscene → 3600s, Fırın 6 → 86400s), gerçek görev/ödül configleri, `notify_snow_guide_info`/`notify_update_snowquest`/`notify_snow_end`, `req_get_snow_guide_reward`, fail/auto-success; test 37. Kaynak görev eşlemesi (wood 10000/coal 200000) `estimated`; gerçek istemci UI doğrulaması Android engeli nedeniyle bekliyor |
 | Guide/tutorial | ✅/🟡 | Doğal state `notify_guide_init` boş başlar, `req_guide_set_step` gerçek adım kaydı (137 guide max step, +1, idempotent, audit, restart); `req_guide_come_survivor` (3 seçenek, yatak 308/102 şartı, push) + `req_guide_dead_survivor` (Plot_StoryLine step 8); `test_natural_guide` 42. Legacy fixture eski tamam-işaretli davranışı korur. Gerçek istemcide snow/guide UI doğrulaması Android engeli nedeniyle bekliyor |
 | Android istemci doğrulaması | 🟡 | Cihaz (`com.gof.global` 1.35.46) 31.12.2026 02:20–02:50 arası 30101'e bağlanıp oynadı (`__main__`/unlock_module recursion düzeltmesi sonrası, heartbeat + oyun içi istekler kesintisiz, stderr 0); 1 GB resmi CDN ek içerik indirmesi kullanıcı tarafında tamamlanmadı; Showdown `AllianceWarActivityView.UpdateRank` Lua exception'ı içerik tamamlandıktan sonra yeniden test edilecek; doğal Fırın 1 redirect E2E hâlâ cihaz yönlendirmesi bekliyor (aşağıya bakın) |
-| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: runtime commitleri `e90ade8` (hero gear), `51228e5` (raporlar + generator taslağı), `58265eb` (iki dilli README); `d0490d1` ile crystal bilimleri gerçek modülü (`refine_science.py` + `refine_science_config.json`, `mock_server.py`/`live_state.py` entegrasyonu) ve `raporlar/` klasörü (`README.md`, `PROJECT_STATUS.md`, `DURUM_RAPORU.md`; eski kök `PROJECT_STATUS.md` ve `docs/DURUM_RAPORU.md` kaldırıldı); `f34cf60` ile crystal kaynakları + T11/T12 kışla kapısı (`spar_purify.py`, `spar_purify_config.json`, `shop_catalog.json`, `features_live.py`, `features_gameplay.py`, `mock_server.py`, `refine_science.py`, `gen_spar_purify_config.py`, `gen_shop_sp_fields.py`) ve güncel raporlar; `4d90eca` ile Spar Laboratory etkinliği (`spar_laboratory.py`, `spar_laboratory_config.json`, `gen_spar_laboratory_config.py`, `features_live.py`/`radar.py`/`mock_server.py` kancaları, test 47) ve güncel raporlar push edildi; `44aaa87` ile FireCrystalLeak modülü (`fire_crystal_leak.py`, `fire_crystal_leak_config.json`, `gen_fire_crystal_leak_config.py`, radar/mock_server kancaları, test 45) push edildi; Firecrystal Science Week modülü (`firecrystal_week.py`, `firecrystal_week_config.json`, `gen_firecrystal_week_config.py`, radar/features_live/mock_server kancaları, War Academy 337 doğal inşası, test 48) bu commit ile push edildi (31.12.2026) |
+| GitHub temiz sürüm senkronu | ✅ | `huseyinarslann/WOS-Private-Server`: runtime commitleri `e90ade8` (hero gear), `51228e5` (raporlar + generator taslağı), `58265eb` (iki dilli README); `d0490d1` ile crystal bilimleri gerçek modülü (`refine_science.py` + `refine_science_config.json`, `mock_server.py`/`live_state.py` entegrasyonu) ve `raporlar/` klasörü (`README.md`, `PROJECT_STATUS.md`, `DURUM_RAPORU.md`; eski kök `PROJECT_STATUS.md` ve `docs/DURUM_RAPORU.md` kaldırıldı); `f34cf60` ile crystal kaynakları + T11/T12 kışla kapısı (`spar_purify.py`, `spar_purify_config.json`, `shop_catalog.json`, `features_live.py`, `features_gameplay.py`, `mock_server.py`, `refine_science.py`, `gen_spar_purify_config.py`, `gen_shop_sp_fields.py`) ve güncel raporlar; `4d90eca` ile Spar Laboratory etkinliği (`spar_laboratory.py`, `spar_laboratory_config.json`, `gen_spar_laboratory_config.py`, `features_live.py`/`radar.py`/`mock_server.py` kancaları, test 47) ve güncel raporlar push edildi; `44aaa87` ile FireCrystalLeak modülü (`fire_crystal_leak.py`, `fire_crystal_leak_config.json`, `gen_fire_crystal_leak_config.py`, radar/mock_server kancaları, test 45) push edildi; Firecrystal Science Week modülü (`firecrystal_week.py`, `firecrystal_week_config.json`, `gen_firecrystal_week_config.py`, radar/features_live/mock_server kancaları, War Academy 337 doğal inşası, test 48) `0d730f5` ile push edildi; Polar Expedition / Journey of Light modülü (`polar_expedition.py`, `polar_expedition_config.json`, `gen_polar_expedition_config.py`, `features_gameplay.py` sandık açma kancası, mock_server init/tick, test 70) bu commit ile push edildi (31.12.2026) |
 
 ## Android engeli (31.12.2026)
 - Cihaz: TECNO KI7, `com.gof.global` 1.35.46 (`versionCode=401`), ADB `1005954355102605`,
@@ -1310,6 +1468,8 @@
    doğrulanmalı), diğer `activity_prefab.open_condiftion` / `function_open_conditon`
    koşulları; generic `features_more` ailelerinin (kalan etkinlik/uçlar) gerçek modülleri;
    doğal orta oyun (hospital/gear/pet/ileri savaş) ve gerçek istemci E2E.
+   Polar Expedition / Journey of Light (bölüm 28) tamamlandı; sıradaki generic
+   aileler: Truck Escort, Alliance Mobilization, Brawl War, Triangle War vb.
 3. **Doğal orta oyun**: hospital/ileri cure, arena doğal fight, world map savaş formülleri,
    ekipman üretimi (hero gear / lords gear gerçek maliyet), pet unlock akışı, kalan Fırın
    seviyeleri ve bina ön koşul zinciri.
@@ -1330,9 +1490,12 @@
   `--midgame-start` legacy fixture korunuyor; testler ayrı state/port kullanır. **30101
   sunucusu 31.12.2026 14:01'de yeniden açıldı** (PID 16332, `listening on 0.0.0.0:30101`,
   log `%TEMP%\opencode\wos_30101_run3.log`, err 0 byte; cihaz bağlı ve heartbeat akıyor).
-  Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_laboratory, FireCrystalLeak ve
-  Firecrystal Science Week modülleri diskte ve repoda olup bir sonraki yeniden
-  başlatmada yüklenir (cihaz oturumu kesilmedi). FireCrystalLeak çizelgesi `estimated`
+  Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_laboratory, FireCrystalLeak,
+  Firecrystal Science Week ve Polar Expedition modülleri diskte ve repoda olup bir
+  sonraki yeniden başlatmada yüklenir (cihaz oturumu kesilmedi). Polar Expedition
+  çizelgesi `estimated` (60 günlük döngü, gün 7 çapası; client config'te takvim yok);
+  ekip 4 nakit paket → 3503; otomatik sandık açma ödülleri posta yerine doğrudan
+  backpack'e verilir. FireCrystalLeak çizelgesi `estimated`
   (gün 155 çapası, haftalık 12h/48h/24h + 84h boşluk); `event_expired_item_exchange`
   dönüşüm oranı alan adı/systemconfig deseninden yorumlandı (kalan 610601 x1 →
   100113/100013 x1); radar tip-11 havuzu `intel_config.power_level` sınırına tabidir
@@ -1380,11 +1543,13 @@ python -X utf8 tools\test_natural_spar_purify.py
 python -X utf8 tools\test_natural_spar_laboratory.py
 python -X utf8 tools\test_natural_firecrystal_leak.py
 python -X utf8 tools\test_natural_firecrystal_week.py
-# crystal bilimleri config üreticileri (client chunk decompile önbelleği gerekir)
+python -X utf8 tools\test_natural_polar_expedition.py
+# crystal bilimleri + polar config üreticileri (client chunk decompile önbelleği gerekir)
 python -X utf8 tools\gen_refine_science_config.py
 python -X utf8 tools\gen_spar_purify_config.py
 python -X utf8 tools\gen_spar_laboratory_config.py
 python -X utf8 tools\gen_fire_crystal_leak_config.py
 python -X utf8 tools\gen_firecrystal_week_config.py
+python -X utf8 tools\gen_polar_expedition_config.py
 python -X utf8 tools\gen_shop_sp_fields.py
 ```

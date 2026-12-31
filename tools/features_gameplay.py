@@ -230,6 +230,11 @@ def h_use_item(srv, conn, req):
     cnt = max(1, int(req.get("count") or 1))
     now = _now()
     have = st.item_count(iid)
+    if st.data.get("natural_start") and iid in (700016, 700017, 700018, 700019):
+        # Polar Expedition (Journey of Light) Radiance chests open with the
+        # active reward group's chest_reward table.
+        import polar_expedition
+        return polar_expedition.open_chest(srv, conn, req)
     if iid <= 0 or have <= 0:
         return {"code": 0, "result": []}
     use = min(have, cnt)
