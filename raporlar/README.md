@@ -259,6 +259,28 @@ dosyasının ilk bölümüne bakın.
     second_protect_num kullanılmadı; hediye paketleri gerçek para; 2702009
     mağaza ve recycle_mail 10359 dönüşümü kapsam dışı.
     `test_natural_duck_market.py` 111 check.
+  - Hunt Treasure / Icebound Amazing — Frosty Fortune (activity 2415001, tip 2415)
+    (`icebound_amazing.py` + `icebound_amazing_config.json` +
+    `gen_icebound_amazing_config.py`): 9 sandıklı tahta; 60 Gems of Enigma
+    (`620115`)/sandık, günde 3 ücretsiz yenileme sonrası 90, boş tahta
+    yenilemesi ücretsiz; 20 warzone_day config satırı (1..1541), 57 lottery
+    satırı = 19 grup × 3 (satır indeksi = `ice_chest.id`; gün 145+ drop
+    800804/800805/800806), 20 reward grubu × 10 eşik (5..500; gün 50 501005,
+    gün 1541 501045), 6 drop tablosu (her biri toplam 10000; 800806 100081×100
+    w50), 7 gerçek para paketi 3000701..3000707, system mail 10118 / brocast 100
+    / record 10-50, hatalar 10651..10655. 4 gerçek handler + boş ack: open_chest
+    (atomik 60×adet, `experts._grant_pairs` ledger `icebound_amazing_chest`,
+    drop ağırlıklı sonuç, special_reward çifti → gerçek winner kaydı + push),
+    refresh (günlük hak/90 paid/boş tahta ücretsiz), progress_reward
+    (`icebound_amazing_progress` ledger, 10653/10654/10655), winners_watch
+    (gerçek kayıtlar artan sıra, cap 50) + winners_watch_rsp `{}`. Tahmini
+    28 gün döngü gün 16..22, Fırın ≥ 6 (resmi; komünite Lv.10+); tick online
+    başlangıç/gün reset/arşiv (`icebound_amazing_expire`)/yeni çevrim; read-only
+    init (taze 56); `req_use_item` 620115/620116 → 52. Sınır: çizelge/pencere/
+    Fırın eşiği estimated; 620115 kaynağı Treasure Hunt Drill / Frozen Soil pass
+    ve 7 gerçek para paketi kapsam dışı; 620116 mağazası 2702003/2702009 ve
+    dönüşüm kapsam dışı; winner feed tek hesap gerçek kayıtları.
+    `test_natural_icebound_amazing.py` 133 check.
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -342,6 +364,7 @@ dosyasının ilk bölümüne bakın.
   regular explore Arena cross-server (`arena_type=2`), Infinite Box (2510001),
   Red Packet / Lucky Pouch, Lost Treasurebox / FiveDaysRecharge (2706),
   Balloon / Dead Shot (2965001), Souvenir / Birthday Card (630001..630020),
-  araştırma tabanlı troop_limit (bölüm 47) ve Duck Market / Wander Theater
-  (bölüm 48) dahil
+  araştırma tabanlı troop_limit (bölüm 47), Duck Market / Wander Theater
+  (bölüm 48) ve Hunt Treasure / Icebound Amazing — Frosty Fortune (bölüm 49)
+  dahil
   yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
