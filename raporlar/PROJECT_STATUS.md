@@ -2109,6 +2109,17 @@
   0.0.0.0:30101 dinliyor, stderr 0 byte, log'da Traceback/Error yok; cihaz (192.168.1.142)
   birkaç saniye içinde otomatik yeniden bağlandı ve istekleri yanıtlanıyor. Bölüm 39–52
   modülleri (Puzzle dahil) artık canlı süreçte yüklü. Log: `backups\20270101_restart_before\server_after.out.log`.
+- **ASLAN hesabı silindi / sıfırdan doğal hesap (01.01.2027 01:27):** Kullanıcı isteğiyle
+  eski ASLAN hesabı (legacy Fırın 80, uid 0/200217707) arşivlendi ve state dosyaları
+  kaldırıldı: `backups\20270101_aslan_account_deleted\` (mock_state.json + mock_state.db,
+  yedekte nickname='ASLAN', bina 301 lv80 doğrulandı). Sunucu aynı komutla (doğal mod,
+  `--midgame-start` yok) yeni **PID 6000** ile başlatıldı; state yokken `new_player_seed`
+  taze doğal Fırın 1 hesabı oluşturdu: binalar yalnız 301/308/309/332 lv1, kaynaklar
+  102=3000 / 103=1000 / 107=500 (diğer 0), 1 kahraman (50006), 4 survivor, ittifak yok,
+  VIP 0, `natural_start=true`, `new_player_seed_version=1`. 0.0.0.0:30101 dinleniyor,
+  stderr 0 byte. Log: `backups\20270101_aslan_account_deleted\server_after.out.log`.
+  Not: yeni hesap için istemci tarafında isim oluşturma ekranı gerekebilir (varsayılan
+  nickname "Dave"); cihaz yeniden bağlandığında doğal Fırın 1 init push'ları gönderilir.
 
 ## Sonraki öncelikler (sırayla)
 0. **Crystal devamı**: FireCrystalLeak (bölüm 26) ve Firecrystal Science Week (bölüm 27)
