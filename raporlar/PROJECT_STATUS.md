@@ -2120,6 +2120,22 @@
   stderr 0 byte. Log: `backups\20270101_aslan_account_deleted\server_after.out.log`.
   Not: yeni hesap için istemci tarafında isim oluşturma ekranı gerekebilir (varsayılan
   nickname "Dave"); cihaz yeniden bağlandığında doğal Fırın 1 init push'ları gönderilir.
+- **Doğal Fırın 1 Android E2E — ilk canlı oturum (01.01.2027 01:29–01:31, devam ediyor):**
+  Cihaz (`192.168.1.142`) yeni sunucuya (PID 6000) otomatik bağlandı: `conn 1` 01:29:09
+  loginauth account=1446103123 → uid 200217707, 56 doğal init push, 01:31:04 kapandı;
+  `conn 2` 01:31:14 tekrar login + loaddata, istekler sürüyor (`req_shop_info_array`,
+  `req_mail_type_info`, `req_rank_info`, `req_save_client_data` vb.). State ilerledi:
+  bina `306` lv1 eklendi, kaynaklar 102=3000/103=957, çanta `620188×3`, guide adımı
+  `100101=7`, `new_player_seed_version=1`. **Açık istemci hatası:** logcat'te
+  `LuaException: game/helper/StoreHelper:0: attempt to get length of field
+  '_fresgCostCfs' (a nil value)` (01:31:14 ve 01:31:16, `req_shop_info_array`
+  yanıtından hemen sonra). `StoreInfo.Init` (lua_tmp) yalnız
+  `GRead.StoreRead:GetStoreConf(storeId)` truthy ise `_fresgCostCfs = reset_cost`
+  atıyor; 30 mağaza id'sinin (`store_conf` 31 id) hangisinde `GetStoreConf`'in nil
+  döndüğü araştırılacak. `GetStoreConf`/`StoreHelper` henüz decompile edilmedi;
+  chunk'lar `research/luachunks/game_read_StoreRead.ljbc` ve
+  `game_helper_StoreHelper.ljbc` olarak mevcut. Kullanıcı isteğiyle çalışma burada
+  duraklatıldı; sunucu PID 6000 açık, state'e dokunulmadı.
 
 ## Sonraki öncelikler (sırayla)
 0. **Crystal devamı**: FireCrystalLeak (bölüm 26) ve Firecrystal Science Week (bölüm 27)
