@@ -277,10 +277,40 @@ dosyasının ilk bölümüne bakın.
     28 gün döngü gün 16..22, Fırın ≥ 6 (resmi; komünite Lv.10+); tick online
     başlangıç/gün reset/arşiv (`icebound_amazing_expire`)/yeni çevrim; read-only
     init (taze 56); `req_use_item` 620115/620116 → 52. Sınır: çizelge/pencere/
-    Fırın eşiği estimated; 620115 kaynağı Treasure Hunt Drill / Frozen Soil pass
-    ve 7 gerçek para paketi kapsam dışı; 620116 mağazası 2702003/2702009 ve
-    dönüşüm kapsam dışı; winner feed tek hesap gerçek kayıtları.
-    `test_natural_icebound_amazing.py` 133 check.
+    Fırın eşiği estimated; 7 günlük süre prefab BuildMeta default
+    `duration [604800,0]` ile kanıtlı; 620115 kaynağı Frozen Soil Pass /
+    Treasure Hunt Drill (bölüm 50); 7 gerçek para paketi kapsam dışı; 620116
+    mağazası 2702003/2702009 ve dönüşüm kapsam dışı; winner feed tek hesap
+    gerçek kayıtları. `test_natural_icebound_amazing.py` 133 check.
+  - Frozen Soil Pass / Treasure Hunt Drill (activity 2416001, tip 2416)
+    (`frozen_soil.py` + `frozen_soil_config.json` + `gen_frozen_soil_config.py`):
+    Frosty Fortune ile eşleşen 7 günlük ücretsiz/ücretli pass (prefab
+    `duration [604800,0]`; mağaza prefab 2702003 8 gün model dışı);
+    `payment_id=190499`, `ex_point=500`, puan resource `714`; 20 aşama
+    200..4000 ücretsiz `rewards01` / ücretli `rewards02` (default 620115×60 /
+    500220×2+620115×60; aşama 1 ücretli 101×50+620115×120; aşama 20 ücretsiz
+    500220×1); 21. özel tekrarlı ödül her 500 puanda (4500'den itibaren)
+    101×100+200103×1 (`extra_reward_count`); 6 görev 1317101..06
+    (`reward_multiple=2`): 106 recruit ×1 [714×200,620115×30,200102×10],
+    133 hızlandırma dk ×1000 [714×100,620115×30,510006×1,200102×20],
+    139 canavar ×10 [714×100,620115×30,200302×10], 118 recruit ×2
+    [714×100,620115×30,200402×10], 134 intel ×5 [714×100,100073×1,100092×2],
+    158 birlik gücü ×30000 [714×100,500230×5,100092×2]; 36 hızlandırma ve 36
+    troop_power tablosu. Hook'lar: `daily.add_progress` recruit_hero/
+    intel_mission, `game_state.add_item` hızlandırma dakikaları, `features_live`
+    canavar öldürme + `_finish_barrack_training` birlik gücü. 4 gerçek handler:
+    bp_reward (type 0/1/2, ledger `frozen_soil_bp_reward`), extra_reward
+    (count, ledger `frozen_soil_extra_reward`), all_reward (normal-only
+    rewards + received_mark + count yalnız >0), task_reward (10625/10626/10627;
+    ücretsiz ilk count 1, buy ile ilk count 2, önce ücretsiz sonra buy kalan
+    count 1; ledger `frozen_soil_task_reward`). `tick` online başlangıç, UTC
+    günlük görev reset (`notify_frozen_soil_task_info`), expiry
+    (`frozen_soil_expire` + 714 sıfırlama `frozen_soil_points_reset`), yeni
+    çevrim; read-only init (taze 56). Sınır: 28 gün döngü/gün 16..22 estimated
+    (7 gün prefab kanıtı); `buy` doğal oyunda false (ödeme sağlayıcısı yok,
+    ücretli track/2× claim `buy=true` ile test edildi); 2702003 mağazası ve
+    620116 dönüşümü kapsam dışı; `notify_frozen_soil_purchase` doğal yok.
+    `test_natural_frozen_soil.py` 140 check.
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -365,6 +395,6 @@ dosyasının ilk bölümüne bakın.
   Red Packet / Lucky Pouch, Lost Treasurebox / FiveDaysRecharge (2706),
   Balloon / Dead Shot (2965001), Souvenir / Birthday Card (630001..630020),
   araştırma tabanlı troop_limit (bölüm 47), Duck Market / Wander Theater
-  (bölüm 48) ve Hunt Treasure / Icebound Amazing — Frosty Fortune (bölüm 49)
-  dahil
+  (bölüm 48), Hunt Treasure / Icebound Amazing — Frosty Fortune (bölüm 49) ve
+  Frozen Soil Pass / Treasure Hunt Drill (bölüm 50) dahil
   yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
