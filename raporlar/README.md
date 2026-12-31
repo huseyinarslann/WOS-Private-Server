@@ -239,6 +239,26 @@ dosyasının ilk bölümüne bakın.
     `features_live._natural_march_check` (doğal march 3503); SLG3 özel 100500
     korunur. Sınır: yalnız araştırma sabit bonusu; hero/ittifak/pet/eşya/reduce/
     boost bağlanmadı. `test_natural_troop_limit.py` 26 check.
+  - Duck Market / Wander Theater (activity 2953001, tip 2953) (`duck_market.py` +
+    `duck_market_config.json` + `gen_duck_market_config.py`): 6 günlük
+    activity_prefab 2953001/2954001 ve mağaza 2702009; `protect_num=3`,
+    `sp_protect=5`, `second_protect_num=2`, `620289` maliyet 5/7/20/30/50/90/120;
+    21 extra_reward kademesi (100..5900 → 620295); 16 gacha grubu (normal 7 kat /
+    Astral 8 kat), 374 reward satırı (152 reward_id; coin 50..120000), 8
+    interation bandı, 4 olasılık kuralı (80/19.5/0.5; 24/5.9/0.1+60/10;
+    19.4/0.59/0.01+70/10; yıldız 72/14/8/4/2), 4 günlük görev
+    (1319640..43). 5 handler: gacha (ilk korumalı garanti; 3 koruma sonrası
+    garanti; normal düşüş turu bitirir; kat7’de 1..5 yıldız), reward
+    (`duck_market_reward` ledger, tur reset, 5 yıldız → Astral 8 kat, Astral
+    çıkışı normal 7 kat), get_cost_award (`duck_market_cost_award`),
+    get_quest_award (`daily.add_progress` kancaları 120/160/158, 164 ödeme
+    kancasız), records. Tahmini 28 günlük döngü gün 9..14, Fırın ≥ 6 (resmi);
+    tick başlangıç/günlük reset/bekleyen görev/arşiv/yeni çevrim; read-only init
+    (taze 56); `req_use_item` 620289/620295 → 52. Sınır: board yeniden üretimi,
+    sp_protect yıldız hedefi ve görev 158 asker-sayısı geleneği estimated;
+    second_protect_num kullanılmadı; hediye paketleri gerçek para; 2702009
+    mağaza ve recycle_mail 10359 dönüşümü kapsam dışı.
+    `test_natural_duck_market.py` 111 check.
   - Fortress / Fort War (PivotFight) (`fort_war.py` + `fort_war_config.json`): 16 kale
     (4 güçlü tip 21 faz 4 / 2 puan + 12 kale tip 22 faz 1 / 1 puan), 304 NPC binası,
     25 hedef satırı, 10 sezon ödül bandı (1..88+), 2432 özel ödül satırı (19 grup × 16
@@ -321,6 +341,7 @@ dosyasının ilk bölümüne bakın.
   Mine / Frostfire War, SLG 3 League, Arena SLG cross-server (`arena_type=4`),
   regular explore Arena cross-server (`arena_type=2`), Infinite Box (2510001),
   Red Packet / Lucky Pouch, Lost Treasurebox / FiveDaysRecharge (2706),
-  Balloon / Dead Shot (2965001), Souvenir / Birthday Card (630001..630020) ve
-  araştırma tabanlı troop_limit (bölüm 47) dahil
+  Balloon / Dead Shot (2965001), Souvenir / Birthday Card (630001..630020),
+  araştırma tabanlı troop_limit (bölüm 47) ve Duck Market / Wander Theater
+  (bölüm 48) dahil
   yeni modüller diskte/repoda olup yeniden başlatmada yüklenir.
