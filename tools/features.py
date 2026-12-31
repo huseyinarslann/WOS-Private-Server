@@ -1667,9 +1667,24 @@ def h_mail_receive(srv, conn, req):
                 m["collected"] = True
                 m["read"] = True
                 rewards = m.get("rewards") or []
+                natural = bool(st.data.get("natural_start"))
+                res_ids = set()
+                if natural:
+                    try:
+                        import experts as _experts
+                        res_ids = _experts._res_ids()
+                    except Exception:  # noqa: BLE001
+                        res_ids = set()
                 for r in rewards:
                     if isinstance(r, dict) and r.get("id") is not None:
-                        st.add_item(r["id"], int(r.get("count", 1)))
+                        iid, cnt = int(r["id"]), int(r.get("count", 1))
+                        if natural and iid in res_ids:
+                            # resource ids (diamonds 101, arena coin 109, ...)
+                            # must go to resources + ledger, not the backpack
+                            st.add_res(iid, cnt)
+                            st.note_resource_reason(iid, "mail_reward")
+                        else:
+                            st.add_item(iid, cnt)
                 st.save()
                 break
     return ok(rewards=rewards)

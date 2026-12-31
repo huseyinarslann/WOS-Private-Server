@@ -95,6 +95,14 @@ dosyasının ilk bölümüne bakın.
     + 600051 gerçek maliyet; `equipment.lords`/`lords_gems`/`lords_show` kalıcı state;
     audit; `compute_power`'da gerçek `combat`; mobilization 150/151; legacy delegasyon;
     `test_natural_lords_equipment.py` 51 check; tam 1000→10540 ekipman ve 3 tam gem zinciri).
+  - Arena SLG haftalık sezon settlement (`arena_slg.py` + `gen_arena_slg_config.py`):
+    `arena_explore_ranking_award` 50 satır (yerel günlük rank_type 1, sezon rank_type 4 = 16
+    sıra bandı); Pazartesi 00:00 UTC devrinde önceki ELO sırasına göre sezon ödülü postası
+    (302505/560011/101/109/500220/500200), skor/robot/oyuncu/rakip/rapor/günlük sıfırlama,
+    `season_history` + `arena_slg_season_settle` audit, `notify_new_mail_syn` push; doğal
+    `req_mail_receive` kaynak id'lerini (101/109) resources + `mail_reward` ledger'a yazar;
+    `test_natural_arena_slg_season.py` 23 check (mevcut `test_natural_arena_slg.py` 60 check).
+    Cross-server `arena_type=4` hâlâ yok.
 - Android: kullanıcı 1 GB resmi CDN ek içerik indirmesini telefonda tamamladı; cihaz
   30101'e bağlı. Showdown `AllianceWarActivityView.UpdateRank` Lua hatası içerik
   tamamlandıktan sonra yeniden test edilecek.
@@ -102,6 +110,6 @@ dosyasının ilk bölümüne bakın.
   Frostfire War, Fort War, SLG 3 League, kalan küçük etkinlikler), Arena SLG haftalık
   sezon/cross-server, Truck Escort expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama,
   Android doğal Fırın 1 E2E doğrulaması ve Showdown `UpdateRank` hatasının yeniden testi.
-  Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune ve
-  Başkomutan Ekipmanı/Tılsımı dahil yeni modüller diskte/repoda olup yeniden
-  başlatmada yüklenir.
+  Canlı 30101 süreci 14:01 koduyla (PID 16332) çalışıyor; Brawl War, Mia's Fortune,
+  Başkomutan Ekipmanı/Tılsımı ve Arena SLG haftalık sezon settlement dahil yeni
+  modüller diskte/repoda olup yeniden başlatmada yüklenir.

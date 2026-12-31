@@ -65,6 +65,11 @@
 > 228 gem satırı, 6 parça/3 gem tipi, Fırın 20/22/25 ve sunucu günü 176/365 +
 > 281/533 kapıları, gerçek maliyetler, audit + mobilization 150/151 skor kancaları,
 > `test_natural_lords_equipment` **51** check; `smoke_handlers` 2086/2086. Ayrıntı bölüm 33.
+> Ardından **Arena SLG haftalık sezon settlement** tamamlandı: Pazartesi 00:00 UTC devri,
+> `arena_explore_ranking_award` rank_type 4 (16 sıra bandı) posta ödülü, skor/robot/oyuncu/
+> rakip/rapor/günlük sıfırlama, `season_history` + audit, `notify_new_mail_syn` push;
+> doğal `req_mail_receive` kaynak id'lerini (101/109) artık resources + ledger'a yazar;
+> `test_natural_arena_slg_season` **23** check. Ayrıntı bölüm 34.
 
 ## Durum lejantı
 - ✅ Tamam (gerçek config + state + audit + test + mümkünse canlı doğrulama)
@@ -1683,6 +1688,16 @@
 - **Regresyon:** `test_natural_guards` 73, `test_new_player_start` 50, `test_fresh_e2e` 52, `test_natural_midgame` 23, `test_natural_early_game` 94 (ilk çalıştırmada zamanlama kaynaklı araştırma maliyeti kontrolü düştü; tekrar çalıştırmada 94 PASS), `test_economy_db` 60, `test_natural_mobilization` 102, `test_natural_brawl_war` 145, `test_natural_fortune_card` 60, `test_natural_arena_slg` 60, `test_legacy_cleanup` 8, `test_main_module_import` 5, `smoke_handlers` 2086/2086 (legacy + natural; natural state diff'te `equipment` yok), `audit_natural_freebies` exit 0 (lords mutasyonu yok). `test_client.py` bu ortamda lupa/refsproto eksikliği ve legacy beklentileriyle zaten FAIL (önceki not); bu değişikliklerle ilgili değil.
 - **Limitler / dürüst notlar:** `is_upgrade_stage` güncel client tarafından her zaman `true` gönderilir; sunucu hedefi config zincirinden hesaplar (`false` da kabul edilir) — client tahmini `GetNextLordEquipmentId` ile aynıdır. 600021..600026/600051 gerçek backpack item'larıdır; doğal kaynakları mevcut modüllerin ödül havuzlarından gelir, bu turda ek kaynak/mağaza akışı eklenmedi. Gün eşikleri `BattleFieldDay = unlock_module.server_day` (hesap açılışı UTC gecesi) ile değerlendirilir; gerçek sunucu açılış tarihi yerine tek oyunculu hesap açılışı çapası kullanılır. 322/323/324/8103 hata kodları config meta'da kayıtlıdır; iş kuralı reddi diğer doğal modüllerle tutarlı olarak 3503 (koşul) / 51 (item) döner. Gerçek para gerektiren kaynak paketleri kapsam dışıdır. Canlı 30101 süreci (PID 16332) 14:01 koduyla çalışıyor; yeni modül restart ile yüklenir.
 
+### 34) Arena SLG haftalık sezon settlement + doğal mail kaynak yönlendirmesi — 31.12.2026
+- **Config (`tools/gen_arena_slg_config.py` → `tools/arena_slg_config.json`):** `arena_explore_ranking_award` (slot2 BuildMeta) 50 satır: `rank_type` 1=günlük yerel 9 satır, 2=16, 3=9, 4=sezon (yerel + cross) 16 satır; her satır `{rank_type, ranking:[lo,hi], award:[[item,count],...]}`. `season_rule`: `week_start=monday_00_utc`, `local_daily_rank_type=1`, `local_season_rank_type=4` (`ArenaSlgHelper.GetRankAwardList` yerel modda günlük listeyi tip 1, sezon listesini tip 4'ten kurar). Örnek: sıra 1 → 302505×1, 560011×1, 101×10000, 109×20000, 500220×20, 500200×30; sıra 2 → 101×8000, 109×15000, 500220×15, 500200×20 + 302505/560011; 1001+ → 101×200, 109×1000.
+- **Modül (`tools/arena_slg.py`):** `week_start(ts)` Pazartesi 00:00 UTC (1970-01-01 Perşembe hizası), `season_serial`, `season_rank_awards()`, `season_reward_for_rank(rank)` (aralık eşleşmesi, son satır açık uçlu). State'e `season_start`, `season_serial`, `season_version`, `season_history` (son 12 özet), `last_season_mail_id`, `_pending_season_mail_id` eklendi (engine v2 korunur; eski doğal state ilk çağrıda mevcut haftayla tohumlanır, geçmiş hafta için geriye dönük ödül verilmez).
+- **Settlement:** `ensure_state` / `_ensure` (her handler) / `tick` Pazartesi sınırı geçildiğinde `_settle_season_locked` çalışır: önceki ELO liderlik tablosundan oyuncunun sırası (tek hesaplı sunucuda 1; `players` haritasında başka hesaplar varsa gerçek sıra) ve skoru alınır; eşleşen rank_type 4 satırının ödülleri `data["mail"]["mails"]`'e eklenir (id, title "Arena Season Reward", 6/4/2 ek, `deadline=now+30g`, `season_start`, `rank`, `arena_slg_season=True`); ardından skor `default_score=1000`, `robot_scores` 141 robot varsayılanı, `players` yalnız kendi hesabı (yeni skor), `opponents=[]`, `reports=[]`, günlük sayaçlar + `read_report_id=0` sıfırlanır; savunma/saldırı formasyonu korunur. `season_history` özeti + `arena_slg_season_settle` audit (önceki sıra/skor/oyuncu sayısı, yeni sezon, mail id, rank_type, ödüller, mail template id listesi) yazılır; aynı hafta tekrar çağrılar idempotenttir (yeni mail/audit yok).
+- **Push / mail:** `_pending_season_mail_id` tick'te `notify_new_mail_syn {mail_cover_info}` olarak bir kez push edilir (tick her istek öncesi çalıştığı için devri geçen ilk istekte de push istemciye ulaşır). `features.py h_mail_receive` doğal hesapta ödül id'si `experts._res_ids()` içindeyse (101/109 gibi) `st.add_res` + `note_resource_reason(..., "mail_reward")` (resource_ledger), değilse backpack item olarak ekler; legacy davranış değişmedi. Çift `req_mail_receive` koleksiyonu engelli.
+- **Entegrasyon / legacy:** `_ensure` sezon haftası değişimini de kontrol eder; `tick` önce unlock duyurusunu (gün 64) sonra bekleyen sezon mailini push eder; `init_payload` read-only değil `state` verildiğinde `ensure_state` ile rollover'ı uygular. Legacy fixture `dispatch` içinde doğal kapıdan önce eski handler'lara delege olur; sezon settlement/mail oluşmaz.
+- **Test (`tools/test_natural_arena_slg_season.py`):** **23** check PASS — config 50 satır / tip sayıları / sezon satır 1-2-son; `season_reward_for_rank` 17 sınır noktası; `week_start` Pazar 23:59:59 / Pazartesi 00:00 / serial; doğal state tohumlama; 3 oyunculu tabloda sıra 2 → rank 2 ödül maili + sıfırlama + `season_history` + audit (günlük reset audit'i duplike değil); idempotent ensure; tick `notify_new_mail_syn` bir kez + ikinci tick yok; doğal `req_mail_receive` 101/109 resources + `mail_reward` ledger, 4 item backpack, çift toplama yok; ikinci hafta sıra 1 ödülü + version 2 + history 2; tick'in doğrudan settlement tetiklemesi + aynı tick push; init payload sıfır base; gerçek TCP: formasyon → hafta sınırı öncesi state → `rank_range` ile rollover (sıra 1, skor 1000, mail + push) → heartbeat tekrar push yok → `req_mail_receive` +10000 elmas/+20000 109/+item'lar → çift toplama yok → `buy_challenge_times` season paramı code 0.
+- **Regresyon:** `test_natural_arena_slg` 60 (mevcut akış korunur; engine v2), `test_natural_guards` 73, `test_natural_midgame` 23, `smoke_handlers` 2086/2086 (legacy + natural; natural state diff'inde arena_slg yok), `test_natural_lords_equipment` 51; ayrıca `audit_natural_freebies` (aşağıda).
+- **Limitler / dürüst notlar:** Tek hesaplı doğal sunucuda liderlik tablosu yalnız kendi hesabı içerir; bu yüzden sezon settlement pratikte sıra 1 ödülü verir (çok hesaplı `players` haritası gelirse sıra gerçek ELO'dan hesaplanır, NPC sahte oyuncu eklenmez). Cross-server SLG (`arena_type=4`, rank_type 2/3) ve `arena_slg` güç formülündeki hero gear/star/skill/uzman katkıları hâlâ bağlı değildir. Haftalık sınır istemci `ArenaHelper.GetSeasonEndTime` ile aynı Pazartesi 00:00 UTC'dir; istemcinin "sunucu Pazar/Pazartesi açıldıysa ilk sezon 2 hafta" özel kuralı uygulanmadı (tek oyunculu hesap açılış çapası). Sezon ödül postası 30 gün sonra expired olur; mail şablonu düz metindir (`reward_mail_id` 10056..10059 yalnız audit detayında referans). `arena_slg_daily_reset` ile aynı güne denk gelen rollover'da tek reset yapılır. Canlı 30101 süreci (PID 16332) 14:01 koduyla çalışıyor; yeni modül restart ile yüklenir.
+
 ## Sistem matrisi (özet)
 
 | Alan | Durum | Not / Kanıt |
@@ -1712,7 +1727,7 @@
 | Alliance Duel doğal kapısı | ✅/🟡 | `alliance_duel.py` + `natural_cleanup.py`: client `activity_prefab[2425001].open_condiftion=[1,6]` → Fırın 6 + gerçek ittifak (`data.alliance`, alliance_core); öncesi tüm `req_alliance_duel_*` 12606 + state koruması, kapalı init payload (id0/boş stage_ts/is_can false), skor hook/tick sessiz; ittifak kurulunca döngü başına bir kez aktif duyuru + normal akış; test 27. Showdown prefab'ında açılış koşulu yok (boş) — ayrıca incelenecek |
 | Capital War doğal takvimi | ✅/🟡 | `capital_war.py` + `live_state.py` + `natural_cleanup.py`: doğal hesap state 0/başkansız başlar (legacy mock preset temizlenir), `open_ts = UTC gece yarısı + 53 gün`, görünürlük 7 gün önce (client formülü), ilk savaş `open_ts` sonrası ilk Cumartesi 12:00 UTC + haftalık 5 saatlik pencereler, mevcut Sunfire Castle dünya savaşı/finalize akışı; tüm `req_capital_war_*` açılış öncesi 3503 + state koruması; test 31. Haftalık gün/ilk savaş eşlemesi `estimated` |
 | Arena doğal açılışı | ✅/🟡 | `arena.py` bina 326 (Arena) lv>=1 kapısı: doğal hesapta bina öncesi tüm düzenli `req_arena_*` 3503 + state mutasyonu yok; F7'de 326 inşaatı 3503, F8'de gerçek kuyruk/süre
-| Arena SLG (expedition arena) | ✅/🟡 | `arena_slg.py` + `arena_slg_config.json`: client `open_limit [11,64]` → BattleFieldDay (sunucu günü) >= 64; 12 `req_arena_slg_*` kapı öncesi 3503 + state/audit koruması, kapalı init (arena_type 1); gün 64'te arena_type 3, gerçek robot/formation/ELO/ödül/challenge/refresh/daily/rank/rapor + ledger/audit; test 60. Limitler: tek hesap sıralaması, troop_limit taban 500 (araştırma bonusu yok), haftalık sezon settlement/cross-server yok, battle_report özet binary |; açılınca opponent/rank/rapor çalışır; `test_natural_arena_unlock` 30. Cross-server `arena_slg_*` doğal modda 3503; gerçek istemci Arena UI doğrulaması Android engeli nedeniyle bekliyor |
+| Arena SLG (expedition arena) | ✅/🟡 | `arena_slg.py` + `arena_slg_config.json`: client `open_limit [11,64]` → BattleFieldDay (sunucu günü) >= 64; 12 `req_arena_slg_*` kapı öncesi 3503 + state/audit koruması, kapalı init (arena_type 1); gün 64'te arena_type 3, gerçek robot/formation/ELO/ödül/challenge/refresh/daily/rank/rapor + ledger/audit; **haftalık sezon settlement** (Pazartesi 00:00 UTC, `arena_explore_ranking_award` rank_type 4 posta ödülü, `season_history`, audit, `notify_new_mail_syn`; doğal mail receive kaynak yönlendirmesi) — test 60 + sezon testi 23. Kalan limitler: tek hesap sıralaması, troop_limit taban 500 (araştırma bonusu yok), cross-server `arena_type=4` yok, battle_report özet binary; gerçek istemci Arena UI doğrulaması Android engeli nedeniyle bekliyor |
 | Modül açılış protokolü | ✅ | `unlock_module.py` + `unlock_config.json`: 45 gerçek `unlock_module_config` satırı; Fırın/bina/guide/sunucu günü/**BattleFieldDay (=sunucu açılış günü)** koşulları sunucuda doğrulanır, `unlocked_modules` persist + `module_unlock` audit + `notify_unlock_module_info` init push; test 51 (Expert 43/ExpertTravel 44 gün114+F25, FirecrystalScience 37 F35+gün225, RefineScience 45 F35+gün701 dahil) |
 | Alliance Showdown kapısı | ✅/🟡 | `alliance_showdown.py` + `mock_server.py` + `natural_cleanup.py`: client `player_level=10` → Fırın >=10 + gerçek ittifak; öncesi 23 `req_alliance_showdown_*` 3503 + state/audit koruması, init push'ları kapalı (endtime 0/season 0), kilitli tick sessiz; açılınca döngü başına tek aktif duyuru + activity_info; test 16; legacy 67 PASS. Gerçek istemci UI doğrulaması Android engeli nedeniyle bekliyor |
 | Arsenal League / War kapısı | ✅/🟡 | `arsenal_league.py` + `arsenal_war.py` + `natural_cleanup.py`: client `player_castlelv=16` + alliance şartı; doğal hesapta Fırın >=16 ve gerçek ittifak öncesi 173 arsenal protokolü 3503 + state/audit koruması, kilitli tick sessiz; F16 + `req_alliance_create` sonrası`allowed_alliance`/`get_history`/`guess_get_rank`/`battlefield_map_info` çalışır; test 17; legacy 163+214 PASS. Gerçek istemci UI doğrulaması Android engeli nedeniyle bekliyor |
@@ -1784,8 +1799,9 @@
    doğal orta oyun (hospital/gear/pet/ileri savaş) ve gerçek istemci E2E.
    Polar Expedition / Journey of Light (bölüm 28), Tundra Trade Route / Truck
    Escort (bölüm 29), Alliance Mobilization (bölüm 30), Brawl War / Wild
-   Brawl (bölüm 31), Mia's Fortune / Divination Room (bölüm 32) ve Chief Gear &
-   Chief Charm (bölüm 33) tamamlandı; sıradaki generic aileler: Triangle War,
+   Brawl (bölüm 31), Mia's Fortune / Divination Room (bölüm 32), Chief Gear &
+   Chief Charm (bölüm 33) ve Arena SLG haftalık sezon settlement (bölüm 34)
+   tamamlandı; sıradaki generic aileler: Triangle War,
    Frostfire War, Fort War, SLG 3 League ve kalan küçük etkinlikler. (Truck Escort
    limitleri: çizelge/NPC/helper/predator/random slot dağılımı estimated;
    expert 40/41/42/44 ve 2426002 çok sunuculu zamanlama bağlı değil.
@@ -1822,9 +1838,10 @@
   log `%TEMP%\opencode\wos_30101_run3.log`, err 0 byte; cihaz bağlı ve heartbeat akıyor).
   Bu süreç 14:01'deki kodla çalışıyor; bu turdaki spar_laboratory, FireCrystalLeak,
   Firecrystal Science Week, Polar Expedition, Truck Escort, Alliance Mobilization,
-  Brawl War, Mia's Fortune / Divination Room ve Chief Gear & Chief Charm
-  (lords_equipment) modülleri diskte ve repoda olup bir sonraki yeniden
-  başlatmada yüklenir (cihaz oturumu kesilmedi). Mobilization haftalık estimated çizelge, tek oyunculu
+  Brawl War, Mia's Fortune / Divination Room, Chief Gear & Chief Charm
+  (lords_equipment) ve Arena SLG haftalık sezon settlement + doğal mail
+  kaynak yönlendirmesi diskte ve repoda olup bir sonraki yeniden başlatmada
+  yüklenir (cihaz oturumu kesilmedi). Mobilization haftalık estimated çizelge, tek oyunculu
   ittifak (15 üye yerine gerçek aid) ve 19 NPC lig fıravunu kullanır; 135/157 nakit
   görevleri ile gerçek para hediye paketleri (payment_id 100199) ödeme entegrasyonu
   olmadığından ilerlemez/satın alınamaz.
@@ -1894,7 +1911,9 @@ python -X utf8 tools\test_natural_mobilization.py
 python -X utf8 tools\test_natural_brawl_war.py
 python -X utf8 tools\test_natural_fortune_card.py
 python -X utf8 tools\test_natural_lords_equipment.py
-# crystal bilimleri + polar + truck escort + mobilization + brawl war + fortune card + chief gear config üreticileri (client chunk decompile önbelleği gerekir)
+python -X utf8 tools\test_natural_arena_slg.py
+python -X utf8 tools\test_natural_arena_slg_season.py
+# crystal bilimleri + polar + truck escort + mobilization + brawl war + fortune card + chief gear + arena slg config üreticileri (client chunk decompile önbelleği gerekir)
 python -X utf8 tools\gen_refine_science_config.py
 python -X utf8 tools\gen_spar_purify_config.py
 python -X utf8 tools\gen_spar_laboratory_config.py
@@ -1906,5 +1925,6 @@ python -X utf8 tools\gen_mobilization_config.py
 python -X utf8 tools\gen_brawl_war_config.py
 python -X utf8 tools\gen_fortune_card_config.py
 python -X utf8 tools\gen_lords_equipment_config.py
+python -X utf8 tools\gen_arena_slg_config.py
 python -X utf8 tools\gen_shop_sp_fields.py
 ```

@@ -14,6 +14,10 @@ client v1.35.46 configs:
       131/133/134/142/145/148 empty), 5 fight tiers (1123/6302/19365/
       114744/419436), point 1000, hero/soldier/buff groups
   * arena_slg_expert: 7003/7004/7010
+  * arena_explore_ranking_award: 50 rows (rank_type 1=daily local 9 rows,
+    2=16, 3=9, 4=season local+cross 16 rows).  ArenaSlgHelper.GetRankAwardList
+    uses type 1 for the daily list and type 4 for the season list in local
+    mode; weekly settlement mails the matching type 4 award.
   * shared ArenaRead configs (same values as arena_config.json):
       daily reward: 5 challenges -> [109,100]+[560000,1] (mail 10425)
       buy challenge prices: 100/200/400/600/800 diamonds (5 slots/day)
@@ -62,17 +66,30 @@ Implemented mechanics:
   * get_defence_team_info: robot config hero_list/soldier_map/power; player
     defence formation with real state heroes/soldiers; get_battle_data/
     get_share_battle_data return a valid encoded battle_report binary.
+  * weekly season settlement: state season_start = Monday 00:00 UTC of the
+    current week (season_serial = week index, season_version increments on
+    rollover). On the first ensure/tick/request after the Monday boundary the
+    previous season is settled once: previous rank is read from the ELO
+    leaderboard, the matching arena_explore_ranking_award rank_type 4 row is
+    mailed (mail attachments; real resources 101/109 via mail_receive and bag
+    items 302505/560011/500220/500200), then score resets to default_score,
+    robot scores/players/opponents/reports reset, daily counters reset,
+    season_history keeps the last 12 summaries and audit
+    arena_slg_season_settle records rank/score/rewards. notify_new_mail_syn is
+    pushed from tick while the settled mail is pending.
 
 Documented limits (kept honest, not faked):
   * single-account state: leaderboard has self (rank 1); other real players
     are only supported if present in players map, no fake players are seeded.
+    Season rank on a single-account server is therefore rank 1; multi-account
+    rows in players map are ranked by the same ELO map before settlement.
   * troop_limit uses the config base (500) only; attribute/research/alliance
     bonuses to GetUpperLimitOfFight are not modelled yet.
   * arena battles do not wound/consume soldiers (wound counts 0) - arena is a
     formation contest; hero gear/star/skills and experts are not in the power
     formula yet (same as regular arena's hero_level-only power).
-  * weekly season settlement/mail and cross-server SLG (arena_type 4) are not
-    implemented; local SLG (arena_type 3) is the active mode.
+  * cross-server SLG (arena_type 4, rank_type 2/3 rows) is not implemented;
+    local SLG (arena_type 3) is the active mode.
   * battle_report binary contains overview/result metadata (not a full
     client battle playback timeline).
   * legacy non-natural fixtures delegate to the previous handlers unchanged.
@@ -257,6 +274,151 @@ def _sync_self_player(data: dict, a: dict, now: int) -> dict:
     return p
 
 
+WEEK_SECONDS = 604800
+
+
+def week_start(ts) -> int:
+    """Monday 00:00 UTC of the week containing ts (client ArenaHelper.
+    GetSeasonEndTime / GetSeasonMondayZeroTime week boundary)."""
+    ts = _int(ts)
+    day = ts // 86400
+    monday_day = day - ((day + 3) % 7)  # 1970-01-01 was Thursday (3)
+    return monday_day * 86400
+
+
+def season_serial(ts) -> int:
+    return week_start(ts) // WEEK_SECONDS
+
+
+def _season_rank_type() -> int:
+    return _int((config().get("season_rule") or {}).get("local_season_rank_type"), 4)
+
+
+def season_rank_awards() -> list[dict]:
+    rt = _season_rank_type()
+    return [r for r in (config().get("rank_awards") or [])
+            if isinstance(r, dict) and _int(r.get("rank_type")) == rt]
+
+
+def season_reward_for_rank(rank: int) -> dict | None:
+    rank = max(1, _int(rank, 1))
+    rows = season_rank_awards()
+    for row in rows:
+        rng = row.get("ranking") or []
+        if len(rng) >= 2 and _int(rng[0]) <= rank <= _int(rng[1]):
+            return row
+    return rows[-1] if rows else None
+
+
+def _mail_box_locked(data: dict) -> dict:
+    mb = data.setdefault("mail", {})
+    if not isinstance(mb.get("mails"), list):
+        mb["mails"] = []
+    if _int(mb.get("next_id")) <= 0:
+        mb["next_id"] = 1 + max((_int(m.get("id")) for m in mb["mails"]
+                                 if isinstance(m, dict)), default=0)
+    return mb
+
+
+def _append_mail_locked(data: dict, now: int, title: str, content: str,
+                        rewards: list[dict], mtype: int = 1,
+                        deadline: int = 0) -> dict:
+    mb = _mail_box_locked(data)
+    mid = _int(mb.get("next_id"), 1)
+    mb["next_id"] = mid + 1
+    mail = {
+        "id": mid, "type": int(mtype), "title": str(title),
+        "content": str(content), "ts": int(now), "read": False,
+        "collected": False, "rewards": list(rewards or []),
+        "deadline": int(deadline),
+    }
+    mb["mails"].append(mail)
+    return mail
+
+
+def _settle_season_locked(st, a: dict, data: dict, now: int) -> dict | None:
+    """Settle the previous local SLG season once after Monday 00:00 UTC.
+
+    Rank is taken from the current ELO leaderboard (before reset), the matching
+    arena_explore_ranking_award rank_type 4 row is mailed (same rows the client
+    shows in the season tab), then score/robot scores/players/opponents/
+    reports reset for the new season.  Returns the created mail or None.
+    """
+    prev_start = _int(a.get("season_start"))
+    new_start = week_start(now)
+    if prev_start <= 0:
+        a["season_start"] = new_start
+        a["season_serial"] = season_serial(new_start)
+        a.setdefault("season_version", 0)
+        a.setdefault("season_history", [])
+        return None
+    if new_start <= prev_start:
+        return None
+    default_point = _int(_sys().get("default_score"), 1000)
+    rm = _rank_map(a)
+    prev_rank = _int(rm.get(MOCK_UID), 0)
+    if prev_rank <= 0:
+        prev_rank = 1
+    prev_score = _int(a.get("score"), default_point)
+    prev_players = len([p for p in (a.get("players") or {}).values()
+                        if isinstance(p, dict)])
+    row = season_reward_for_rank(prev_rank) or {"ranking": [prev_rank, prev_rank],
+                                                "award": []}
+    attachments = [{"id": _int(p[0]), "count": _int(p[1])}
+                   for p in (row.get("award") or [])
+                   if isinstance(p, (list, tuple)) and len(p) >= 2]
+    rt = _season_rank_type()
+    mail = _append_mail_locked(
+        data, now, "Arena Season Reward",
+        "Arena Expedition season rank %d reward." % prev_rank,
+        attachments, mtype=1, deadline=now + 30 * 86400)
+    mail["season_start"] = prev_start
+    mail["season_serial"] = season_serial(prev_start)
+    mail["rank"] = prev_rank
+    mail["arena_slg_season"] = True
+    summary = {
+        "season_start": prev_start, "season_end": new_start,
+        "season_serial": season_serial(prev_start), "rank": prev_rank,
+        "score": prev_score, "players": prev_players,
+        "rank_type": rt, "ranking": list(row.get("ranking") or []),
+        "rewards": copy.deepcopy(attachments), "mail_id": _int(mail["id"]),
+        "settled_ts": int(now),
+    }
+    hist = a.get("season_history")
+    if not isinstance(hist, list):
+        hist = []
+        a["season_history"] = hist
+    hist.append(summary)
+    del hist[:-12]
+    # reset season state for the new week
+    a["season_start"] = new_start
+    a["season_serial"] = season_serial(new_start)
+    a["season_version"] = _int(a.get("season_version")) + 1
+    a["score"] = default_point
+    a["score_time"] = int(now)
+    a["robot_scores"] = {str(rid): _int(r.get("point"), default_point)
+                         for rid, r in _robots().items()}
+    a["players"] = {}
+    a["opponents"] = []
+    a["reports"] = []
+    _reset_daily(a, now)
+    a["base"]["read_report_id"] = 0
+    _sync_self_player(data, a, now)
+    a["last_season_mail_id"] = _int(mail["id"])
+    a["_pending_season_mail_id"] = _int(mail["id"])
+    st.audit(
+        "arena_slg_season_settle", category="arena_slg",
+        before={"season_start": prev_start, "rank": prev_rank,
+                "score": prev_score, "players": prev_players},
+        after={"season_start": new_start, "score": default_point, "rank": 1,
+               "mail_id": _int(mail["id"]),
+               "season_serial": season_serial(new_start)},
+        detail={"rank_type": rt, "ranking": summary["ranking"],
+                "rewards": attachments, "mail_template_ids":
+                [int(x) for x in (_sys().get("reward_mail_id") or [])]})
+    return mail
+
+
 def ensure_state(st, now: int | None = None) -> bool:
     """Create/migrate data['arena_slg'] (engine v2) and apply daily reset."""
     now = _now() if now is None else int(now)
@@ -279,6 +441,11 @@ def ensure_state(st, now: int | None = None) -> bool:
                 "score": int(_int(base.get("score"), _int(_sys().get("default_score"), 1000))),
                 "score_time": now,
                 "season_version": 0,
+                "season_start": week_start(now),
+                "season_serial": season_serial(now),
+                "season_history": [],
+                "last_season_mail_id": 0,
+                "_pending_season_mail_id": 0,
                 "opponents": [],
                 "reports": [],
                 "next_report": 781001,
@@ -303,11 +470,17 @@ def ensure_state(st, now: int | None = None) -> bool:
                 changed = True
         for k, v in (("score", _int(_sys().get("default_score"), 1000)),
                      ("score_time", now), ("season_version", 0),
+                     ("season_start", week_start(now)),
+                     ("season_serial", season_serial(now)),
+                     ("season_history", []), ("last_season_mail_id", 0),
+                     ("_pending_season_mail_id", 0),
                      ("opponents", []), ("reports", []), ("next_report", 781001),
                      ("robot_scores", {}), ("players", {})):
             if k not in a or (isinstance(v, (list, dict)) and not isinstance(a.get(k), type(v))):
                 a[k] = copy.deepcopy(v) if isinstance(v, (list, dict)) else v
                 changed = True
+        if _settle_season_locked(st, a, data, now) is not None:
+            changed = True
         rs = a.setdefault("robot_scores", {})
         default_point = _int(_sys().get("default_score"), 1000)
         for rid, r in _robots().items():
@@ -328,16 +501,14 @@ def ensure_state(st, now: int | None = None) -> bool:
 
 def _ensure(st, now: int) -> dict:
     a = st.data.get(STATE_KEY)
-    if not isinstance(a, dict) or a.get("engine") != "v2":
+    if (not isinstance(a, dict) or a.get("engine") != "v2"
+            or "season_start" not in a
+            or _day((a.get("base") or {}).get("last_reset_ts")) != _day(now)
+            or week_start(now) != _int(a.get("season_start"))):
         ensure_state(st, now)
         a = st.data[STATE_KEY]
-    elif _day((a.get("base") or {}).get("last_reset_ts")) != _day(now):
-        with st.lock:
-            _reset_daily(a, now)
-            st.save()
-            st.audit("arena_slg_daily_reset", category="arena_slg",
-                     before={"day": None}, after={"day": _day(now)})
-    _sync_self_player(st.data, a, now)
+    else:
+        _sync_self_player(st.data, a, now)
     return a
 
 
@@ -365,7 +536,9 @@ def init_payload(data: dict, now: int | None = None, state=None) -> dict | None:
 
 
 def tick(srv, conn, now: int | None = None) -> bool:
-    """Natural unlock transition while online: push arena type 3 + init once."""
+    """Natural unlock transition while online (push arena type 3 + init once);
+    also settles weekly seasons via ensure_state and pushes notify_new_mail_syn
+    for a pending season reward mail."""
     st = srv.state
     if not st.data.get("natural_start"):
         return False
@@ -373,19 +546,31 @@ def tick(srv, conn, now: int | None = None) -> bool:
     if not natural_unlocked(st.data, now):
         return False
     a = st.data.get(STATE_KEY)
-    if isinstance(a, dict) and a.get("_natural_announced_open"):
-        return False
+    need_unlock = not (isinstance(a, dict) and a.get("_natural_announced_open"))
     ensure_state(st, now)
-    with st.lock:
-        a = st.data[STATE_KEY]
-        if a.get("_natural_announced_open"):
-            return False
-        a["_natural_announced_open"] = True
-        st.save()
-    payload = init_payload(st.data, now)
-    push(srv, conn, "notify_arena_info_update", {"cross_groupid": 0, "arena_type": 3})
-    push(srv, conn, "notify_arena_slg_init", payload)
-    return True
+    a = st.data[STATE_KEY]
+    pushed = False
+    if need_unlock:
+        with st.lock:
+            a["_natural_announced_open"] = True
+            st.save()
+        payload = init_payload(st.data, now)
+        push(srv, conn, "notify_arena_info_update", {"cross_groupid": 0, "arena_type": 3})
+        push(srv, conn, "notify_arena_slg_init", payload)
+        pushed = True
+    mid = _int(a.get("_pending_season_mail_id"))
+    if mid:
+        mail = None
+        with st.lock:
+            a["_pending_season_mail_id"] = 0
+            st.save()
+            mail = next((m for m in (st.data.get("mail", {}).get("mails") or [])
+                         if isinstance(m, dict) and _int(m.get("id")) == mid), None)
+        if isinstance(mail, dict):
+            push(srv, conn, "notify_new_mail_syn",
+                 {"mail_cover_info": features._mail_cover(mail)})
+            pushed = True
+    return pushed
 
 
 def _rank_map(a: dict) -> dict[int, int]:

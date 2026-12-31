@@ -118,8 +118,14 @@ a SQLite record/audit layer.
   `arena_explore_award` rewards, 5 free + 100..800 diamonds challenges, 3 free +
   5..50 diamonds refresh (2s interval), daily reward (5 challenges →
   `[109,100]+[560000,1]`), rank/report/battle_report, ledger/audit/restart
-  persistence. Weekly season settlement and cross-server (`arena_type=4`) are
-  not implemented yet.
+  persistence. Weekly season settlement is implemented: Monday 00:00 UTC
+  rollover computes the previous rank, mails the matching
+  `arena_explore_ranking_award` rank_type 4 award (16 rank bands; real
+  resources 101/109 + items 302505/560011/500220/500200; natural mail receive
+  routes resource ids to resources + ledger), resets score/robot
+  scores/players/opponents/reports/daily counters, stores `season_history`
+  and audits `arena_slg_season_settle`; `notify_new_mail_syn` is pushed on
+  tick. Cross-server (`arena_type=4`, rank_type 2/3) is still not implemented.
 - **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` schedule:
   a natural account starts at state 0 / without a president; the event opens at
   `UTC midnight + 53 days` and becomes visible 7 days earlier; the first battle
@@ -765,7 +771,13 @@ katmanı ile çalışır.
   + `troop_limit=500`), sıfır toplamlı ELO (K=20), `arena_explore_award` ödülleri, 5 ücretsiz
   + 100..800 elmasla challenge, 3 ücretsiz + 5..50 elmasla refresh (2s aralık), günlük ödül
   (5 challenge → `[109,100]+[560000,1]`), rank/rapor/battle_report, ledger/audit/restart
-  kalıcılığı. Haftalık sezon settlement ve cross-server (`arena_type=4`) henüz yoktur.
+  kalıcılığı. Haftalık sezon settlement eklendi: Pazartesi 00:00 UTC devrinde önceki sıra
+  hesaplanır, `arena_explore_ranking_award` rank_type 4 ödülü (16 sıra bandı; gerçek
+  kaynaklar 101/109 + item 302505/560011/500220/500200; doğal `req_mail_receive` kaynak
+  id'lerini kaynak+ledger'a yazar) posta ile verilir; skor/robot skorları/oyuncular/
+  rakipler/raporlar/günlük sayaçlar sıfırlanır, `season_history` ve
+  `arena_slg_season_settle` audit'i yazılır; `notify_new_mail_syn` tick'te push edilir.
+  Cross-server (`arena_type=4`, rank_type 2/3) hâlâ yoktur.
 - **Capital War (Sunfire Castle):** Client `systemconfig.capital_war` takvimi: doğal hesap
   state 0 / başkansız başlar; etkinlik `UTC gece yarısı + 53 gün` açılır, 7 gün önce görünür
   olur; ilk savaş açılış sonrası ilk Cumartesi 12:00 UTC, sonrası haftalık 5 saatlik
