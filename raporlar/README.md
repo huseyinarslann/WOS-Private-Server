@@ -576,3 +576,21 @@ dosyasının ilk bölümüne bakın.
   (16921..16940 allowlist); canlı 30101 PID 18836, state sha256
   `82c96fc1790c` değişmedi, gün2 festival state/push yok; state kopyasında
   gün23 read-only info 2951001 + tick start audit doğrulandı.
+- **Pitch Pot / Pot of Fortune (bölüm 61, 01.01.2027):**
+  `pitch_pot.py` + `pitch_pot_config.json` + `gen_pitch_pot_config.py`:
+  activity_type 2436, 2 sezonluk varyant (2436001 PitchPot, 2436003
+  PitchPot_MidAutumn2026; prefab `duration [604800,600]` = 7 gün + 600 sn
+  settlement, "Pot of Fortune"); 2 seviye (8 normal + 3 altın pot, mükemmel
+  tur 4650 puan), 4 puan ödül basamağı (0/1000/1500/2500), 26 görev (günlük
+  login 105 / biten tur 262 + sezonluk toplam puan 3000/10000/30000/60000
+  ve başarım 3/6/8/7; 2436003'te 620281 Lantern of Blessings), Pot Tickets
+  resource 960; 20901 start, 20902 settle (puan formülü + başarım tavanı +
+  tutarlılık doğrulaması; 40701..40710), 20903 task reward, 20925..20928
+  notify; `experts._grant_pairs` ledger (`pitch_pot_round_reward`,
+  `pitch_pot_task_reward`, `pitch_pot_initial_ticket`) + audit; schedule
+  28 gün döngü offset 21 (gün 22..28), varyant `cycle_index % 2` estimated;
+  yeni test 59 PASS (validator 50.000 simüle client turu kabul), 51/51
+  natural test PASS, smoke 2088/2088 legacy+natural (40701..40710
+  allowlist); canlı 30101 PID 15236, state sha256 `82c96fc1790c` değişmedi,
+  gün2 pitch_pot state/push yok; state kopyasında gün22 read-only info+task
+  info 2436001 + tick activity_start audit / resource 960+2 doğrulandı.
