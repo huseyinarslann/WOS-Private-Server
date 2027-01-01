@@ -94,6 +94,7 @@ import curious_shop  # noqa: E402,F401  (Curious Shop 2702009, Duck Market coin 
 import target_integral  # noqa: E402,F401  (Target Integral / Development 2-day events, 2400001..2400018)
 import thanksgiving_sign  # noqa: E402,F401  (Thanksgiving Seven Days / CommonSevenDays sign-in 2905001..2905004)
 import festival_turntable  # noqa: E402,F401  (Festival Turntable 2951001..2951008, activity_type 2951)
+import pitch_pot  # noqa: E402,F401  (Pitch Pot / Pot of Fortune 2436001/2436003, activity_type 2436)
 import daily_activity  # noqa: E402,F401  (Vision of Dawn / Daily Task Activity 2414001/2414002)
 import puzzle  # noqa: E402,F401  (Tundra Album / Puzzle: permanent collection feature)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
@@ -698,6 +699,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[festival_turntable init] failed: %r" % (_e,), flush=True)
         festival_turntable_pushes = []
+    # Pitch Pot / Pot of Fortune (activity_type 2436, 2436001/2436003):
+    # read-only notify_pitch_pot_info + notify_pitch_pot_task_info during the
+    # estimated 7-day window (server days 22..28 of each 28-day cycle).
+    pitch_pot_pushes = []
+    try:
+        pitch_pot_pushes = pitch_pot.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[pitch_pot init] failed: %r" % (_e,), flush=True)
+        pitch_pot_pushes = []
     # Vision of Dawn / Daily Task Activity (2414001 early / 2414002 FC age):
     # read-only notify_daily_task_activity_info during the estimated 3-day
     # window (server days 2..4 of each 28-day cycle; fresh day-1 accounts stay
@@ -848,6 +858,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *target_integral_pushes,
         *thanksgiving_sign_pushes,
         *festival_turntable_pushes,
+        *pitch_pot_pushes,
         *daily_activity_pushes,
         *puzzle_pushes,
         *fort_pushes,
@@ -1757,6 +1768,11 @@ class MockServer:
                 festival_turntable.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[festival_turntable tick] failed: %r" % (e,))
+
+            try:
+                pitch_pot.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[pitch_pot tick] failed: %r" % (e,))
 
             try:
                 daily_activity.tick(self, conn, now)
