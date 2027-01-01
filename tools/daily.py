@@ -161,6 +161,11 @@ def add_progress(st, hook: str, amount: int, now: int | None = None) -> list[dic
         _festival_turntable.on_progress(st, hook, amount, now)
     except Exception:  # noqa: BLE001
         pass
+    try:
+        import magic_potion as _magic_potion
+        _magic_potion.on_progress(st, hook, amount, now)
+    except Exception:  # noqa: BLE001
+        pass
     return changed
 
 

@@ -1070,6 +1070,12 @@ def _finish_barrack_training(srv, conn, bid: str, now: int | None = None):
                                       int(tr.get("from_soldier_id") or 0), now)
             except Exception:  # noqa: BLE001
                 pass
+            try:
+                import magic_potion as _mp
+                _mp.on_troops_trained(st, done[0], done[1],
+                                      int(tr.get("from_soldier_id") or 0), now)
+            except Exception:  # noqa: BLE001
+                pass
         for upd in daily_ups:
             pushes.append(("notify_update_dailyquest", {"quest": upd}))
         pushes.append(("notify_barrack_train_finish",
