@@ -27,8 +27,17 @@ Scoring (estimated but deterministic, documented in config):
     for the player.
   * each round: opponent = paired NPC alliance from showdown_round (we are
     position 1); 3 paths (types 1,2,3) power = sum of members assigned to the
-    path; path result 1 win / 2 lose / 3 draw; match winner = more path wins,
-    tie -> total power; draw -> no victory points.
+    path.  Path battles are resolved by the original client battle engine as
+    sequential 1v1 waves (wave_info: loser eliminated, winner stays with
+    halved bar total 1000 -> last, num++): the applied player's waves use the
+    real state formation (s.player_formation heroes + soldiers) when
+    buildable, NPC members use deterministic power-projected armies
+    (battle_stats.projected_army_side); path result 1 atk / 2 def / 3 empty,
+    match winner = more path wins, tie -> total power; draw -> no victory
+    points.  Round records keep wave list + per-wave full battle_report
+    payloads (build_report_payload battletype 26) + path member snapshots;
+    req_alliance_showdown_battle_wave_report serves waves[wave-1] (1-based
+    client index).
   * round win: victory_points[r-1] ([1,2,2,2,2,4]) and way_win_award granted
     once (audit alliance_showdown_round_settle).
   * season settle: group rank by (points, total power); star delta + award
@@ -38,6 +47,7 @@ Scoring (estimated but deterministic, documented in config):
 """
 from __future__ import annotations
 
+import copy
 import json
 import time
 from pathlib import Path
@@ -240,6 +250,11 @@ def _parse_delta(s) -> int:
         return int(str(s).strip())
     except (TypeError, ValueError):
         return 0
+
+
+def _alliance(data: dict) -> dict | None:
+    al = data.get("alliance")
+    return al if isinstance(al, dict) else None
 
 
 def player_name(data: dict) -> str:
@@ -572,6 +587,245 @@ def _npc_match(season: int, rnd: int, aid_a: int, aid_b: int) -> tuple:
     return aid_b, fb, fa
 
 
+SHOWDOWN_BATTLE_TYPE = 26  # MailDefine.BattleType.Showdown
+
+
+def _showdown_soldier_type(sid: int) -> int:
+    sid = _int(sid)
+    if 12001 <= sid <= 12003:
+        return sid - 12000
+    t = sid // 10000
+    return t if t in (1, 2, 3) else 0
+
+
+def _default_soldier_id(stype: int) -> int:
+    try:
+        import arena_slg as _ar
+        return _ar._default_soldier_id(stype)
+    except Exception:  # noqa: BLE001
+        return int(stype) * 10000 + 100
+
+
+def _meta_build(player: dict, member_id: int, heroes: list, experts: list,
+                equipment_info: list, alloc: list, soldier_ids: dict) -> dict:
+    slots = {}
+    for a in alloc or []:
+        slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
+                                           "army": _int(a.get("army")),
+                                           "count": _int(a.get("count"))}
+    return {"player": player, "member_id": int(member_id), "heroes": heroes,
+            "experts": experts, "equipment_info": equipment_info,
+            "ext_soldier_skills": [], "buff": [], "slots": slots,
+            "soldier_ids": soldier_ids}
+
+
+def _member_playerinfo(data: dict, s: dict, mem: dict, *, abbr: str = "",
+                       lv: int = 30, image: int = 1001) -> dict:
+    uid = _int(mem.get("uid"))
+    name = str(mem.get("name") or "")
+    if uid == MOCK_UID:
+        al = _alliance(data) or {}
+        try:
+            lv = max(1, _int(((data.get("buildings") or {}).get("301") or {}).get("lv", 30)))
+        except Exception:  # noqa: BLE001
+            lv = 30
+        try:
+            image = _int(live_state.player_image(data))
+        except Exception:  # noqa: BLE001
+            image = 1001
+        abbr = str(al.get("abbr") or abbr or "")
+        name = name or player_name(data)
+    return {"uid": uid, "lv": max(1, _int(lv, 30)), "nickName": name,
+            "image": _int(image, 1001), "abbr": str(abbr or ""),
+            "power": _int(mem.get("power")), "custom_image": "",
+            "skin_map": [], "kid": WORLD_KID}
+
+
+def _list_playerinfo(data: dict, s: dict, mem: dict, *, abbr: str) -> dict:
+    """showdown_battle_player wire fields only (uid/lv/nickName/image/power/
+    custom_image; abbr/kid are not part of the proto struct)."""
+    uid = _int(mem.get("uid"))
+    if uid == MOCK_UID:
+        p = _member_playerinfo(data, s, mem, abbr=abbr)
+        return {"uid": p["uid"], "lv": p["lv"], "nickName": p["nickName"],
+                "image": p["image"], "power": p["power"],
+                "custom_image": p["custom_image"]}
+    return {"uid": uid, "lv": 30, "nickName": str(mem.get("name") or ""),
+            "image": 1001, "power": _int(mem.get("power")), "custom_image": ""}
+
+
+def _member_engine_side(data: dict, s: dict, mem: dict, *, abbr: str = "") -> dict:
+    """Build {side, alloc, meta, kind, uid} for one showdown member.
+
+    Self member: real formation (s.player_formation) built with
+    side_with_counts_alloc when at least one formation hero exists in state;
+    otherwise power-projected.  NPC members (teammates / rivals): deterministic
+    projected_army_side(member power)."""
+    import battle_stats as _bs
+    import arena_slg as _ar
+    uid = _int(mem.get("uid"))
+    power = _int(mem.get("power"), 100000)
+    player = _member_playerinfo(data, s, mem, abbr=abbr)
+    if uid == MOCK_UID:
+        try:
+            fmt = _fmt_formation(s.get("player_formation"))
+            pairs = []
+            for p in fmt.get("hero_id") or []:
+                pos, hid = _int(p.get("k")), _int(p.get("v"))
+                if 1 <= pos <= 5 and hid > 0 and str(hid) in (data.get("heroes") or {}):
+                    pairs.append([pos, hid])
+            counts = {1: 0, 2: 0, 3: 0}
+            has_sol = False
+            soldier_ids = _ar._soldier_id_map(data)
+            for p in fmt.get("soldier") or []:
+                sid, cnt = _int(p.get("k")), _int(p.get("v"))
+                if cnt <= 0 or sid <= 0:
+                    continue
+                st = _showdown_soldier_type(sid)
+                if st in counts:
+                    counts[st] += cnt
+                    has_sol = True
+                    if 12001 <= sid <= 12003:
+                        soldier_ids[str(st)] = {"id": _default_soldier_id(st), "star": 0}
+                    else:
+                        soldier_ids[str(st)] = {"id": sid, "star": 0}
+            if not has_sol and pairs:
+                counts = {1: 500, 2: 300, 3: 200}
+            if pairs:
+                side, alloc = _bs.side_with_counts_alloc(data, pairs, counts)
+                if side:
+                    heroes = []
+                    for pos, hid in pairs:
+                        info = _bs.hero_recon_info(data, hid, idx=pos)
+                        if info:
+                            heroes.append(info)
+                    heroes.sort(key=lambda h: h["idx"])
+                    meta = _meta_build(
+                        player, 1, heroes, _ar._experts_battle_list(data),
+                        _ar._lords_equipment_report(data), alloc, soldier_ids)
+                    return {"side": side, "alloc": alloc, "meta": meta,
+                            "kind": "self_real", "uid": uid}
+        except Exception as e:  # noqa: BLE001
+            print("[alliance_showdown] self side build failed: %r" % (e,), flush=True)
+    side = _bs.projected_army_side(power, units=2, soldier_num=5)
+    alloc = _bs.alloc_from_side(data, side)
+    sids = {str(t): {"id": _default_soldier_id(t), "star": 0} for t in (1, 2, 3)}
+    meta = _meta_build(player, 1, [], [], [], alloc, sids)
+    return {"side": side, "alloc": alloc, "meta": meta,
+            "kind": "projected", "uid": uid}
+
+
+def _showdown_wave_battle(data: dict, s: dict, *, season: int, rnd: int, typ: int,
+                          wave_idx: int, atk_info: dict, def_info: dict) -> dict:
+    """Run one showdown 1v1 wave through the original battle engine."""
+    import battle_stats as _bs
+    seed = 700000 + ((_int(season) * 1009 + _int(rnd) * 97 + _int(typ) * 29
+                      + _int(wave_idx) * 13) & 0x7FFFF)
+    flat = _bs.make_battle(
+        copy.deepcopy(atk_info["side"]), copy.deepcopy(def_info["side"]),
+        seed=seed, battle_type=SHOWDOWN_BATTLE_TYPE, limit_time=120000,
+        battle_id=(_int(season) * 100000 + _int(rnd) * 1000
+                   + _int(typ) * 100 + _int(wave_idx)))
+    er = _bs.simulate(flat, with_units=True)
+    win_atk = bool(er.get("is_victory"))
+    payload = _bs.build_report_payload(
+        battletype=SHOWDOWN_BATTLE_TYPE, seed=seed, kid=WORLD_KID,
+        atk_won=win_atk, flat=flat, result=er,
+        atk_meta=copy.deepcopy(atk_info["meta"]),
+        def_meta=copy.deepcopy(def_info["meta"]))
+    return {"win_atk": win_atk, "seed": seed, "payload": payload,
+            "time": int(er.get("battle_time") or 0),
+            "frames": int(er.get("frames") or 0),
+            "kill_events": len(er.get("kill_events") or [])}
+
+
+def _resolve_showdown_path(data: dict, s: dict, *, season: int, rnd: int, typ: int,
+                           atk_members: list, def_members: list,
+                           atk_abbr: str = "", def_abbr: str = "") -> dict:
+    """Resolve one path (type 1..3) as sequential 1v1 engine waves.
+
+    Each wave fights the current attacker vs current defender: loser is
+    eliminated (next member enters), winner stays with halved bar
+    (total 1000, count -> last, num++).  Returns path result (1 atk / 2 def /
+    3 both empty), client wave_info list, battle_report payload per wave and
+    engine meta summary."""
+    atk_list = list(atk_members or [])
+    def_list = list(def_members or [])
+    if not atk_list and not def_list:
+        return {"result": 3, "waves": [], "reports": [],
+                "engine": {"battles": 0, "kill_events": 0, "self_real": False}}
+    if not atk_list or not def_list:
+        mem = (atk_list or def_list)[0]
+        side_key = "atk" if atk_list else "def"
+        wave = {"result": 1 if atk_list else 2}
+        wave[side_key] = {"id": _int(mem["uid"]), "total": 1000, "count": 1000,
+                          "last": 1000, "num": 1, "power": _int(mem.get("power"))}
+        return {"result": 1 if atk_list else 2, "waves": [wave],
+                "reports": [None],
+                "engine": {"battles": 0, "kill_events": 0, "self_real": False}}
+    cache = {}
+
+    def info_for(mem, abbr):
+        key = (_int(mem["uid"]), str(abbr or ""))
+        if key not in cache:
+            cache[key] = _member_engine_side(data, s, mem, abbr=abbr)
+        return cache[key]
+
+    state = {}
+
+    def st_of(mem):
+        uid = _int(mem["uid"])
+        if uid not in state:
+            state[uid] = {"total": 1000, "count": 1000, "num": 0}
+        return state[uid]
+
+    ai = di = 0
+    waves, reports = [], []
+    battles = 0
+    kills = 0
+    while ai < len(atk_list) and di < len(def_list):
+        amem, dmem = atk_list[ai], def_list[di]
+        ast, dst = st_of(amem), st_of(dmem)
+        battle = _showdown_wave_battle(
+            data, s, season=season, rnd=rnd, typ=typ, wave_idx=len(waves) + 1,
+            atk_info=info_for(amem, atk_abbr), def_info=info_for(dmem, def_abbr))
+        battles += 1
+        kills += _int(battle.get("kill_events"))
+        a_before, d_before = int(ast["count"]), int(dst["count"])
+        win_atk = bool(battle["win_atk"])
+        ast["num"] += 1
+        dst["num"] += 1
+        if win_atk:
+            ast["count"] = max(1, int(ast["count"]) // 2)
+            dst["count"] = 0
+            di += 1
+        else:
+            dst["count"] = max(1, int(dst["count"]) // 2)
+            ast["count"] = 0
+            ai += 1
+        waves.append({
+            "atk": {"id": _int(amem["uid"]), "total": int(ast["total"]),
+                    "count": a_before, "last": int(ast["count"]),
+                    "num": int(ast["num"]), "power": _int(amem.get("power"))},
+            "def": {"id": _int(dmem["uid"]), "total": int(dst["total"]),
+                    "count": d_before, "last": int(dst["count"]),
+                    "num": int(dst["num"]), "power": _int(dmem.get("power"))},
+            "result": 1 if win_atk else 2,
+        })
+        reports.append(battle.get("payload"))
+    if ai < len(atk_list):
+        result = 1
+    elif di < len(def_list):
+        result = 2
+    else:
+        result = 1 if waves and _int(waves[-1]["result"]) == 1 else 2
+    return {"result": result, "waves": waves, "reports": reports,
+            "engine": {"engine": "original_v1.35.46", "battles": battles,
+                       "kill_events": kills,
+                       "self_real": any(v.get("kind") == "self_real"
+                                        for v in cache.values())}}
+
+
 def _finalize_round(st, s: dict, data: dict, rnd: int, now: int) -> list:
     pushes: list = []
     rnd = _int(rnd)
@@ -584,11 +838,46 @@ def _finalize_round(st, s: dict, data: dict, rnd: int, now: int) -> list:
     my_tot = path_totals(s, data, members)
     opp_aid = opponent_for_round(season, rnd)
     opp_p = opp_path_powers(season, rnd, opp_aid)
+    roster = opp_roster(season, rnd, opp_aid)
+    my_abbr = str((_alliance(data) or {}).get("abbr") or "MOCK")
+    _, opp_abbr = npc_identity(opp_aid)
     paths = []
+    waves_by_type = {}
+    reports_by_type = {}
+    path_lists = {}
+    engine_tot = {"battles": 0, "kill_events": 0, "self_real": False}
     my_flags = opp_flags = 0
     for t in (1, 2, 3):
         mp, op = _int(my_tot[t]["power"]), _int(opp_p[t])
-        res = 1 if mp > op else (2 if mp < op else 3)
+        atk_mems = [m for m in members if _int(m.get("type")) == t]
+        def_mems = [m for m in roster if _int(m.get("type")) == t]
+        try:
+            pres = _resolve_showdown_path(
+                data, s, season=season, rnd=rnd, typ=t,
+                atk_members=atk_mems, def_members=def_mems,
+                atk_abbr=my_abbr, def_abbr=opp_abbr)
+            res = _int(pres.get("result"), 3)
+            if res not in (1, 2, 3):
+                res = 3
+            waves_by_type[str(t)] = pres.get("waves") or []
+            reports_by_type[str(t)] = pres.get("reports") or []
+            eng = pres.get("engine") or {}
+            engine_tot["battles"] += _int(eng.get("battles"))
+            engine_tot["kill_events"] += _int(eng.get("kill_events"))
+            engine_tot["self_real"] = bool(engine_tot["self_real"] or eng.get("self_real"))
+        except Exception as e:  # noqa: BLE001
+            print("[alliance_showdown] path %d engine failed: %r" % (t, e), flush=True)
+            res = 1 if mp > op else (2 if mp < op else 3)
+            waves_by_type[str(t)] = []
+            reports_by_type[str(t)] = []
+        path_lists[str(t)] = {
+            "atk": [{"id": _int(m["uid"]), "power": _int(m["power"]),
+                     "playerinfo": _list_playerinfo(data, s, m, abbr=my_abbr)}
+                    for m in atk_mems],
+            "def": [{"id": _int(m["uid"]), "power": _int(m["power"]),
+                     "playerinfo": _list_playerinfo(data, s, m, abbr=opp_abbr)}
+                    for m in def_mems],
+        }
         if res == 1:
             my_flags += 1
         elif res == 2:
@@ -597,7 +886,8 @@ def _finalize_round(st, s: dict, data: dict, rnd: int, now: int) -> list:
         for m in members:
             if _int(m.get("type")) == t and _int(m.get("power")) > best_pw:
                 best_uid, best_pw = _int(m.get("uid")), _int(m.get("power"))
-        paths.append({"type": t, "my_power": mp, "opp_power": op, "result": res, "mvp": int(best_uid)})
+        paths.append({"type": t, "my_power": mp, "opp_power": op, "result": res,
+                      "mvp": int(best_uid)})
     my_total = sum(_int(my_tot[t]["power"]) for t in (1, 2, 3))
     opp_total = sum(_int(opp_p[t]) for t in (1, 2, 3))
     if my_flags > opp_flags:
@@ -623,7 +913,10 @@ def _finalize_round(st, s: dict, data: dict, rnd: int, now: int) -> list:
            "my_flags": my_flags, "opp_flags": opp_flags, "my_pts": my_pts, "opp_pts": opp_pts,
            "my_total": my_total, "opp_total": opp_total, "paths": paths, "mvp": int(mvp),
            "kill_power": int(min(my_total, opp_total) * 0.6), "reward": out, "ts": int(now),
-           "report_id": "sd%d_%d_%d" % (season, rnd, MOCK_AID)}
+           "report_id": "sd%d_%d_%d" % (season, rnd, MOCK_AID),
+           "waves": waves_by_type, "wave_reports": reports_by_type,
+           "path_lists": path_lists,
+           "engine": dict(engine_tot, engine="original_v1.35.46")}
     s.setdefault("rounds", {})[str(rnd)] = rec
     s["season_points"] = _int(s.get("season_points"), 0) + my_pts
     # NPC-vs-NPC matches of this round (the other pairs)
@@ -661,7 +954,9 @@ def _finalize_round(st, s: dict, data: dict, rnd: int, now: int) -> list:
                     "my_pts": my_pts, "opp_pts": opp_pts},
              detail={"season": season, "opp_aid": int(opp_aid), "opp_total": opp_total,
                      "my_total": my_total, "mvp": int(mvp), "reward": out,
-                     "paths": [{k: p[k] for k in ("type", "my_power", "opp_power", "result")} for p in paths]})
+                     "paths": [{k: p[k] for k in ("type", "my_power", "opp_power", "result")} for p in paths],
+                    "waves": {k: len(v) for k, v in waves_by_type.items()},
+                    "engine": rec.get("engine")})
     return pushes
 
 
@@ -960,29 +1255,34 @@ def build_round_report(s: dict, data: dict, rnd: int) -> tuple:
     members = members_list(s, data)
     roster = opp_roster(season, rnd, opp_aid)
     my_abbr = "MOCK"
+    my_abbr = str((_alliance(data) or {}).get("abbr") or "MOCK")
     type_list = []
     for p in (rd.get("paths") or []):
         t = _int(p.get("type"))
-        atk_list = [{"id": _int(m["uid"]), "power": _int(m["power"]),
-                     "playerinfo": {"uid": _int(m["uid"]), "lv": 30, "nickName": str(m["name"]),
-                                    "image": 1001, "power": _int(m["power"]), "custom_image": ""}}
-                    for m in members if _int(m.get("type")) == t]
-        def_list = [{"id": _int(m["uid"]), "power": _int(m["power"]),
-                     "playerinfo": {"uid": _int(m["uid"]), "lv": 30, "nickName": str(m["name"]),
-                                    "image": 1001, "power": _int(m["power"]), "custom_image": ""}}
-                    for m in roster if _int(m.get("type")) == t]
-        a0 = atk_list[0]["id"] if atk_list else 0
-        d0 = def_list[0]["id"] if def_list else 0
+        pl = ((rd.get("path_lists") or {}).get(str(t)) or {})
+        atk_list = pl.get("atk") if isinstance(pl.get("atk"), list) else [
+            {"id": _int(m["uid"]), "power": _int(m["power"]),
+             "playerinfo": _list_playerinfo(data, s, m, abbr=my_abbr)}
+            for m in members if _int(m.get("type")) == t]
+        def_list = pl.get("def") if isinstance(pl.get("def"), list) else [
+            {"id": _int(m["uid"]), "power": _int(m["power"]),
+             "playerinfo": _list_playerinfo(data, s, m, abbr=opp_abbr)}
+            for m in roster if _int(m.get("type")) == t]
         res = _int(p.get("result"))
-        wave_res = 2 if res == 2 else 1
-        waves = [{
-            "atk": {"id": a0, "total": max(1, len(atk_list)), "count": max(1, len(atk_list)),
-                    "last": max(1, len(atk_list)), "num": 1, "power": _int(p.get("my_power"))},
-            "def": {"id": d0, "total": max(1, len(def_list)), "count": max(1, len(def_list)),
-                    "last": max(1, len(def_list)), "num": 1, "power": _int(p.get("opp_power"))},
-            "result": wave_res,
-        }]
-        type_list.append({"atk_list": atk_list, "def_list": def_list, "waves": waves, "result": res})
+        waves = copy.deepcopy(((rd.get("waves") or {}).get(str(t))) or [])
+        if not isinstance(waves, list) or not waves:
+            a0 = atk_list[0]["id"] if atk_list else 0
+            d0 = def_list[0]["id"] if def_list else 0
+            wave_res = 2 if res == 2 else 1
+            waves = [{
+                "atk": {"id": a0, "total": max(1, len(atk_list)), "count": max(1, len(atk_list)),
+                        "last": max(1, len(atk_list)), "num": 1, "power": _int(p.get("my_power"))},
+                "def": {"id": d0, "total": max(1, len(def_list)), "count": max(1, len(def_list)),
+                        "last": max(1, len(def_list)), "num": 1, "power": _int(p.get("opp_power"))},
+                "result": wave_res,
+            }]
+        type_list.append({"atk_list": atk_list, "def_list": def_list, "waves": waves,
+                          "result": res})
     report = {
         "atk": {"aid": MOCK_AID, "name": "MockLegion", "abbr": my_abbr, "flag": 0, "flag_bg": 0,
                 "kid": WORLD_KID, "grade": stars},
@@ -1368,7 +1668,18 @@ def h_wave_report(srv, conn, req):
     rnd = _find_report_round(s, rid)
     if not rnd:
         return ok(code=E_ROUND_NOT_FINISH)
-    # body-less battle_report (client handler ignores content; keep code 0)
+    typ = _int(req.get("type"), 1)
+    wave = _int(req.get("wave"), 0)
+    rd = (s.get("rounds") or {}).get(str(rnd)) or {}
+    reps = ((rd.get("wave_reports") or {}).get(str(typ)) or [])
+    payload = None
+    if 1 <= wave <= len(reps) and isinstance(reps[wave - 1], dict):
+        payload = reps[wave - 1]
+    if isinstance(payload, dict) and payload.get("overview") and payload.get("result_data"):
+        raw = _encode(srv, "battle_report", payload)
+        if raw:
+            return ok(code=0, report=raw)
+    # legacy rounds without stored wave reports keep the historical empty body
     return ok(code=0, report=b"")
 
 
@@ -1386,25 +1697,41 @@ def h_test_battle(srv, conn, req):
     my_tot = path_totals(s, data, members)
     opp_p = opp_path_powers(season, rnd, opp)
     roster = opp_roster(season, rnd, opp)
+    my_abbr = str((_alliance(data) or {}).get("abbr") or "MOCK")
+    opp_name0, opp_abbr0 = npc_identity(opp)
     type_list = []
     for t in (1, 2, 3):
+        atk_mems = [m for m in members if _int(m.get("type")) == t]
+        def_mems = [m for m in roster if _int(m.get("type")) == t]
         atk_list = [{"id": _int(m["uid"]), "power": _int(m["power"]),
-                     "playerinfo": {"uid": _int(m["uid"]), "lv": 30, "nickName": str(m["name"]),
-                                    "image": 1001, "power": _int(m["power"]), "custom_image": ""}}
-                    for m in members if _int(m.get("type")) == t]
+                     "playerinfo": _list_playerinfo(data, s, m, abbr=my_abbr)}
+                    for m in atk_mems]
         def_list = [{"id": _int(m["uid"]), "power": _int(m["power"]),
-                     "playerinfo": {"uid": _int(m["uid"]), "lv": 30, "nickName": str(m["name"]),
-                                    "image": 1001, "power": _int(m["power"]), "custom_image": ""}}
-                    for m in roster if _int(m.get("type")) == t]
+                     "playerinfo": _list_playerinfo(data, s, m, abbr=opp_abbr0)}
+                    for m in def_mems]
         mp, op = _int(my_tot[t]["power"]), _int(opp_p[t])
-        res = 1 if mp > op else (2 if mp < op else 3)
-        waves = [{
-            "atk": {"id": atk_list[0]["id"] if atk_list else 0, "total": max(1, len(atk_list)),
-                    "count": max(1, len(atk_list)), "last": max(1, len(atk_list)), "num": 1, "power": mp},
-            "def": {"id": def_list[0]["id"] if def_list else 0, "total": max(1, len(def_list)),
-                    "count": max(1, len(def_list)), "last": max(1, len(def_list)), "num": 1, "power": op},
-            "result": 2 if res == 2 else 1,
-        }]
+        try:
+            pres = _resolve_showdown_path(
+                data, s, season=season, rnd=rnd, typ=t,
+                atk_members=atk_mems, def_members=def_mems,
+                atk_abbr=my_abbr, def_abbr=opp_abbr0)
+            res = _int(pres.get("result"), 3)
+            if res not in (1, 2, 3):
+                res = 3
+            waves = pres.get("waves") or []
+        except Exception as e:  # noqa: BLE001
+            print("[alliance_showdown] test battle path %d failed: %r" % (t, e), flush=True)
+            res = 1 if mp > op else (2 if mp < op else 3)
+            waves = []
+        if not waves:
+            wave_res = 2 if res == 2 else 1
+            waves = [{
+                "atk": {"id": atk_list[0]["id"] if atk_list else 0, "total": max(1, len(atk_list)),
+                        "count": max(1, len(atk_list)), "last": max(1, len(atk_list)), "num": 1, "power": mp},
+                "def": {"id": def_list[0]["id"] if def_list else 0, "total": max(1, len(def_list)),
+                        "count": max(1, len(def_list)), "last": max(1, len(def_list)), "num": 1, "power": op},
+                "result": wave_res,
+            }]
         type_list.append({"atk_list": atk_list, "def_list": def_list, "waves": waves, "result": res})
     names = npc_identity(opp)
     report = {

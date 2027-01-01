@@ -828,6 +828,41 @@ def enemy_side_from_rating(rating: int, count: int = 3, cid: int = 59002,
 
 
 
+def projected_army_side(rating: int, *, units: int = 3, soldier_num: int = 10,
+                        hero_cid: int = 59002) -> dict:
+    """Deterministic power-projected side for power-only combatants.
+
+    Splits ``rating`` across ``units`` squads, each with a hero unit and a
+    soldier group (``soldier_num`` sub-units, army types 1..3 cycled) so the
+    side has real soldier slots for battle_report details.  ``side_rating``
+    of the result is within rounding of ``rating`` (estimated projection for
+    synthetic members without a persisted formation)."""
+    r = max(9, _int(rating))
+    n = max(1, min(5, _int(units, 3)))
+    sn = max(1, min(10, _int(soldier_num, 10)))
+    out: dict = {}
+    base, rem = divmod(r, n)
+    for i in range(n):
+        budget = base + (1 if i < rem else 0)
+        hero_b = max(9, int(budget * 0.4))
+        sol_b = max(6 * sn, budget - hero_b)
+        ha = max(1, hero_b // 9)
+        hh = max(1, hero_b - 6 * ha)
+        per = max(6, sol_b // sn)
+        sa = max(1, per // 6)
+        shp = max(1, per - 4 * sa)
+        army = (i % 3) + 1
+        out[str(i + 1)] = {
+            "hero": {"cid": _int(hero_cid, 59002), "atk": ha, "def": ha, "hp": hh,
+                     "atksp": 1000, "movesp": 2000, "skills": [100001]},
+            "soldier": {"cid": 12000 + army, "num": sn,
+                        "atk": sa, "def": sa, "hp": shp,
+                        "atksp": 1000, "movesp": 2000,
+                        "skills": [SOLDIER_SKILL.get(army, 100001)]},
+        }
+    return out
+
+
 def mirror_enemy_side(template_side: dict, enemy_rating: int) -> dict:
     """Scale a copy of the player's formation to a target side_rating.
 
