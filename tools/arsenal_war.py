@@ -22,8 +22,10 @@ Real handlers: alliance signup/vote/vote_notice/ask/forbid/dispatch (full
 fights+substitutes roster)/dispatch_operator/onekey_dispatch/records/history/
 login_weekly/get_show_info/allowed_alliance + power strike scores; battlefield
 enter/exit/move_city/march/recall/detail/map_info/stat_info; match result
-rewards (last_battle_result: deterministic winner per wave, winner_reward /
-loser_reward + personal_reward row by gear, once per season/reward_group/round,
+rewards (last_battle_result: wave battle resolved by the original engine --
+player real army (strongest 5 owned heroes + escort squads) vs projected enemy
+legion mirror -- scoring from destroyed unit power, hash fallback if no army;
+winner_reward / loser_reward + personal_reward row by gear, once per season/reward_group/round,
 fraction 300/100, audit + ledger), get_count_reward (settle phase, count_reward
 once per season), like_mvp (non-self MVP, 20 like cap); cheats first_open
 (battle round 1), timeup (round 1->2->3->4->settle), set_fraction. All other
@@ -33,6 +35,7 @@ never generic ok()/free rewards.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
@@ -239,6 +242,11 @@ def _sync(st, sw: dict, now: int) -> dict:
     if day not in (sw.get("login_days") or []):
         sw.setdefault("login_days", []).append(day)
         sw["login_days"] = sw["login_days"][-7:]
+    if st is not None and hasattr(st, "data"):
+        try:
+            _refresh_army(st.data, sw)
+        except Exception:  # noqa: BLE001
+            pass
     return info
 
 
@@ -421,10 +429,125 @@ def _last_wave(sw: dict, info: dict, now: int):
     return best or None
 
 
+def _refresh_army(data: dict, sw: dict) -> dict | None:
+    """Snapshot the player's real army (strongest 5 owned heroes with their
+    real gear/skills/level/star + default escort squads) for the wave engine
+    battle; stored in sw["_army"] so _battle_snapshot(sw, ...) stays pure."""
+    try:
+        import battle_stats as _bs
+        team = _bs.strongest_heroes(data)
+        if not team:
+            return None
+        side = _bs.build_side(data, team)
+        if not side:
+            return None
+        snap = {"side": side, "alloc": _bs.alloc_from_side(data, side)}
+        if sw.get("_army") != snap:
+            sw["_army"] = snap
+        return snap
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _simulate_match_wave(sw: dict, reward_group: int, round_no: int, mid: int,
+                         army: dict) -> dict | None:
+    """Original-engine battle for one Arsenal War wave: the player's real army
+    vs a power-projected enemy legion mirror (enemy rating = real side rating
+    * deterministic 85..115% wave factor).  Returns engine result summary +
+    damage-derived wave scores or None when the battle cannot be built."""
+    try:
+        import battle_stats as _bs
+        side = army.get("side")
+        if not isinstance(side, dict) or not side:
+            return None
+        season = _int(sw.get("season"), 1)
+        rg = _int(reward_group, 1)
+        rnd = _int(round_no, 1)
+        seed = 730000 + ((season * 1009 + rg * 97 + rnd * 13 + (int(mid) % 100)) & 0x7FFFF)
+        atk_rating = _bs.side_rating(side)
+        factor = 0.85 + (_hash_n(season, rg, rnd, "enemy_factor") % 31) / 100.0
+        enemy_rating = max(9, int(round(atk_rating * factor)))
+        def_side = _bs.mirror_enemy_side(side, enemy_rating)
+        flat = _bs.make_battle(copy.deepcopy(side), def_side, seed=seed,
+                               battle_type=2, limit_time=120000,
+                               battle_id=int(mid) % 100000000)
+        er = _bs.simulate(flat, with_units=True)
+        won = bool(er.get("is_victory"))
+        units = {}
+        for u in (er.get("units") or []):
+            if isinstance(u, dict):
+                units[_int(u.get("index"))] = u
+
+        def _upow(u: dict) -> int:
+            return (int(round(float(u.get("atk") or 0))) * 3
+                    + int(round(float(u.get("def") or 0))) * 3
+                    + int(round(float(u.get("maxhp") or u.get("hp") or 0))))
+
+        own_dmg = enemy_dmg = 0
+        for ev in (er.get("kill_events") or []):
+            try:
+                k, v = int(ev[0]), int(ev[1])
+            except Exception:  # noqa: BLE001
+                continue
+            vu = units.get(v)
+            if vu is None:
+                continue
+            pw = _upow(vu)
+            if (v // 100) >= 6:
+                own_dmg += pw
+            else:
+                enemy_dmg += pw
+        total = own_dmg + enemy_dmg
+        if total > 0:
+            own_score = 1000 + int(999 * own_dmg / total)
+            enemy_score = 1000 + int(999 * enemy_dmg / total)
+        else:
+            own_score = enemy_score = 1000 + (_hash_n(season, rg, rnd, "score") % 500)
+        lead = 1 + (_hash_n(season, rg, rnd, "lead") % 400)
+        if won:
+            own_score = max(own_score, enemy_score + lead)
+        else:
+            enemy_score = max(enemy_score, own_score + lead)
+        return {
+            "won": won, "own_score": int(own_score), "enemy_score": int(enemy_score),
+            "own_damage": int(own_dmg), "enemy_damage": int(enemy_dmg),
+            "meta": {
+                "engine": "original_v1.35.46", "seed": int(seed),
+                "time": int(er.get("battle_time") or 0),
+                "frames": int(er.get("frames") or 0),
+                "timeout": bool(er.get("is_timeout")),
+                "end_data": er.get("end_data") or [],
+                "kill_events": len(er.get("kill_events") or []),
+                "atk_rating": int(atk_rating), "enemy_rating": int(enemy_rating),
+                "enemy_projected": True,
+                "own_damage": int(own_dmg), "enemy_damage": int(enemy_dmg),
+            },
+        }
+    except Exception as e:  # noqa: BLE001
+        try:
+            print("[arsenal_war] wave engine failed: %r" % (e,), flush=True)
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+
+
 def _battle_snapshot(sw: dict, reward_group: int, round_no: int) -> dict:
-    """Deterministic (estimated) battle outcome for one wave/round."""
+    """Battle outcome for one wave/round.
+
+    Original engine battle (player real army vs power-projected enemy legion
+    mirror) when sw["_army"] is available; legacy hash fallback otherwise."""
     season = _int(sw.get("season"), 1)
     mid = 1000000 * season + 10000 * int(reward_group) + 100 * int(round_no) + 1
+    army = sw.get("_army") if isinstance(sw.get("_army"), dict) else None
+    eng = _simulate_match_wave(sw, reward_group, round_no, mid, army) if army else None
+    if eng is not None:
+        winner = 1 if eng["won"] else 2
+        sw.setdefault("match_results", {})["%s:%s" % (int(reward_group), int(mid))] = winner
+        return {"season": season, "round": int(round_no), "mid": mid, "winner": winner,
+                "won": bool(eng["won"]), "own_score": int(eng["own_score"]),
+                "enemy_score": int(eng["enemy_score"]),
+                "mvp_uid": _mvp_uid(sw, reward_group, round_no),
+                "fighters": _fighters(sw), "engine": eng["meta"]}
     winner = _match_winner(sw, reward_group, mid)
     won = winner == 1
     own_score = 1000 + (_hash_n(season, reward_group, round_no, "own_score") % 900)
@@ -436,7 +559,8 @@ def _battle_snapshot(sw: dict, reward_group: int, round_no: int) -> dict:
         enemy_score = max(enemy_score, own_score + lead)
     return {"season": season, "round": int(round_no), "mid": mid, "winner": winner,
             "won": won, "own_score": own_score, "enemy_score": enemy_score,
-            "mvp_uid": _mvp_uid(sw, reward_group, round_no), "fighters": _fighters(sw)}
+            "mvp_uid": _mvp_uid(sw, reward_group, round_no), "fighters": _fighters(sw),
+            "engine": None}
 
 
 def _side_info(aid: int, side: int, abbr: str, name: str, score: int, count: int,
@@ -968,7 +1092,7 @@ def h_last_result(srv, conn, req):
                             "fraction": sw["fraction"]},
                      detail={"alliance_reward": out1, "personal_reward": out2,
                              "reward_key": "winner_reward" if won else "loser_reward",
-                             "ts": now})
+                             "battle": snap.get("engine"), "ts": now})
             pushes = _grant_pushes(res1, bag1) + _grant_pushes(res2, bag2)
         else:
             out1, out2 = _merge_pairs(ally_pairs), _merge_pairs(pers_pairs)

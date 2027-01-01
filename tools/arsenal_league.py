@@ -22,18 +22,26 @@ Implemented real state (`data["arsenal_league"]`):
     hooks 120 alliance_donate / 160 defeat_polar_terror / 158 train_any
   * guess winner/champion bets consume items 700024/700025 (real balances),
     limits from guess config, bet info/history endpoints read real state;
-    no automatic payout (match results not simulated) -> champion reward 3503
+    winner bets settle on the match winner; champion reward 3503 (no
+    champion simulation)
   * honor_kingdom_reward {group_id, rank}: own kingdom rank (estimated hash
     1..4), kingdom_reward row, once per season, experts._grant_pairs + audit
   * battlefield core: enter/exit (battle window or cheat), move_city (1 free
     relocation then item 610102), march/recall persisted in world-march shape
     + notify_world_march_add/del, battlefield_map_info/stat_info/march_detail
+  * own-group match results (last_battle_reuslt rewards, winner-bet settlement,
+    match info): original engine battle between the player's real army
+    (strongest 5 owned heroes with gear/skills + escort squads, snapshot in
+    sw._army) and a power-projected enemy legion mirror (85..115% hash wave
+    factor); scores from destroyed unit power; other groups keep the hash
+    fallback (estimated).
   * explicit 3503 for unmodeled battle actions (mass/embassy/occupy/zombie/
     defense/expression/spectator/hospital/wall/favorites/cheats) and every
     other arsenal proto not implemented here (registered at import bottom)
 """
 from __future__ import annotations
 
+import copy
 import json
 import re
 import time
@@ -260,11 +268,125 @@ def _last_match(info: dict, now: int, force: bool = False):
     return best
 
 
+def _refresh_army(data: dict, sw: dict) -> dict | None:
+    """Snapshot the player's real army (strongest 5 owned heroes with real
+    gear/skills/level/star + default escort squads) for the league match
+    engine battle; stored in sw["_army"]."""
+    try:
+        import battle_stats as _bs
+        team = _bs.strongest_heroes(data)
+        if not team:
+            return None
+        side = _bs.build_side(data, team)
+        if not side:
+            return None
+        snap = {"side": side, "alloc": _bs.alloc_from_side(data, side)}
+        if sw.get("_army") != snap:
+            sw["_army"] = snap
+        return snap
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _simulate_league_match(sw: dict, group: int, match_id: int,
+                           army: dict) -> dict | None:
+    """Own-group match resolved by the original engine: player real army vs
+    power-projected enemy legion mirror (rating factor 85..115% from hash)."""
+    try:
+        import battle_stats as _bs
+        side = army.get("side")
+        if not isinstance(side, dict) or not side:
+            return None
+        season = _int(sw.get("season"), 1)
+        grp = _int(group, 1)
+        mid = _int(match_id, 1)
+        seed = 740000 + ((season * 1009 + grp * 97 + mid * 13) & 0x7FFFF)
+        atk_rating = _bs.side_rating(side)
+        factor = 0.85 + (_hash_n(season, grp, mid, "enemy_factor") % 31) / 100.0
+        enemy_rating = max(9, int(round(atk_rating * factor)))
+        def_side = _bs.mirror_enemy_side(side, enemy_rating)
+        flat = _bs.make_battle(copy.deepcopy(side), def_side, seed=seed,
+                               battle_type=2, limit_time=120000,
+                               battle_id=mid % 100000000)
+        er = _bs.simulate(flat, with_units=True)
+        won = bool(er.get("is_victory"))
+        units = {}
+        for u in (er.get("units") or []):
+            if isinstance(u, dict):
+                units[_int(u.get("index"))] = u
+
+        def _upow(u: dict) -> int:
+            return (int(round(float(u.get("atk") or 0))) * 3
+                    + int(round(float(u.get("def") or 0))) * 3
+                    + int(round(float(u.get("maxhp") or u.get("hp") or 0))))
+
+        own_dmg = enemy_dmg = 0
+        for ev in (er.get("kill_events") or []):
+            try:
+                _k, v = int(ev[0]), int(ev[1])
+            except Exception:  # noqa: BLE001
+                continue
+            vu = units.get(v)
+            if vu is None:
+                continue
+            pw = _upow(vu)
+            if (v // 100) >= 6:
+                own_dmg += pw
+            else:
+                enemy_dmg += pw
+        total = own_dmg + enemy_dmg
+        if total > 0:
+            own_score = 1000 + int(999 * own_dmg / total)
+            enemy_score = 1000 + int(999 * enemy_dmg / total)
+        else:
+            own_score = enemy_score = 1000 + (_hash_n(season, grp, mid, "score") % 500)
+        lead = 1 + (_hash_n(season, grp, mid, "lead") % 500)
+        if won:
+            own_score = max(own_score, enemy_score + lead)
+        else:
+            enemy_score = max(enemy_score, own_score + lead)
+        return {
+            "winner": 1 if won else 2, "won": won,
+            "own_score": int(own_score), "enemy_score": int(enemy_score),
+            "meta": {"engine": "original_v1.35.46", "seed": int(seed),
+                     "time": int(er.get("battle_time") or 0),
+                     "frames": int(er.get("frames") or 0),
+                     "timeout": bool(er.get("is_timeout")),
+                     "end_data": er.get("end_data") or [],
+                     "kill_events": len(er.get("kill_events") or []),
+                     "atk_rating": int(atk_rating), "enemy_rating": int(enemy_rating),
+                     "enemy_projected": True,
+                     "own_damage": int(own_dmg), "enemy_damage": int(enemy_dmg)},
+        }
+    except Exception as e:  # noqa: BLE001
+        try:
+            print("[arsenal_league] match engine failed: %r" % (e,), flush=True)
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+
+
 def _match_winner(sw: dict, group: int, match_id: int) -> int:
     key = "%s:%s" % (int(group), int(match_id))
     mr = sw.setdefault("match_results", {})
-    if key not in mr:
-        mr[key] = 1 + (_hash_n(sw.get("season"), group, match_id, "winner") % 2)
+    if key in mr:
+        return _int(mr[key], 1)
+    grp = _int(group)
+    own_group = grp in (_int(sw.get("group_id")),
+                        _int(sw.get("reward_group")))
+    army = sw.get("_army") if isinstance(sw.get("_army"), dict) else None
+    if own_group and army:
+        eng = _simulate_league_match(sw, group, match_id, army)
+        if eng is not None:
+            mr[key] = _int(eng["winner"], 1)
+            sw.setdefault("match_engine", {})[key] = {
+                "winner": _int(eng["winner"], 1),
+                "own_score": _int(eng["own_score"]),
+                "enemy_score": _int(eng["enemy_score"]),
+                "meta": eng.get("meta") or {},
+            }
+            return _int(mr[key], 1)
+    mr[key] = 1 + (_hash_n(sw.get("season"), group, match_id, "winner") % 2)
     return _int(mr[key], 1)
 
 
@@ -388,6 +510,11 @@ def _sync_calendar(st, sw: dict, now: int) -> dict:
     info = _info(sw, now)
     sw.update({"day": info["day"], "phase": info["phase"], "stage": info["stage"],
                "round": info["round"]})
+    if st is not None and hasattr(st, "data"):
+        try:
+            _refresh_army(st.data, sw)
+        except Exception:  # noqa: BLE001
+            pass
     day = _day_str(now)
     week = _iso_week(now)
     if sw.get("task_day") != day:
@@ -1380,6 +1507,8 @@ def h_last_result(srv, conn, req):
         mid = 1000000 * season + 10000 * rg + 100 * stage + rnd
         winner = _match_winner(sw, rg, mid)
         win = winner == 1
+        eng_key = "%s:%s" % (rg, mid)
+        eng_info = (sw.get("match_engine") or {}).get(eng_key)
         mc = config().get("match_config") or {}
         if stage == 6:
             wkey, lkey = "winner_reward02", "loser_reward02"
@@ -1407,7 +1536,9 @@ def h_last_result(srv, conn, req):
                      after={"claimed": True, "gear": gear, "won": win,
                             "personal_row_gear": _int((prow or {}).get("gear"))},
                      detail={"legion_reward": out1, "personal_reward": out2,
-                             "reward_key": wkey if win else lkey, "ts": now})
+                             "reward_key": wkey if win else lkey,
+                             "battle": (eng_info or {}).get("meta") if isinstance(eng_info, dict) else None,
+                             "ts": now})
             pushes = _grant_pushes(res1, bag1) + _grant_pushes(res2, bag2)
         else:
             # recompute display pairs without granting again
@@ -1417,12 +1548,20 @@ def h_last_result(srv, conn, req):
                     d[a] = d.get(a, 0) + b
                 return [{"k": int(a), "v": int(b)} for a, b in d.items()]
             out1, out2 = _merge(legion_pairs), _merge(personal_pairs)
-        own_score = 1000 + (_hash_n(season, rg, stage, rnd, "own_score") % 900)
-        enemy_score = 1000 + (_hash_n(season, rg, stage, rnd, "enemy_score") % 900)
-        if win:
-            own_score = max(own_score, enemy_score + 1 + (_hash_n(season, rg, stage, rnd, "lead") % 500))
+        if isinstance(eng_info, dict) and _int(eng_info.get("own_score"), 0) > 0:
+            own_score = _int(eng_info.get("own_score"))
+            enemy_score = _int(eng_info.get("enemy_score"))
+            if win:
+                own_score = max(own_score, enemy_score + 1)
+            elif not win:
+                enemy_score = max(enemy_score, own_score + 1)
         else:
-            enemy_score = max(enemy_score, own_score + 1 + (_hash_n(season, rg, stage, rnd, "lead") % 500))
+            own_score = 1000 + (_hash_n(season, rg, stage, rnd, "own_score") % 900)
+            enemy_score = 1000 + (_hash_n(season, rg, stage, rnd, "enemy_score") % 900)
+            if win:
+                own_score = max(own_score, enemy_score + 1 + (_hash_n(season, rg, stage, rnd, "lead") % 500))
+            else:
+                enemy_score = max(enemy_score, own_score + 1 + (_hash_n(season, rg, stage, rnd, "lead") % 500))
         a = st.data.get("alliance") if isinstance(st.data.get("alliance"), dict) else {}
         lg = _int(sw.get("legion_id"), 1)
         own_side = {"aid": _int(a.get("aid"), MOCK_AID), "kid": live_state.WORLD_KID, "side": 1,
