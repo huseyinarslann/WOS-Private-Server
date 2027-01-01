@@ -164,6 +164,12 @@ def _finish_building_queue(srv, conn, qid: int, now: int | None = None):
                     _daily.add_progress(st, "build_upgrade", 1, now)
                 except Exception:  # noqa: BLE001
                     pass
+                try:
+                    import target_integral as _ti
+                    _ti.on_building_power(
+                        st, _building_power(bid, int(b["lv"])) - _building_power(bid, old_lv), now)
+                except Exception:  # noqa: BLE001
+                    pass
         st.save()
     return pushes
 
@@ -185,6 +191,16 @@ def _build_cfg() -> dict:
         except Exception:  # noqa: BLE001
             _BUILD_LEVELS = {}
     return _BUILD_LEVELS
+
+
+def _building_power(bid: int, lv: int) -> int:
+    """Per-level building power from build_levels.json (0 if unknown)."""
+    try:
+        b = _build_cfg().get(str(int(bid))) or {}
+        row = (b.get("levels") or {}).get(str(int(lv))) or {}
+        return int(row.get("power") or 0)
+    except Exception:  # noqa: BLE001
+        return 0
 
 
 def _build_duration(cost_time: int, data: dict | None = None, attr: str | None = None) -> int:
@@ -214,7 +230,7 @@ def _build_duration(cost_time: int, data: dict | None = None, attr: str | None =
 _RES_KEYS = ("101", "102", "103", "104", "105", "106", "107", "100101")
 
 
-def _pay_cost(st, cost: dict) -> bool:
+def _pay_cost(st, cost: dict, purpose: str | None = None) -> bool:
     for k, v in cost.items():
         kk = str(k)
         if kk in _RES_KEYS:
@@ -228,6 +244,14 @@ def _pay_cost(st, cost: dict) -> bool:
             st.spend(kk, int(v))
         else:
             st.add_item(kk, -int(v))
+    # 100082 Refined Fire Crystals are skipped by the generic item hook
+    # (they need a purpose: building upgrade vs research).
+    if purpose == "building" and int(cost.get("100082") or 0) > 0:
+        try:
+            import target_integral as _ti
+            _ti.on_refined_fc(st, int(cost.get("100082") or 0), "building")
+        except Exception:  # noqa: BLE001
+            pass
     return True
 
 
@@ -306,7 +330,7 @@ def h_upgrade_building(srv, conn, req):
                     pass
                 return ok(code=3503)  # err_condition_not_enough_level
         cost = {str(k): int(v) for k, v in (lvcfg.get("cost") or {}).items()}
-        if not _pay_cost(st, cost):
+        if not _pay_cost(st, cost, purpose="building"):
             return ok(code=51)  # err_item_not_enough
         duration = _build_duration(lvcfg.get("time") or 0, st.data, "building_speed_increase")
         if use_diamond:
@@ -424,7 +448,27 @@ def h_building_queue_speed(srv, conn, req):
         q = _queues(st)
         ent = q["map"].get(str(qid)) or q["map"].get(qid)
         if ent is not None and int(ent.get("status", 1)) == 2:
-            if use_diamond or req.get("items"):
+            items = req.get("items") or []
+            if st.data.get("natural_start") and (use_diamond or items):
+                remaining = max(0, int(ent.get("end_time", now)) - now)
+                if remaining > 0:
+                    if use_diamond:
+                        cost_d = max(1, (remaining + 59) // 60) * 5
+                        if not st.spend(101, cost_d):
+                            return ok(code=51)
+                    else:
+                        for it in items:
+                            iid = int((it or {}).get("id") or 0)
+                            cnt = int((it or {}).get("count") or 0)
+                            if iid <= 0 or cnt < 0 or st.item_count(iid) < cnt:
+                                return ok(code=51)
+                        for it in items:
+                            iid = int((it or {}).get("id") or 0)
+                            cnt = int((it or {}).get("count") or 0)
+                            if cnt > 0:
+                                st.add_item(iid, -cnt)
+                ent["end_time"] = now - 1
+            elif use_diamond or items:
                 ent["end_time"] = now - 1
             else:
                 ent["end_time"] = max(now, int(ent.get("end_time", now)) - 5)
@@ -1018,6 +1062,12 @@ def _finish_barrack_training(srv, conn, bid: str, now: int | None = None):
             try:
                 import daily_activity as _da
                 _da.on_troops_trained(st, done[0], done[1], int(tr.get("bid") or bid), now)
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                import target_integral as _ti
+                _ti.on_troops_trained(st, done[0], done[1],
+                                      int(tr.get("from_soldier_id") or 0), now)
             except Exception:  # noqa: BLE001
                 pass
         for upd in daily_ups:

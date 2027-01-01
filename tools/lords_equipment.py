@@ -348,6 +348,14 @@ def _notify_score_delta(st, kind: str, delta: int, now: int) -> None:
             _mob.on_gem_score_delta(st, delta, now)
     except Exception:  # noqa: BLE001
         pass
+    try:
+        import target_integral as _ti
+        if kind == "equip":
+            _ti.on_equip_score_delta(st, delta, now)
+        else:
+            _ti.on_gem_score_delta(st, delta, now)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 # ---------------------------------------------------------------------------

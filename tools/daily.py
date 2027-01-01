@@ -151,6 +151,11 @@ def add_progress(st, hook: str, amount: int, now: int | None = None) -> list[dic
         _daily_activity.on_progress(st, hook, amount, now)
     except Exception:  # noqa: BLE001
         pass
+    try:
+        import target_integral as _target_integral
+        _target_integral.on_progress(st, hook, amount, now)
+    except Exception:  # noqa: BLE001
+        pass
     return changed
 
 

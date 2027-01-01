@@ -159,6 +159,12 @@ def _pay(st, cost: dict) -> bool:
             st.data.setdefault("resources", {})[kk] = cur - int(v)
         else:
             st.add_item(kk, -int(v))
+            if kk == "100082" and int(v) > 0:
+                try:
+                    import target_integral as _ti
+                    _ti.on_refined_fc(st, int(v), "research")
+                except Exception:  # noqa: BLE001
+                    pass
     return True
 
 
@@ -259,6 +265,12 @@ def _finish_due(srv, conn, now: int) -> list[tuple[str, dict]]:
             st.audit("research_finish", category="research",
                      before={"tid": tid, "lev": cur}, after={"tid": tid, "lev": max(cur, lev)},
                      detail={"tid_lev": tid_lev})
+            try:
+                import target_integral as _ti
+                lvcfg = _level_cfg(tid_lev) or {}
+                _ti.on_tech_power(st, int(lvcfg.get("add_combat") or 0), now)
+            except Exception:  # noqa: BLE001
+                pass
             out.append(("notify_research_complete", {"tid_lev": tid_lev}))
     return out
 

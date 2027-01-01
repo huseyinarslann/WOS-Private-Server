@@ -542,6 +542,12 @@ class GameState:
                 _puzzle.on_item_consumed(self, int(iid), -int(n))
             except Exception:  # noqa: BLE001
                 pass
+            try:
+                import target_integral as _ti
+                _ti.on_item_used(self, int(iid), -int(n))
+                _ti.on_speedup(self, int(iid), -int(n))
+            except Exception:  # noqa: BLE001
+                pass
         return out
 
     # -- buildings ---------------------------------------------------------
