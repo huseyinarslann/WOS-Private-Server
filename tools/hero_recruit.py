@@ -53,6 +53,40 @@ def _new_hero(hero_id: int, now: int) -> dict:
     return h
 
 
+def grant_hero_card(st, hero_id: int, count: int = 1, now: int | None = None) -> dict:
+    """Grant `count` hero cards (IDType.Hero ids 50000..51999) to st (no save).
+
+    Missing hero -> unlock via _new_hero (level 1, star_lv 0, 6 skills).
+    Already owned -> duplicate conversion using the client hero_config
+    recruit_return [shard_item, shard_count] per card; the caller applies the
+    returned shard pairs (bag/ledger/push).  Returns
+    {"hero_id", "unlocked", "duplicate", "hero", "granted": [[id, count], ...],
+     "shard_item", "shard_count"}.  Does not save state.
+    """
+    hid = int(hero_id)
+    cnt = max(0, int(count))
+    now = int(time.time()) if now is None else int(now)
+    out = {"hero_id": hid, "unlocked": False, "duplicate": False, "hero": None,
+           "granted": [], "shard_item": 0, "shard_count": 0}
+    if cnt <= 0:
+        return out
+    h = st.hero(hid)
+    if h is None:
+        newh = _new_hero(hid, now)
+        st.data.setdefault("heroes", {})[str(hid)] = newh
+        out.update({"unlocked": True, "hero": newh, "granted": [[hid, cnt]]})
+        return out
+    hdef = hero_def(hid) or {}
+    rr = hdef.get("recruit_return") or []
+    out["duplicate"] = True
+    if len(rr) >= 2 and int(rr[1]) > 0:
+        sid, sc = int(rr[0]), int(rr[1]) * cnt
+        out.update({"granted": [[sid, sc]], "shard_item": sid, "shard_count": sc})
+    else:
+        out.update({"granted": [[hid, cnt]]})
+    return out
+
+
 def recruit(srv, conn, req) -> dict:
     """Natural-start req_recruit_hero."""
     st = srv.state

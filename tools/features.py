@@ -1662,6 +1662,7 @@ def h_mail_receive(srv, conn, req):
     st = srv.state
     mid = int((req or {}).get("mailid") or 0)
     rewards = []
+    hero_unlocks = []
     with st.lock:
         for m in st.data["mail"]["mails"]:
             if int(m["id"]) == mid and not m.get("collected"):
@@ -1670,24 +1671,52 @@ def h_mail_receive(srv, conn, req):
                 rewards = m.get("rewards") or []
                 natural = bool(st.data.get("natural_start"))
                 res_ids = set()
+                hr = None
                 if natural:
                     try:
                         import experts as _experts
                         res_ids = _experts._res_ids()
                     except Exception:  # noqa: BLE001
                         res_ids = set()
+                    try:
+                        import hero_recruit as _hr
+                        hr = _hr
+                    except Exception:  # noqa: BLE001
+                        hr = None
+                granted = []
                 for r in rewards:
                     if isinstance(r, dict) and r.get("id") is not None:
                         iid, cnt = int(r["id"]), int(r.get("count", 1))
-                        if natural and iid in res_ids:
+                        if natural and 50000 <= iid <= 51999 and hr is not None:
+                            # hero card (IDType.Hero 50000..51999): unlock the
+                            # hero or convert at the client recruit_return
+                            res = hr.grant_hero_card(st, iid, cnt, int(time.time()))
+                            if res.get("unlocked") and res.get("hero"):
+                                hero_unlocks.append(res["hero"])
+                                granted.append({"id": iid, "count": cnt})
+                            elif int(res.get("shard_count") or 0) > 0:
+                                st.add_item(int(res["shard_item"]), int(res["shard_count"]))
+                                granted.append({"id": int(res["shard_item"]),
+                                                "count": int(res["shard_count"])})
+                            else:
+                                st.add_item(iid, cnt)
+                                granted.append(r)
+                        elif natural and iid in res_ids:
                             # resource ids (diamonds 101, arena coin 109, ...)
                             # must go to resources + ledger, not the backpack
                             st.add_res(iid, cnt)
                             st.note_resource_reason(iid, "mail_reward")
+                            granted.append(r)
                         else:
                             st.add_item(iid, cnt)
+                            granted.append(r)
+                    else:
+                        granted.append(r)
+                rewards = granted
                 st.save()
                 break
+    for hero in hero_unlocks:
+        push(srv, conn, "notify_hero_update", {"data": hero, "fragment_num": 0})
     return ok(rewards=rewards)
 
 

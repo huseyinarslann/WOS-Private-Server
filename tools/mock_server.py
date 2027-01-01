@@ -103,6 +103,7 @@ import feast_prep  # noqa: E402,F401  (Harvest Festival Cooking 2907001..4 + Fea
 import find_goods  # noqa: E402,F401  (Find Goods / FindingGame 2967001 + team 2968001 + pass 2904008)
 import thanksgiving_bp  # noqa: E402,F401  (Gourmet Rally / Thanksgiving BP 2909001)
 import fourteen_sign  # noqa: E402,F401  (Sign-in & Earn It / Epic-7 Pass 3)
+import twentyone_sign  # noqa: E402,F401  (Home & Beyond / Epic Pass 14)
 import daily_activity  # noqa: E402,F401  (Vision of Dawn / Daily Task Activity 2414001/2414002)
 import puzzle  # noqa: E402,F401  (Tundra Album / Puzzle: permanent collection feature)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
@@ -788,6 +789,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[fourteen_sign init] failed: %r" % (_e,), flush=True)
         fourteen_sign_pushes = []
+    # Home & Beyond / Epic Pass (TwentyoneSign, activity 14): read-only notify
+    # during the estimated one-shot window (server-open day 8 + 30 days,
+    # Furnace 6 unlock).
+    twentyone_sign_pushes = []
+    try:
+        twentyone_sign_pushes = twentyone_sign.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[twentyone_sign init] failed: %r" % (_e,), flush=True)
+        twentyone_sign_pushes = []
     # Vision of Dawn / Daily Task Activity (2414001 early / 2414002 FC age):
     # read-only notify_daily_task_activity_info during the estimated 3-day
     # window (server days 2..4 of each 28-day cycle; fresh day-1 accounts stay
@@ -948,6 +958,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *find_goods_pushes,
         *thanksgiving_bp_pushes,
         *fourteen_sign_pushes,
+        *twentyone_sign_pushes,
         *daily_activity_pushes,
         *puzzle_pushes,
         *fort_pushes,
@@ -1902,6 +1913,11 @@ class MockServer:
                 fourteen_sign.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[fourteen_sign tick] failed: %r" % (e,))
+
+            try:
+                twentyone_sign.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[twentyone_sign tick] failed: %r" % (e,))
 
             try:
                 daily_activity.tick(self, conn, now)
