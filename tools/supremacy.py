@@ -40,6 +40,17 @@ Real rules:
     supremacy_war.battle_reports, audit supremacy_war_spire_battle; natural
     control_list exposes those battles as map_cell rows.  Legacy fixtures
     (no natural_start) keep the original hash contest accounting.
+  * natural-start capital/palace contest (battletype 802
+    Supremacy_War_Palace): the Capital opens after build_open_time (1h; spires
+    only during open 30-min windows); while occupied every completed round a
+    deterministic rival alliance challenges (guaranteed, suppressed by skill 4
+    shackle) using the same real-garrison vs projected-member engine battle;
+    engine result decides held/contested and scales capital points, hold
+    seconds and wounds; capital battles persist in battle_reports
+    (kind=capital, key capital_...), sim.capital_contest_log, round_log
+    capital_contest/capital_points/capital_hold_sec and audit
+    supremacy_war_capital_battle.  Legacy fixtures keep the old fixed 1500
+    capital points / 1800 hold seconds per round.
 """
 from __future__ import annotations
 
@@ -698,26 +709,31 @@ def _projected_report_meta(aid: int, side: dict, alloc: list, power: int) -> dic
     }
 
 
-def _resolve_spire_contest(st, sw: dict, now: int, round_no: int, spire_idx: int,
-                           occ: dict | None, by_aid: int, bp5: int, bp6: int):
-    """Resolve one rival spire contest as a real original-engine battle.
+def _resolve_site_battle(st, sw: dict, now: int, round_no: int, site_idx: int,
+                         occ: dict | None, by_aid: int, bp5: int, bp6: int,
+                         kind: str = "spire"):
+    """Resolve one rival contest on a Supremacy fixed objective with the
+    original battle engine (battletype 801 Supremacy_War_Guard for Spires,
+    802 Supremacy_War_Palace for the Capital/Palace).
 
     Attacker (me in the engine flat) = rival alliance projected member army:
     rival member power (existing _rival_alliances projection: alliance power /
     members) relative to the player's real account power scales the player's
-    real combat side rating (mirrored layout via projected_army_side).
-    Defender (enemy in the engine flat) = real player garrison from the
-    occupying march's stored formation (real recruited heroes + owned idle
-    troops).  Returns None when the player has no real battle-capable side so
-    the caller keeps the legacy contest accounting.
+    real combat side rating (projected_army_side).  Defender (enemy in the
+    engine flat) = real player garrison from the occupying march's stored
+    formation (real recruited heroes + owned idle troops).  Returns None when
+    the player has no real battle-capable side so the caller keeps legacy
+    contest accounting.
 
     Outcome held = attacker lost (engine is_victory False).  Player troop
-    casualties come from the engine report (def dead+wound+minor_wound);
-    skill 5 city defense (bp5) scales kept points and wounds, skill 6 revive
-    (bp6) revives a share of the wounds.  Full battle_report payload + battle
-    wire are persisted in sw["battle_reports"][report_key] and an audit row
-    supremacy_war_spire_battle is written.  battletype 801 =
-    MailDefine.BattleType.Supremacy_War_Guard (spire/guard building)."""
+    casualties come from the engine report (def dead+wound+minor_wound -
+    Supremacy capital/spire attacks only severely injure troops); skill 5 city
+    defense (bp5) scales kept points and wounds, skill 6 revive (bp6) revives a
+    share of the wounds.  Full battle_report payload + battle wire persist in
+    sw["battle_reports"][report_key]; audit rows supremacy_war_spire_battle /
+    supremacy_war_capital_battle (capital also records hold seconds)."""
+    is_capital = (kind == "capital")
+    battletype = 802 if is_capital else 801
     import battle_stats as _bs
     # find occupying march by occ.march_id (fall back to empty formation)
     mid = _int((occ or {}).get("march_id"))
@@ -726,9 +742,14 @@ def _resolve_spire_contest(st, sw: dict, now: int, round_no: int, spire_idx: int
     if not player_side:
         return None
     season = _int(sw.get("season"), 1)
-    seed = 801000000 + (_h(season, round_no, spire_idx, by_aid, "spire_battle") % 99000000)
-    bid = 810000000 + (_h(season, round_no, spire_idx, by_aid, "spire_battle_id") % 90000000)
-    report_key = "%d_%d_%d_%d" % (season, round_no, spire_idx, by_aid)
+    if is_capital:
+        seed = 802000000 + (_h(season, round_no, site_idx, by_aid, "capital_battle") % 99000000)
+        bid = 820000000 + (_h(season, round_no, site_idx, by_aid, "capital_battle_id") % 90000000)
+        report_key = "capital_%d_%d_%d_%d" % (season, round_no, site_idx, by_aid)
+    else:
+        seed = 801000000 + (_h(season, round_no, site_idx, by_aid, "spire_battle") % 99000000)
+        bid = 810000000 + (_h(season, round_no, site_idx, by_aid, "spire_battle_id") % 90000000)
+        report_key = "%d_%d_%d_%d" % (season, round_no, site_idx, by_aid)
     player_rating = max(1, _bs.side_rating(player_side))
     row = next((r for r in _rival_alliances(sw) if _int(r.get("aid")) == _int(by_aid)), None)
     rival_power = _int((row or {}).get("power"), 2000000)
@@ -750,7 +771,7 @@ def _resolve_spire_contest(st, sw: dict, now: int, round_no: int, spire_idx: int
         st, {"hero_ids": form["hero_ids"]}, player_alloc, player_rating)
     version = _int((st.data.get("misc") or {}).get("client_version"), 1) or 1
     flat = _bs.make_battle(
-        rival_side, player_side, seed=seed, battle_type=801,
+        rival_side, player_side, seed=seed, battle_type=battletype,
         limit_time=120000, battle_id=bid, version=version)
     try:
         em = _bs.expert_effect_map_from_state(st.data)
@@ -761,9 +782,12 @@ def _resolve_spire_contest(st, sw: dict, now: int, round_no: int, spire_idx: int
     eres = _bs.simulate(flat, with_units=True)
     rival_won = bool(eres.get("is_victory"))
     held = not rival_won
-    point = {"x": _int((occ or {}).get("x")), "y": _int((occ or {}).get("y"))}
+    fo = next((o for o in (config().get("fixed_obj") or [])
+               if _int(o.get("index")) == _int(site_idx)), None)
+    point = {"x": _int((fo or {}).get("x", (occ or {}).get("x"))),
+             "y": _int((fo or {}).get("y", (occ or {}).get("y")))}
     payload = _bs.build_report_payload(
-        battletype=801, seed=seed, kid=int(live_state.WORLD_KID),
+        battletype=battletype, seed=seed, kid=int(live_state.WORLD_KID),
         atk_won=rival_won, flat=flat, result=eres,
         atk_meta=rival_meta, def_meta=player_meta, point=point)
     def_ov = ((payload.get("overview") or {}).get("def") or {})
@@ -785,9 +809,9 @@ def _resolve_spire_contest(st, sw: dict, now: int, round_no: int, spire_idx: int
     except Exception:  # noqa: BLE001
         battle_wire = None
     entry = {
-        "key": report_key, "battle_id": bid, "seed": seed, "battletype": 801,
-        "season": season, "round": round_no, "spire": spire_idx,
-        "by_aid": _int(by_aid), "ts": int(now), "held": held,
+        "key": report_key, "battle_id": bid, "seed": seed, "battletype": battletype,
+        "kind": kind, "site": int(site_idx), "season": season, "round": round_no,
+        "spire": site_idx, "by_aid": _int(by_aid), "ts": int(now), "held": held,
         "rival_won": rival_won, "report_payload": payload,
         "battle_wire": battle_wire,
         "meta": {
@@ -810,15 +834,17 @@ def _resolve_spire_contest(st, sw: dict, now: int, round_no: int, spire_idx: int
     if len(reports) > 60:
         for k in sorted(reports, key=lambda kk: _int((reports.get(kk) or {}).get("ts")))[:len(reports) - 60]:
             reports.pop(k, None)
+    audit_action = "supremacy_war_capital_battle" if is_capital else "supremacy_war_spire_battle"
     if st is not None and getattr(st, "db", None) is not None:
         try:
-            st.audit("supremacy_war_spire_battle", category="supremacy",
+            st.audit(audit_action, category="supremacy",
                      before={"held": True, "wounded": _int(sw.get("wounded"), 0)},
                      after={"held": held, "wounded_delta": w_left, "revived": revived,
                             "kept_bp": kept_bp},
-                     detail={"season": season, "round": round_no, "spire": spire_idx,
+                     detail={"kind": kind, "season": season, "round": round_no,
+                             "site": int(site_idx), "spire": site_idx,
                              "by_aid": _int(by_aid), "battle_id": bid, "seed": seed,
-                             "battletype": 801, "engine": "original_v1.35.46",
+                             "battletype": battletype, "engine": "original_v1.35.46",
                              "rival_won": rival_won, "held": held,
                              "battle_time": _int(eres.get("battle_time")),
                              "frames": _int(eres.get("frames")),
@@ -834,6 +860,7 @@ def _resolve_spire_contest(st, sw: dict, now: int, round_no: int, spire_idx: int
         "held": held, "rival_won": rival_won, "kept_bp": kept_bp,
         "wounded": w_left, "revived": revived, "casualties": cas,
         "battle_id": bid, "seed": seed, "report_key": report_key,
+        "battletype": battletype, "kind": kind, "site": int(site_idx),
         "battle_time": _int(eres.get("battle_time")),
         "frames": _int(eres.get("frames")),
         "kill_events": len(eres.get("kill_events") or []),
@@ -841,6 +868,28 @@ def _resolve_spire_contest(st, sw: dict, now: int, round_no: int, spire_idx: int
         "rival_member_power": member_power,
         "rival_target_rating": target_rating,
     }
+
+
+def _resolve_spire_contest(st, sw: dict, now: int, round_no: int, spire_idx: int,
+                           occ: dict | None, by_aid: int, bp5: int, bp6: int):
+    """Spire/guard building contest -> engine battletype 801."""
+    return _resolve_site_battle(st, sw, now, round_no, spire_idx, occ, by_aid,
+                                bp5, bp6, kind="spire")
+
+
+def _capital_contest_aid(sw: dict, round_no: int) -> int:
+    """Deterministic rival challenger for the Capital each completed round
+    (season, round) -> one of RIVAL_AIDS (estimated selection; the client
+    config exposes no rival capital-challenge table)."""
+    season = _int(sw.get("season"), 1)
+    return int(RIVAL_AIDS[_h(season, int(round_no), "capital_contest") % len(RIVAL_AIDS)])
+
+
+def _resolve_capital_contest(st, sw: dict, now: int, round_no: int, occ: dict | None,
+                             by_aid: int, bp5: int, bp6: int):
+    """Capital/Palace contest -> engine battletype 802 (Supremacy_War_Palace)."""
+    return _resolve_site_battle(st, sw, now, round_no, CAPITAL_IDX, occ, by_aid,
+                                bp5, bp6, kind="capital")
 
 
 def _control_battle_cells(st, sw: dict) -> list:
@@ -937,7 +986,8 @@ def _battle_sim(st, sw: dict, now: int) -> int:
                         sw["wounded"] = _int(sw.get("wounded"), 0) + w_left
                     if revived > 0:
                         sim["revived_wounded"] = _int(sim.get("revived_wounded"), 0) + revived
-                    ce = {"round": r, "spire": idx, "by_aid": by_aid, "kept_bp": kept_bp,
+                    ce = {"round": r, "spire": idx, "site": idx, "kind": "spire",
+                          "by_aid": by_aid, "kept_bp": kept_bp,
                           "points": pts, "base_points": SPIRE_POINTS, "wounded": w_left,
                           "revived": revived, "engine": "original_v1.35.46",
                           "held": bool(out["held"]), "rival_won": bool(out["rival_won"]),
@@ -968,16 +1018,75 @@ def _battle_sim(st, sw: dict, now: int) -> int:
                 contests.append(ce)
                 contest_log.append(ce)
             rounds_pts += pts
+        cap_pts = 0
+        cap_hold = 0
+        cap_contest = None
         if has_cap:
             cap_pts = CAPITAL_POINTS
             if dbp > 0:
                 cap_pts = cap_pts * (10000 + dbp) // 10000
+            cap_hold = CAPITAL_HOLD_SEC
+            # Natural-start capital contest rule: the Capital/Palace is
+            # challenged every completed round while occupied (guaranteed,
+            # unlike the probabilistic spire roll), suppressed by skill 4
+            # shackle (contest_bp <= 0).  Rival = deterministic capital
+            # challenger aid; engine battletype 802.  Engine result decides
+            # held/contested, capital points (x kept_bp), hold seconds and
+            # real player casualties/wounds.
+            if use_engine and contest_bp > 0:
+                by_aid_cap = _capital_contest_aid(sw, r)
+                out_cap = None
+                try:
+                    out_cap = _resolve_capital_contest(
+                        st, sw, now, r, by_idx.get(CAPITAL_IDX) or {},
+                        by_aid_cap, bp5, bp6)
+                except Exception as e:  # noqa: BLE001
+                    try:
+                        print("[supremacy] capital battle failed: %r" % (e,), flush=True)
+                    except Exception:  # noqa: BLE001
+                        pass
+                    out_cap = None
+                if out_cap is not None:
+                    kept_bp_cap = out_cap["kept_bp"]
+                    cap_pts = cap_pts * kept_bp_cap // 10000
+                    cap_hold = CAPITAL_HOLD_SEC * kept_bp_cap // 10000
+                    w_left = out_cap["wounded"]
+                    revived = out_cap["revived"]
+                    if w_left > 0:
+                        sw["wounded"] = _int(sw.get("wounded"), 0) + w_left
+                    if revived > 0:
+                        sim["revived_wounded"] = _int(sim.get("revived_wounded"), 0) + revived
+                    cap_contest = {
+                        "round": r, "site": CAPITAL_IDX, "spire": CAPITAL_IDX,
+                        "kind": "capital", "by_aid": by_aid_cap,
+                        "kept_bp": kept_bp_cap, "points": cap_pts,
+                        "base_points": CAPITAL_POINTS,
+                        "base_hold_sec": CAPITAL_HOLD_SEC, "hold_sec": cap_hold,
+                        "wounded": w_left, "revived": revived,
+                        "engine": "original_v1.35.46",
+                        "held": bool(out_cap["held"]),
+                        "rival_won": bool(out_cap["rival_won"]),
+                        "battle_id": out_cap["battle_id"], "seed": out_cap["seed"],
+                        "battletype": 802, "battle_time": out_cap["battle_time"],
+                        "frames": out_cap["frames"], "kill_events": out_cap["kill_events"],
+                        "casualties": dict(out_cap["casualties"]),
+                        "report_key": out_cap["report_key"],
+                        "player_rating": out_cap["player_rating"],
+                        "rival_member_power": out_cap["rival_member_power"],
+                        "rival_target_rating": out_cap["rival_target_rating"],
+                    }
+                    clog = sim.get("capital_contest_log")
+                    if not isinstance(clog, list):
+                        clog = []
+                        sim["capital_contest_log"] = clog
+                    clog.append(cap_contest)
+                    del clog[:-100]
             rounds_pts += cap_pts
         if rounds_pts > 0:
             sw["points"] = _int(sw.get("points"), 0) + rounds_pts
             sw["alliance_points"] = _int(sw.get("alliance_points"), 0) + rounds_pts
         if has_cap:
-            sim["capital_hold_sec"] = _int(sim.get("capital_hold_sec"), 0) + CAPITAL_HOLD_SEC
+            sim["capital_hold_sec"] = _int(sim.get("capital_hold_sec"), 0) + cap_hold
         sim["spire_points"] = _int(sim.get("spire_points"), 0) + len(spires) * SPIRE_POINTS
         sim["capital_points"] = _int(sim.get("capital_points"), 0) + (CAPITAL_POINTS if has_cap else 0)
         rival_gain = {}
@@ -992,6 +1101,10 @@ def _battle_sim(st, sw: dict, now: int) -> int:
                  "points": rounds_pts, "contests": contests, "rival_gain": rival_gain,
                  "defense_bp": dbp, "shackle_bp": bp4, "city_def_bp": bp5,
                  "revive_bp": bp6, "ts": int(now)}
+        if use_engine:
+            entry["capital_contest"] = cap_contest
+            entry["capital_points"] = cap_pts if has_cap else 0
+            entry["capital_hold_sec"] = cap_hold if has_cap else 0
         log.append(entry)
         new_entries.append(entry)
         awarded += rounds_pts
@@ -1006,6 +1119,8 @@ def _battle_sim(st, sw: dict, now: int) -> int:
                         "wounded": _int(sw.get("wounded"), 0)},
                  detail={"rounds": new_entries, "points_awarded": awarded,
                          "contests": [c for e in new_entries for c in e["contests"]],
+                         "capital_contests": [e.get("capital_contest") for e in new_entries
+                                              if e.get("capital_contest")],
                          "rival_gain": {e["round"]: e["rival_gain"] for e in new_entries},
                          "defense_bp": dbp, "shackle_bp": bp4, "city_def_bp": bp5,
                          "revive_bp": bp6, "ts": int(now)})
@@ -1411,6 +1526,16 @@ def h_march(srv, conn, req):
             return ok(code=E_COND)
         if _int(sw.get("phase"), 1) != 2 and not sw.get("_cheat"):
             return ok(code=E_COND)
+        if _natural_engine(st):
+            _obj_now = _fixed_obj_at(ep["x"], ep["y"])
+            if _obj_now is not None:
+                _clk = _battle_clock(sw, now)
+                _oi = _int(_obj_now.get("index"))
+                if _oi == CAPITAL_IDX:
+                    if not _clk.get("capital_open"):
+                        return ok(code=E_COND)
+                elif _oi in SPIRE_IDXS and _clk.get("phase") != "open":
+                    return ok(code=E_COND)
         _process_marches(st, sw, now)
         _sync_buffs(sw, now)
         m = _make_march(st, mtype, ep, now)
