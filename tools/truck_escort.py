@@ -1757,7 +1757,114 @@ def init_pushes(state, now: int | None = None) -> list[tuple[str, dict]]:
 # battle report binary (minimal valid client battle_report)
 # ---------------------------------------------------------------------------
 
+def _recon_from_struct(h: dict, idx: int) -> dict:
+    """Battle record hero struct (id/lev/star/skills/training_lev) ->
+    report recon_hero_info entry (no gear stored in the struct)."""
+    h = h if isinstance(h, dict) else {}
+    skills = []
+    for sk in (h.get("skills") or []):
+        if isinstance(sk, dict):
+            sid = _int(sk.get("id") or sk.get("k"))
+            lv = _int(sk.get("lv") or sk.get("v"))
+            if sid > 0:
+                skills.append({"k": sid, "v": lv})
+    skills.sort(key=lambda p: p["k"])
+    return {
+        "idx": int(idx), "id": _int(h.get("id")),
+        "star": max(0, _int(h.get("star"))),
+        "lv": max(1, _int(h.get("lev", h.get("level")), 1)),
+        "arr_skill_lv": skills,
+        "hero_equipment": {"skill": [], "equip_detail": []},
+        "training_lv": max(0, _int(h.get("training_lev"))),
+    }
+
+
+def _report_meta_build(player: dict, member_id: int, heroes: list, experts: list,
+                       equipment_info: list, alloc: list, soldier_ids: dict) -> dict:
+    slots = {}
+    for a in alloc or []:
+        slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
+                                           "army": _int(a.get("army")),
+                                           "count": _int(a.get("count"))}
+    return {"player": player, "member_id": int(member_id), "heroes": heroes,
+            "experts": experts, "equipment_info": equipment_info,
+            "ext_soldier_skills": [], "buff": [], "slots": slots,
+            "soldier_ids": soldier_ids}
+
+
+def _build_plunder_report_payload(st, duel: dict, *, seed: int, win: bool,
+                                  hero_pairs, sol, target_uid, target_name,
+                                  target_abbr, target_kid, target_power,
+                                  target_heroes, target_soldiers) -> dict | None:
+    """Engine duel -> full battle_report payload (build_report_payload).
+
+    atk side = the real attacking lineup + auto-assigned troops the engine
+    fought with (hero_recon_info from state + alloc slots); def side = the
+    power-projected escort guard mirror (same slot layout as the engine's
+    mirror_enemy_side, target playerinfo / hero snapshot / soldier ids)."""
+    try:
+        import battle_stats as _bs
+        import arena_slg as _ar
+        data = st.data
+        if not (duel.get("result") or {}).get("units"):
+            return None
+        a_heroes = []
+        for pos, hid in hero_pairs or []:
+            info = _bs.hero_recon_info(data, hid, idx=_int(pos))
+            if info:
+                a_heroes.append(info)
+        a_heroes.sort(key=lambda h: h["idx"])
+        al = _alliance(data) or {}
+        atk_player = {
+            "uid": MOCK_UID, "lv": max(1, _furnace_lv(data)),
+            "nickName": _nickname(data),
+            "image": _int(live_state.player_image(data)),
+            "abbr": str(al.get("abbr") or ""),
+            "power": _int(_formation_power(data, list(hero_pairs or []))),
+            "custom_image": "", "skin_map": [], "kid": WORLD_KID,
+        }
+        a_meta = _report_meta_build(
+            atk_player, 1, a_heroes, _ar._experts_battle_list(data),
+            _ar._lords_equipment_report(data), duel.get("atk_alloc") or [],
+            _ar._soldier_id_map(data))
+        d_heroes = []
+        for i, h in enumerate(target_heroes or [], 1):
+            if isinstance(h, dict) and _int(h.get("id")) > 0:
+                d_heroes.append(_recon_from_struct(h, i))
+        d_soldier_ids = dict(_ar._soldier_id_map(data))
+        for s in target_soldiers or []:
+            if not isinstance(s, dict):
+                continue
+            sid = _int(s.get("id"))
+            stype = (abs(sid) // 10000) or 0
+            if stype in (1, 2, 3) and _int(s.get("count")) > 0:
+                d_soldier_ids[str(stype)] = {"id": sid,
+                                             "star": max(0, _int(s.get("star")))}
+        d_player = {"uid": _int(target_uid), "lv": 30,
+                    "nickName": str(target_name or ""), "image": 1001,
+                    "abbr": str(target_abbr or ""), "power": _int(target_power),
+                    "custom_image": "", "skin_map": [],
+                    "kid": _int(target_kid, WORLD_KID)}
+        d_meta = _report_meta_build(
+            d_player, 1, d_heroes, [], [], duel.get("def_alloc") or [],
+            d_soldier_ids)
+        return _bs.build_report_payload(
+            battletype=7, seed=_int(seed), kid=WORLD_KID, atk_won=bool(win),
+            flat=duel.get("flat") or {}, result=duel.get("result") or {},
+            atk_meta=a_meta, def_meta=d_meta)
+    except Exception as e:  # noqa: BLE001
+        try:
+            print("[truck_escort report] payload build failed: %r" % (e,), flush=True)
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+
+
 def _battle_report_payload(st, battle: dict) -> dict:
+    rp = battle.get("report_payload")
+    if isinstance(rp, dict) and rp.get("overview") and rp.get("result_data"):
+        return rp
+
     def side(uid, name, abbr, kid, power, heroes, soldiers):
         formations = []
         if heroes or soldiers:
@@ -2173,7 +2280,9 @@ def h_plunder_fight(srv, conn, req):
         win = apower >= max(1, tpower)
         rid = _int(s.get("next_record_id"), 1)
         battle_meta = None
-        # --- original client battle engine: real lineup vs projected escort guard ---
+        report_payload = None
+        sol, _sp = _auto_soldiers(st.data)
+        # --- original client battle engine: real lineup + auto troops vs projected guard ---
         try:
             import battle_stats as _bs
             _arr = [0, 0, 0, 0, 0]
@@ -2184,7 +2293,9 @@ def h_plunder_fight(srv, conn, req):
             _seed = 900000 + (rid % 100000)
             _duel = _bs.duel_with_power(st.data, _arr, max(1, tpower), max(1, apower),
                                         seed=_seed, battle_type=2, limit_time=120000,
-                                        battle_id=rid, enemy_count=3)
+                                        battle_id=rid, enemy_count=3,
+                                        soldiers=(sol if sol else None),
+                                        with_units=True)
             if _duel is not None:
                 win = bool(_duel["win"])
                 _er = _duel["result"]
@@ -2194,10 +2305,20 @@ def h_plunder_fight(srv, conn, req):
                     "frames": int(_er.get("frames") or 0),
                     "timeout": bool(_er.get("is_timeout")),
                     "end_data": _er.get("end_data") or [],
+                    "kill_events": len(_er.get("kill_events") or []),
                     "atk_rating": _duel["atk_rating"],
                     "enemy_rating": _duel["enemy_rating"],
                     "enemy_projected": True,
                 }
+                report_payload = _build_plunder_report_payload(
+                    st, _duel, seed=_seed, win=win, hero_pairs=hero_pairs, sol=sol,
+                    target_uid=target_uid, target_name=str(e.get("name") or ""),
+                    target_abbr=str(e.get("abbr") or ""),
+                    target_kid=_int(e.get("kid"), WORLD_KID), target_power=tpower,
+                    target_heroes=[_npc_hero_full(st.data, hid,
+                                                  _int(e.get("hero_level"), 30), 5)
+                                   for _p, hid in (e.get("hero_pairs") or [])],
+                    target_soldiers=e.get("soldier_map") or [])
         except Exception:  # noqa: BLE001
             battle_meta = None
         s["next_record_id"] = rid + 1
@@ -2269,9 +2390,9 @@ def h_plunder_fight(srv, conn, req):
             "expert_items": {},
         }
         e.setdefault("predator_infos", []).append(pi)
-        sol, _sp = _auto_soldiers(st.data)
         battle = {
             "id": rid, "win": bool(win), "time": int(now),
+            "report_payload": report_payload,
             "attacker_uid": MOCK_UID, "attacker_name": _nickname(st.data),
             "attacker_abbr": str((_alliance(st.data) or {}).get("abbr") or ""),
             "attacker_power": apower,

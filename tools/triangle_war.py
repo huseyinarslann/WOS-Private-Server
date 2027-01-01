@@ -1079,7 +1079,8 @@ def _wz_settle_lists(fw: dict, wz: dict, data: dict, now: int) -> tuple[list[dic
 def _wz_make_report_locked(fw: dict, wz: dict, data: dict, bid: int, m: dict,
                            win: bool, ts_ms: int, npc_power_eff: int,
                            before_total: int, lost: int,
-                           atk_power: int | None = None) -> int:
+                           atk_power: int | None = None,
+                           report_payload: dict | None = None) -> int:
     rid = _int(wz.get("next_report_id"), 1)
     wz["next_report_id"] = rid + 1
     a = _alliance(data) or {}
@@ -1108,6 +1109,8 @@ def _wz_make_report_locked(fw: dict, wz: dict, data: dict, bid: int, m: dict,
         "atk_loss": int(lost),
         "def_power": int(npc_power_eff), "npc_name": str(_npc_for_building(bid).get("name") or ""),
     }
+    if isinstance(report_payload, dict) and report_payload:
+        wz["report_details"][str(rid)]["report_payload"] = report_payload
     return rid
 
 
@@ -1224,6 +1227,114 @@ def _wz_auto_revive_locked(st, fw: dict, data: dict, wz: dict, mid, ts_ms: int) 
              detail={"ts_ms": int(ts_ms), "building": _int(wz.get("own_base"), 101)})
 
 
+def _wz_attack_army_spec(att) -> tuple[list, list]:
+    """Combine the attacking marches into one engine army: distinct heroes in
+    up to 5 slots (march id order, march hero order) + summed soldier counts
+    per soldier id across all attacking marches."""
+    pairs: list = []
+    used = set()
+    agg: dict[int, int] = {}
+    ordered = sorted(att or [], key=lambda x: _int(x[0]))
+    for _mid, m in ordered:
+        for s in (m.get("soldiers") or []):
+            if not isinstance(s, dict):
+                continue
+            sid = _int(s.get("id")); cnt = _int(s.get("count"))
+            if sid > 0 and cnt > 0:
+                agg[sid] = agg.get(sid, 0) + cnt
+    for _mid, m in ordered:
+        for h in (m.get("heroes") or []):
+            if not isinstance(h, dict):
+                continue
+            hid = _int(h.get("id"))
+            if hid <= 0 or hid in used:
+                continue
+            used.add(hid)
+            pairs.append([len(pairs) + 1, hid])
+            if len(pairs) >= 5:
+                break
+        if len(pairs) >= 5:
+            break
+    soldiers = [{"id": sid, "count": cnt}
+                for sid, cnt in sorted(agg.items()) if cnt > 0]
+    return pairs, soldiers
+
+
+def _wz_default_soldier_id(stype: int) -> int:
+    try:
+        import arena_slg as _ar
+        return _ar._default_soldier_id(stype)
+    except Exception:  # noqa: BLE001
+        return int(stype) * 10000 + 100
+
+
+def _wz_report_meta(player: dict, member_id: int, heroes: list, experts: list,
+                    equipment_info: list, alloc: list, soldier_ids: dict) -> dict:
+    slots = {}
+    for a in alloc or []:
+        slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
+                                           "army": _int(a.get("army")),
+                                           "count": _int(a.get("count"))}
+    return {"player": player, "member_id": int(member_id), "heroes": heroes,
+            "experts": experts, "equipment_info": equipment_info,
+            "ext_soldier_skills": [], "buff": [], "slots": slots,
+            "soldier_ids": soldier_ids}
+
+
+def _wz_build_report_payload(data: dict, wz: dict, bid: int, duel: dict, *,
+                             seed: int, win: bool, pairs: list, eff: int,
+                             total_power: int, atk_uid: int, atk_name: str,
+                             atk_abbr: str, member_id: int,
+                             npc_name: str) -> dict | None:
+    """Engine duel result -> full battle_report payload.
+
+    atk side = real attacking army (hero_recon_info from state + engine alloc
+    slots); def side = projected NPC mirror (same slot layout, no heroes,
+    default config soldier ids per army type, power = effective NPC power)."""
+    try:
+        import battle_stats as _bs
+        import arena_slg as _ar
+        if not (duel.get("result") or {}).get("units"):
+            return None
+        a_heroes = []
+        for pos, hid in pairs or []:
+            info = _bs.hero_recon_info(data, hid, idx=_int(pos))
+            if info:
+                a_heroes.append(info)
+        a_heroes.sort(key=lambda h: h["idx"])
+        lv = 30
+        try:
+            lv = max(1, _int(((data.get("buildings") or {}).get("301") or {}).get("lv", 30)))
+        except Exception:  # noqa: BLE001
+            lv = 30
+        a_player = {"uid": _int(atk_uid), "lv": lv, "nickName": str(atk_name or ""),
+                    "image": _int(live_state.player_image(data)),
+                    "abbr": str(atk_abbr or ""), "power": _int(total_power),
+                    "custom_image": "", "skin_map": [], "kid": live_state.WORLD_KID}
+        a_meta = _wz_report_meta(
+            a_player, member_id, a_heroes, _ar._experts_battle_list(data),
+            _ar._lords_equipment_report(data), duel.get("atk_alloc") or [],
+            _ar._soldier_id_map(data))
+        d_alloc = duel.get("def_alloc") or []
+        d_soldier_ids = {}
+        for t in (1, 2, 3):
+            d_soldier_ids[str(t)] = {"id": _wz_default_soldier_id(t), "star": 0}
+        d_player = {"uid": 0, "lv": 30, "nickName": str(npc_name or "NPC"),
+                    "image": 1001, "abbr": "", "power": _int(eff),
+                    "custom_image": "", "skin_map": [], "kid": live_state.WORLD_KID}
+        d_meta = _wz_report_meta(d_player, 0, [], [], [], d_alloc, d_soldier_ids)
+        return _bs.build_report_payload(
+            battletype=7, seed=_int(seed), kid=live_state.WORLD_KID, atk_won=bool(win),
+            flat=duel.get("flat") or {}, result=duel.get("result") or {},
+            atk_meta=a_meta, def_meta=d_meta)
+    except Exception as e:  # noqa: BLE001
+        try:
+            print("[triangle_war report] payload build failed: %r" % (e,), flush=True)
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+
+
 def _wz_resolve_battle_locked(st, fw: dict, data: dict, wz: dict, bid: int, ts_ms: int) -> None:
     bid_s = str(_int(bid))
     b = (wz.get("buildings") or {}).get(bid_s)
@@ -1246,15 +1357,27 @@ def _wz_resolve_battle_locked(st, fw: dict, data: dict, wz: dict, bid: int, ts_m
     total_power = sum(_int(m.get("power")) for _mid, m in att)
     win = total_power >= eff
     battle_meta = None
-    # --- original client battle engine: strongest lineup vs projected NPC ---
+    report_payload = None
+    # --- original client battle engine: real attacking army vs projected NPC ---
     if eff > 0:
         try:
             import battle_stats as _bs
-            _team = _bs.strongest_heroes(data)
+            _pairs, _sold = _wz_attack_army_spec(att)
             _seed = 800000 + _int(bid) * 1000 + _int(wz.get("season"), 1) * 37
-            _duel = _bs.duel_with_power(data, _team, eff, max(1, total_power),
-                                        seed=_seed, battle_type=2, limit_time=120000,
-                                        battle_id=_int(bid), enemy_count=3)
+            if _pairs and _sold:
+                _duel = _bs.duel_with_power(
+                    data, _pairs, eff, max(1, total_power),
+                    seed=_seed, battle_type=2, limit_time=120000,
+                    battle_id=_int(bid), soldiers=_sold, enemy_count=3,
+                    with_units=True)
+            else:
+                _team = _bs.strongest_heroes(data)
+                _duel = _bs.duel_with_power(
+                    data, _team, eff, max(1, total_power),
+                    seed=_seed, battle_type=2, limit_time=120000,
+                    battle_id=_int(bid), enemy_count=3, with_units=True)
+                _pairs = [[i + 1, h] for i, h in enumerate(_team or [])]
+                _sold = None
             if _duel is not None:
                 win = bool(_duel["win"])
                 _er = _duel["result"]
@@ -1264,12 +1387,23 @@ def _wz_resolve_battle_locked(st, fw: dict, data: dict, wz: dict, bid: int, ts_m
                     "frames": int(_er.get("frames") or 0),
                     "timeout": bool(_er.get("is_timeout")),
                     "end_data": _er.get("end_data") or [],
+                    "kill_events": len(_er.get("kill_events") or []),
                     "atk_rating": _duel["atk_rating"],
                     "enemy_rating": _duel["enemy_rating"],
                     "enemy_projected": True,
                 }
+                _m0 = sorted(att, key=lambda x: _int(x[0]))[0][1]
+                report_payload = _wz_build_report_payload(
+                    data, wz, bid, _duel, seed=_seed, win=win, pairs=_pairs,
+                    eff=eff, total_power=total_power,
+                    atk_uid=_int(_m0.get("owner")),
+                    atk_name=_member_name(data, _int(_m0.get("owner"))),
+                    atk_abbr=str((_alliance(data) or {}).get("abbr") or ""),
+                    member_id=_int(_m0.get("formationid"), 1) or 1,
+                    npc_name=str(_npc_for_building(bid).get("name") or ""))
         except Exception:  # noqa: BLE001
             battle_meta = None
+            report_payload = None
     revive_s = _int(_base().get("march_revive_time"), 60)
     reports = []
     if win:
@@ -1306,7 +1440,8 @@ def _wz_resolve_battle_locked(st, fw: dict, data: dict, wz: dict, bid: int, ts_m
             _wz_march_update_push(fw, wz, mid)
             reports.append(_wz_make_report_locked(fw, wz, data, bid, m, True, ts_ms,
                                                   eff, before_total, lost,
-                                                  atk_power=power_before))
+                                                  atk_power=power_before,
+                                                  report_payload=report_payload))
         _wz_building_update_push(fw, wz, bid)
         _wz_info_push(fw, wz, 1, ts_ms // 1000,
                       information_occupy={"aid": own_aid, "bid": _int(bid)})
@@ -1339,7 +1474,8 @@ def _wz_resolve_battle_locked(st, fw: dict, data: dict, wz: dict, bid: int, ts_m
         _wz_march_update_push(fw, wz, mid)
         reports.append(_wz_make_report_locked(fw, wz, data, bid, m, False, ts_ms,
                                               eff, before_total, lost,
-                                              atk_power=power_before))
+                                              atk_power=power_before,
+                                              report_payload=report_payload))
     b["attacks"] = {}
     b["next_battle_ms"] = 0
     _wz_building_update_push(fw, wz, bid)
@@ -3669,9 +3805,12 @@ def _battle_report_side(uid, name, abbr, power, heroes, soldiers, force=False):
 
 
 def _triangle_battle_report_payload(d: dict) -> dict:
-    """battle_report struct (proto field 1 of the detail response).  Estimated
-    battle playback data derived from the recorded NPC fight; the client
-    MailView reads overview + result_data.atk/def formations."""
+    """battle_report struct (proto field 1 of the detail response).  Returns
+    the stored engine-derived payload (build_report_payload) when present;
+    falls back to the previous estimated summary for legacy records."""
+    rp = d.get("report_payload")
+    if isinstance(rp, dict) and rp.get("overview") and rp.get("result_data"):
+        return rp
     atk_kill = _npc_soldier_total(d.get("bid") or 0) if d.get("win") else 0
     return {
         "overview": {

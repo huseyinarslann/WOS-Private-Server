@@ -892,23 +892,57 @@ def side_from_soldier_list(data: dict, hero_pairs, soldier_list, tech: dict | No
     return side_from_soldier_list_alloc(data, hero_pairs, soldier_list, tech)[0]
 
 
+def alloc_from_side(data: dict, side: dict) -> list[dict]:
+    """Slot allocation of an already built flat side (for report side meta).
+
+    Used when the side was built without explicit troop counts (build_side /
+    unit_from_hero): each spawned soldier sub-unit = 1 troop (num troops)."""
+    cfg = BE.get_config()
+    out: list[dict] = []
+    for k, ent in sorted((side or {}).items(), key=lambda kv: _int(kv[0])):
+        if not isinstance(ent, dict):
+            continue
+        sol = ent.get("soldier")
+        if not isinstance(sol, dict):
+            continue
+        num = _int(sol.get("num"))
+        if num <= 0:
+            continue
+        hero = ent.get("hero") or {}
+        hid = _int(hero.get("cid"))
+        hcfg = cfg.heroes.get(str(hid)) or {}
+        army = _int(hcfg.get("leader_type"), 1) or 1
+        cid = _int(sol.get("cid"))
+        if 12000 < cid < 13000:
+            army = cid - 12000
+        if army not in (1, 2, 3):
+            army = 1
+        out.append({"slot": _int(k), "hid": hid, "army": army,
+                    "count": num, "num": num})
+    return out
+
+
 def duel_with_power(data: dict, hero_ids, enemy_power: int, player_power: int | None = None,
                     seed: int = 1, battle_type: int = 2, limit_time: int = 120000,
                     battle_id: int = 0, soldiers=None, tech: dict | None = None,
                     enemy_count: int = 3, enemy_cid: int = 59002,
-                    enemy_skills: list[int] | None = None) -> dict | None:
+                    enemy_skills: list[int] | None = None,
+                    with_units: bool = False) -> dict | None:
     """Engine duel between the player's real lineup and a power-projected NPC.
 
     If player_power > 0, enemy side_rating = player_side_rating * enemy_power /
     player_power (preserves the configured power ratio). Otherwise enemy_power
-    is treated directly as a side_rating budget.
+    is treated directly as a side_rating budget.  with_units=True returns the
+    engine unit list + kill_events in result and the side allocations
+    (atk_alloc / def_alloc) for battle report building.
     """
     if tech is None:
         tech = _combat_bonuses(data)
     if soldiers is not None:
-        atk_side = side_from_soldier_list(data, hero_ids, soldiers, tech)
+        atk_side, atk_alloc = side_from_soldier_list_alloc(data, hero_ids, soldiers, tech)
     else:
         atk_side = build_side(data, hero_ids, tech)
+        atk_alloc = alloc_from_side(data, atk_side)
     if not atk_side:
         return None
     if player_power and int(player_power) > 0:
@@ -921,12 +955,14 @@ def duel_with_power(data: dict, hero_ids, enemy_power: int, player_power: int | 
     def_side = mirror_enemy_side(atk_side, enemy_rating)
     flat = make_battle(atk_side, def_side, seed=seed, battle_type=battle_type,
                        limit_time=limit_time, battle_id=battle_id)
-    eres = simulate(flat)
+    eres = simulate(flat, with_units=with_units)
     return {
         "win": bool(eres["is_victory"]), "result": eres,
         "flat": flat, "wire": to_wire(flat),
         "enemy_rating": enemy_rating, "atk_rating": side_rating(atk_side),
         "engine": "original_v1.35.46", "enemy_projected": True,
+        "atk_side": atk_side, "def_side": def_side,
+        "atk_alloc": atk_alloc, "def_alloc": copy.deepcopy(atk_alloc),
     }
 
 def team_power(data: dict, hero_ids, tech: dict | None = None) -> int:
