@@ -812,3 +812,60 @@ dosyasının ilk bölümüne bakın.
   special_show/recycle_points modellenmedi; kingdom kayıtları yerel gerçek
   kayıtlar; limit_buy 67 HaveDressUp sahip olunan dress item id'siyle proxy;
   gerçek Android UI doğrulaması bekliyor.
+- **Harvest Festival: Thanksgiving Cooking + Feast Preparation (bölüm 66, 01.01.2027):**
+  `feast_prep.py` + `feast_prep_config.json` + `gen_feast_prep_config.py`
+  (77.616 bayt, sha256 `b37f9773…`): yemek aktivitesi tip 2907 (2907001 Harvest Festival Menu,
+  2907002 A Whiff of Childhood, 2907003 Feast Overture, 2907004 Aurora
+  Prelude; prefab [604800, 0] = 7 gün) + eşlenik Feast Preparation / Menu
+  etkinliği tip 2906 (2906001 Harvest Festival Menu, 2906002 Party Prelude,
+  2906003 Feast Overture, 2906004 Aurora Prelude; [604800, 172800] = 7 gün
+  aktif + 2 gün settlement). Yemek config: çuvallar 620132 Gourmet Bag /
+  620169 Ingredient Bag / 620215 Feast Bag / 620259 Aurora Gourmet Pack
+  (`additional_change_item [çanta, 100095, 1]`); drop 800719/800736/800748/
+  800755 (12 ingredient ×1, ağırlık 1000); 24 yemek (4×6; `from_item_id`
+  2+1+1, `pointer_speed 30/35/37`); 48 ingredient (4×12; `give_person`/
+  `give_alliance` ×10, `change_num 20` → 100095×1); `request_time 50` günlük
+  talep bütçesi, `exchange_limit 1`; mailler 10030 (2907001), 10156/10158/
+  10154/10155 + `countdown_remaining 21600` (2907002), 10274/10273 (2907003/4).
+  Menü config: `daily_chest_point 2500` → `daily_chest_reward 500220×2,
+  500240×3, 200104×1` mail **10205** ile; `person_reward_mail 10201`,
+  `alliance_reward_mail 10202`, `change_mail 10203`, `hint_mail 10204` (bitişten
+  6 sa önce); `personrank_num 200` / `alliancerank_num 50`; `preview_reward
+  100003×1` (2906002 boş); 24 menü yemeği (1001001..1004006, `need [yemek,1]`,
+  40/40 puan, limit 9999; Roast Turkey, Apple Pie, Roasted Lamb Chops, Sweet
+  Bean Hammer…); `menu_food change [100095, 4]`; 96 acil satırı = 16 grup × 6
+  gün (gruplar 1..4/5..8/9..12/13..16, günde 2 yemek %25) + `urgent_random`
+  101..104 mutlak grup ağırlıkları 2500; 62 sıra satırı (kişisel 9/8/8/9 bant,
+  ittifak 7'şer; ör. 2906001 kişisel 1. `502114×1, 101×80000, 200203/200403/
+  200303×30`, ittifak 1. `101×5000, 200203/200403/200303×10`). Hatalar: menü
+  11841..11847, yemek 11901..11922 + 3503/51. Proto: 16 yemek isteği
+  15651..15666 + 5 notify 15670..15674, 6 menü isteği 15621..15626 + notify
+  15635/15636, cheat 14016/14017. Auto-map: `food_adept [{k,v}]`,
+  `exchange_info [{exchange_id, info}]`, `apply_info [{apply_id, info}]`,
+  `exchange_lst`/`apply_food_lst` owner gruplu, `rank_infos [{type, list_data
+  [{key, value}], self_rank, self_rank_data}]`. Mekanik: çuvallar
+  `req_use_item` hook'u ile açılır (drop çekilişi, del/add push, audit); tiro
+  tip 1/2 `from_item_id` düşer + 1 yemek verir, Perfect `food_adept` açar
+  (Quick Cook), adept `nums` adet pişirir; ingredient takası (submit rehin,
+  cancel iade, exchange başkasının takasını alır `add_id×add_num` ödeyip
+  `sub_id×sub_num` alır, get_exchange sahibine `add_id×add_num` verir,
+  exchange_lst + boş watch/rsp) ve talepler (apply_food günlük bütçe, cancel
+  iade, give_food bağışçıya `give_person`/`give_alliance` Feast Points'i bağlı
+  ittifak eşleşiyorsa yazar, get_apply_food teslim alır, apply_food_lst);
+  submit_dishes yalnız Doing'de, döngünün `dishes_group_id` + doing günü acil
+  yüzdesiyle, kişisel puan her zaman + ittifak puanı yalnız başlangıçta bağlı
+  ittifak güncelse; günlük sandık mail 10205; preview yalnız Forecast'ta;
+  self_rank/rank tek gerçek hesap + tek gerçek ittifak (puan>0 → sıra 1);
+  bitiş-hatırlatma mailleri; `end_ts`'de settle: aktif takas iadesi, çuvallar
+  (×1), ingredient'lar (`floor(adet/20)`) ve yemekler (×4) → 100095
+  (10030/10156/10274 + 10203), sıra 1 ödülleri 10201/10202, `final_end_ts`
+  sonrası arşiv (yeni pencereye atlanırsa `new_cycle`). Schedule estimated:
+  28 gün döngü offset 19 → döngü günleri 20..26 (gün 20 Forecast, 21..26
+  Doing) + 27..28 Settlement; varyant `cycle_index % 4`. Yeni test 108 PASS;
+  56/56 natural test PASS (icebound guard işaretçisi kopyalandı, 133 check); smoke 2089/2089 legacy+natural (11841..11847 + 11901..11922 allowlist); test_daily 38, daily_hooks 15, new_player_start 51, furniture 41 PASS. Canlı 30101 PID 2568 (01.01.2027 16:34 local restart), state sha256 `82c96fc1790c` değişmedi, gün 2 feast_prep yok; kopyada gün 20/21 init+state+stage, çuval/tiro/submit ve END settle mailleri 10030/10203/10201 doğrulandı. Sınırlar: takvim/Forecast
+  süresi/acil grup çekilişi (uid+cycle deterministik) estimated; pişirme
+  zamanlaması client'ta (type kabul edilir); günlük sandık config'teki adlı
+  mail 10205 ile; sıra tabloları tek hesap/ittifak; başka sahiplerin
+  takas/talepleri ancak gerçek ikinci hesapla oluşur (testler fixture);
+  `gift_item` ve quit mailleri kullanılmaz, ittifaktan ayrılınca iade
+  doğrudan backpack'e; gerçek Android UI doğrulaması bekliyor.
