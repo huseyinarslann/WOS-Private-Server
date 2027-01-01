@@ -536,3 +536,21 @@ dosyasının ilk bölümüne bakın.
   PvP yok → 0, Mithril tüketen akış yok; doğal `req_building_queue_speed`
   item/elmas tüketir; `test_natural_target_integral.py` 110, 48/48 natural
   test PASS, smoke 2088/2088 legacy+natural; canlı 30101 PID 20292.
+- **Thanksgiving Seven Days / CommonSevenDays 7 günlük sign-in (bölüm 59, 01.01.2027):**
+  `thanksgiving_sign.py` + `thanksgiving_sign_config.json` +
+  `gen_thanksgiving_sign_config.py`: activity_type 2905, 4 aktivite
+  (2905001 Harvest Messages, 2905002 Holiday Greetings, 2905003/2905004
+  Colorful Greetings; prefab `duration [604800,0]` = 7 gün), `server_index`
+  290500101..290500401 için 7 gün free `reward_1` + paid `reward_2` item
+  çiftleri (292400101 GardenSign dışarıda), `thanksgivingday_config`
+  `payment_id 190099`/stamp/item_1/item_2; 15601 `req_thanksgiving_sign_get_reward`
+  (free + has_pay ise paid, `received_mark` tip 1/2, `experts._grant_pairs`
+  reason `thanksgiving_sign_reward`, audit `thanksgiving_sign_claim`), 15602
+  `req_thanksgiving_sign_get_all_reward` (1..sign_days agregat, yoksa 11825),
+  15610 `notify_thanksgiving_sign_info` (read-only init + gün dönümü), 15611
+  purchase (ödeme sağlayıcısı yok → gönderilmez, `has_pay` doğal oyunda
+  false; paid dal fixture ile test); hatalar 11821..11828; `sign_days` UTC
+  00:00'da 1..7, expiry arşiv; 28 gün döngü gün 2..8 + `cycle_index % 4`
+  varyant sırası `estimated` (gün1 baseline 57 korunur); yeni test 50, 49/49
+  natural test PASS, smoke 2088/2088 legacy+natural; canlı 30101 PID 11836,
+  canlı gün2 read-only sign info 2905001/sign_days1.
