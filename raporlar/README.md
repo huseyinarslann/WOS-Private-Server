@@ -554,3 +554,25 @@ dosyasının ilk bölümüne bakın.
   varyant sırası `estimated` (gün1 baseline 57 korunur); yeni test 50, 49/49
   natural test PASS, smoke 2088/2088 legacy+natural; canlı 30101 PID 11836,
   canlı gün2 read-only sign info 2905001/sign_days1.
+- **Festival Turntable (bölüm 60, 01.01.2027):**
+  `festival_turntable.py` + `festival_turntable_config.json` +
+  `gen_festival_turntable_config.py`: activity_type 2951, 8 temalı varyant
+  (2951001 FestivalTurntable, 2951002 Anniversary, 2951003 SportsMeet,
+  2951004 WhiteBear, 2951005 Halloween, 2951006 WorldCup2026, 2951007
+  Thanksgiving, 2951008 MusicFestival; prefab `duration [432000,86400]` =
+  5 gün + 1 gün, "Kasia's Wish House"); 72 group satırı (warzone gün
+  aralığı), 7×12 reward (rate 10000; lucky slot 1/4/7/10 toplam 200), 3×7
+  progress (10/30/70/200/400/600/1000), 150 shop satırı (index 133..282,
+  15 grup, 144 event + 6 günlük limit), 13 görev (105×3, 141×3, 160×3,
+  134×4); 20641 normal roll, 20642 lucky roll, 20643 process reward, 20644
+  task reward, 20645 shop buy, 20646 free gift, 20647 info, 20648 task
+  update; hatalar 16921..16940; Wish Voucher 620212 / Dream Mark 620213;
+  stage1 5 gün + stage2 1 gün (stage2'de çekiliş/görev/free gift kapalı,
+  mağaza açık); günlük limit UTC sıfırlama; `experts._grant_pairs` ledger
+  (`festival_turntable_*`) + audit; `daily.add_progress`
+  `arena_fight`/`intel_mission`/`defeat_polar_terror` hook'ları; schedule
+  28 gün döngü offset 22 (gün 23..28), varyant `cycle_index % 8` estimated;
+  yeni test 79 PASS, 50/50 natural test PASS, smoke 2088/2088 legacy+natural
+  (16921..16940 allowlist); canlı 30101 PID 18836, state sha256
+  `82c96fc1790c` değişmedi, gün2 festival state/push yok; state kopyasında
+  gün23 read-only info 2951001 + tick start audit doğrulandı.
