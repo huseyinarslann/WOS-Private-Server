@@ -859,8 +859,25 @@ def _climbtower_simulate(level_id: int) -> dict | None:
         e_sold = [[_int(s), _int(c)] for s, c in (et.get("soldiers") or []) if _int(c) > 0]
         if cur_power <= 0 or not cur_sold or not e_sold or e_power <= 0:
             return None
-        if cur_power > e_power:
-            frac = (cur_power - e_power) / float(cur_power)
+        # --- original client battle engine decision (power-projected teams) ---
+        _win = cur_power > e_power
+        try:
+            import battle_stats as _bs
+            _ps = _bs.enemy_side_from_rating(max(9, cur_power // 10000), count=3,
+                                             cid=59002, skills=[100001])
+            _es = _bs.enemy_side_from_rating(max(9, e_power // 10000), count=3,
+                                             cid=59002, skills=[100001])
+            if _ps and _es:
+                _seed = 720000 + ((_int(level_id) * 131 + fi * 17 + len(rounds) * 7) % 99999)
+                _flat = _bs.make_battle(_ps, _es, seed=_seed, battle_type=2,
+                                        limit_time=120000, battle_id=_seed)
+                _er = _bs.simulate(_flat)
+                _win = bool(_er.get("is_victory"))
+        except Exception:  # noqa: BLE001
+            _win = cur_power > e_power
+        if _win:
+            frac = max(0.0, (cur_power - e_power)) / float(cur_power) if cur_power > 0 else 0.0
+            frac = max(0.05, min(0.999, frac)) if cur_power != e_power else 0.5
             cur_sold = [[s, max(1, int(round(c * frac)))] for s, c in cur_sold if c > 0]
             rounds.append({
                 "ret": 1,
