@@ -1,4 +1,4 @@
-# Savaş / PvP Motor Entegrasyonu Denetimi (02.01.2027, Bölüm 84 sonrası)
+# Savaş / PvP Motor Entegrasyonu Denetimi (02.01.2027, Bölüm 85 sonrası)
 
 Amaç: Hangi PvP/savaş uçlarının orijinal savaş motoruna (`tools/battle_engine.py` + `tools/battle_stats.py`)
 bağlı olduğunu, hangilerinin hâlâ placeholder/hash/projeksiyon olduğunu ve `battle_report` /
@@ -23,6 +23,7 @@ bağlı olduğunu, hangilerinin hâlâ placeholder/hash/projeksiyon olduğunu ve
 | `supremacy.py` | Supremacy War spire contest'leri | `make_battle` + `simulate(with_units)` (**battletype 801 Supremacy_War_Guard**) | Tam `battle_report` + `battle_troops_info` (`enemy_expert_effect_map`), `battle_reports` state + audit |
 | `supremacy.py` | Supremacy War capital/palace contest'leri (Bölüm 82) | `make_battle` + `simulate(with_units)` (**battletype 802 Supremacy_War_Palace**) | Tam `battle_report` + `battle_troops_info` (`enemy_expert_effect_map`), `battle_reports` state + audit |
 | `base_war.py` | Base War / Castle Battle (Bölüm 83) | `make_battle` + `simulate(with_units)` (**battletype 31 Base_War**) | Tam `battle_report` + `me_expert_effect_map`; binary `content` (`get_report_detail`, `get_alliance_report_detail`, `share_report_detail`) + cover listeleri (my/base/alliance) |
+| `features_live.py` + `world_battle.py` | Chief's City dünya-marşı saldırısı (`req_world_march` type 2/100, Bölüm 85) | `side_from_soldier_list_alloc` + `make_battle` + `simulate(with_units)` (**battletype 7 City**); hedef şehir garnizonu `projected_army_side` (`enemy_projected`); aktif Supremacy skill 2 (201) rapor dönüşümü; `apply_attacker_casualties` gerçek squad/hospital state | Tam `battle_report` (`world.battle_reports`, cap 60) + yapısal `Battle/atk_city` maili (`msgpack_min` content.battle_result + cover param), `world_battle_city`/`hospital_wound` audit; canlı state'te başka Chief şehri yoksa 3503 |
 
 Ortak: `build_report_payload` kullanan tüm raporlarda `statistics` (`stat_type 1`) ve `battle_buff`
 motor sonucundan doldurulur (Bölüm 80); Bölüm 84'ten itibaren `statistics` ayrıca gerçek asker
@@ -142,3 +143,9 @@ satırları `supremacy_war_skill` config_id/show_position/report_num alanlarıyl
 Bölüm 84 testleri: `test_natural_battle_skills.py` 33 PASS; `test_natural_battle_engine.py` 30 PASS;
 `test_natural_supremacy_battle.py` 33 PASS; tam natural suite 67/67 PASS; smoke 2089/2089 legacy +
 2089/2089 natural.
+
+
+## 4) Bölüm 85 notu — dünya-marşı city ve kalan world-march tipleri
+- `req_world_march` type 2/100 (atk_city/mass_city) başka Chief şehrine (state'te hedef city; ör. `world.bot_cities`) Bölüm 85 ile gerçek engine battletype 7, tam rapor, yapısal battle maili, gerçek squad/hospital kayıpları ve aktif Supremacy skill 201 (dead→wound) ile çalışır; kendi şehri/hedefsiz 3503.
+- Diğer dünya-marşı tipleri (type 3/101 monster, 20 capital, 21 tower, 25 world boss) hâlâ `mirror_enemy_side` + rating oranı ve `NATURAL_BATTLE_WOUND_PCT=10` estimated akışındadır; tam `battle_report`/mail/kayıp uygulaması yoktur. Skill 401 (savunma) için oyuncu şehrine doğal enemy saldırısı yoktur.
+- Eski düz metin maillerin `detail_info` formatı değiştirilmedi; yapısal msgpack yalnız city battle maili (`first_type=30`, `second_type=1`) içindir.

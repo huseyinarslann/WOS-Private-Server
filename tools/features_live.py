@@ -1878,17 +1878,24 @@ def world_march_create(srv, conn, req):
         target = _find_world_obj(srv, ex, ey)
     target_type = int(target.get("type", 0)) if target else 0
     target_obj_id = int(target.get("id", 0)) if target else 0
+    tpayload = {}
+    if target:
+        for k, v in target.items():
+            if k == "point":
+                continue
+            if isinstance(v, dict):
+                tpayload = v
+                break
     if natural:
         if target is None:
             return ok(code=3503)
         if want_type and target_type != want_type:
             return ok(code=3503)
-    tpayload = {}
-    if target:
-        for k, v in target.items():
-            if isinstance(v, dict):
-                tpayload = v
-                break
+        if mtype in (2, 100):
+            # Chief's City attack requires another Chief's city target (not own)
+            tuid = int(tpayload.get("uid") or 0)
+            if target_type != 1 or tuid <= 0 or tuid == MOCK_UID:
+                return ok(code=3503)
     travel = 5
     # Alliance science "march_move_speed" boost shortens march travel time.
     # Base travel is the server's flat 5s model; the buff value/10000 is the
@@ -1923,6 +1930,8 @@ def world_march_create(srv, conn, req):
             "_phase": "going", "_target_obj_id": target_obj_id,
             "_travel": travel,
         }
+        if mtype in (2, 100) and isinstance(tpayload, dict) and tpayload:
+            march["_target_city"] = dict(tpayload)
         extra = req.get("extra") or {}
         if mtype == 4:
             rid = int(tpayload.get("id") or 0)
@@ -3058,6 +3067,21 @@ def tick(srv, conn, now: int | None = None):
                         _slg3.on_hook(st, "gather_resource", amt, now, res_id=res_id)
                     except Exception:  # noqa: BLE001
                         pass
+                elif mtype in (2, 100) and st.data.get("natural_start"):
+                    # Chief's City attack: real engine battletype 7 (City),
+                    # report + casualties + structured battle mail + city
+                    # casualty skills (201/401 helper) from real state.
+                    try:
+                        import world_battle as _wb
+                        _wb.resolve_city_march(srv, st, m, now, march_events)
+                    except Exception as _e:  # noqa: BLE001
+                        try:
+                            srv.log("[world_battle] city battle failed: %r" % (_e,))
+                        except Exception:  # noqa: BLE001
+                            pass
+                        m["battleresult"] = 2
+                        m["_battle"] = {"engine": "original_v1.35.46", "win": False,
+                                        "error": "city_battle_exception"}
                 elif mtype in (2, 3, 20, 25, 100, 101):
                     # --- original client battle engine for world marches ---
                     wb_win = True
@@ -3326,6 +3350,15 @@ def tick(srv, conn, now: int | None = None):
                 _push(srv, conn, "notify_world_mapobj_update", {
                     "point": obj["point"], "change": change, "kid": live_state.WORLD_KID,
                     "type": 2, "lod": 0})
+        elif kind == "battle_mail_city":
+            _push(srv, conn, "notify_new_mail_syn",
+                  {"mail_cover_info": payload.get("cover") or {}})
+            try:
+                import features_gameplay as _fg
+                _push(srv, conn, "notify_mail_type_info_syn",
+                      {"infolist": _fg.mail_type_infos(st.data)})
+            except Exception:  # noqa: BLE001
+                pass
         elif kind == "battle_mail":
             import features as _feat
             mid_mail = _feat.add_mail(srv, title="Savaş Raporu",

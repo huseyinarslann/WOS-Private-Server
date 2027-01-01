@@ -90,28 +90,42 @@ def _member(uid=MOCK_UID, name="Dave", rank=5, power=None, now=None, image=None)
 
 
 def _mail_cover(m: dict) -> dict:
+    param = b""
+    if isinstance(m.get("cover_param"), dict):
+        try:
+            import msgpack_min
+            param = msgpack_min.pack(m["cover_param"])
+        except Exception:  # noqa: BLE001
+            param = b""
     return {
         "mailid": int(m["id"]), "isread": 1 if m.get("read") else 0,
         "send_time": int(m.get("ts", int(time.time()))), "first_type": int(m.get("type", 1)),
         "second_type": int(m.get("second_type", 0) or 0),
         "attach_statue": 1 if m.get("rewards") else 0,
-        "param": b"", "deadline": int(m.get("deadline", 0)),
+        "param": param, "deadline": int(m.get("deadline", 0)),
         "iscollect": 1 if m.get("collected") else 0, "attach_deadline": 0,
         "mailid_new": "",
     }
 
 
 def add_mail(srv, title="System", content="Welcome to Whiteout Survival", rewards=None,
-             mtype=1, deadline=0) -> int:
+             mtype=1, deadline=0, first_type=None, second_type=0,
+             content_obj=None, cover_param=None) -> int:
     st = srv.state
     with st.lock:
         mid = int(st.data["mail"]["next_id"])
         st.data["mail"]["next_id"] = mid + 1
-        st.data["mail"]["mails"].append({
-            "id": mid, "type": mtype, "title": title, "content": content,
+        rec = {
+            "id": mid, "type": int(first_type if first_type is not None else mtype),
+            "second_type": int(second_type or 0), "title": title, "content": content,
             "ts": int(time.time()), "read": False, "collected": False,
             "rewards": list(rewards or []), "deadline": deadline,
-        })
+        }
+        if content_obj is not None:
+            rec["content_obj"] = content_obj
+        if cover_param is not None:
+            rec["cover_param"] = cover_param
+        st.data["mail"]["mails"].append(rec)
         st.save()
     return mid
 

@@ -1304,6 +1304,42 @@ def supremacy_skill_row(key) -> dict | None:
     return None
 
 
+def active_supremacy_skill_bps(data: dict, now: int | None = None) -> dict:
+    """Active Supremacy War alliance skill buff values from persisted state.
+
+    Reads data["supremacy_war"]["buffs"] (skill_id/start/end/buff_id list);
+    returns {skill_id: basis_points} for buffs active at ``now``.
+    """
+    if not isinstance(data, dict):
+        return {}
+    sw = data.get("supremacy_war")
+    if not isinstance(sw, dict):
+        return {}
+    try:
+        import time as _time
+        now_i = int(now if now is not None else _time.time())
+    except Exception:  # noqa: BLE001
+        return {}
+    out: dict[int, int] = {}
+    for b in sw.get("buffs") or []:
+        if not isinstance(b, dict):
+            continue
+        sid = _int(b.get("skill_id"))
+        if sid <= 0:
+            continue
+        start = _int(b.get("start"), 0)
+        end = _int(b.get("end"), 0)
+        if start and start > now_i:
+            continue
+        if end and end <= now_i:
+            continue
+        vals = b.get("buff_id") or []
+        bp = _int(vals[1]) if isinstance(vals, (list, tuple)) and len(vals) >= 2 else 0
+        if bp > 0:
+            out[sid] = bp
+    return out
+
+
 def supremacy_report_skill_changes(active_skills: dict | None, *, battletype: int,
                                    atk_won: bool, player_side: str = "atk") -> dict:
     """Casualty-conversion report effects from active Supremacy War skills.

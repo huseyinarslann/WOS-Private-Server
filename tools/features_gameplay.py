@@ -494,10 +494,29 @@ def h_mail_detail(srv, conn, req):
     st = srv.state
     mid = int((req or {}).get("mailid") or (req or {}).get("id") or 0)
     text = ""
+    content_obj = None
     for m in st.data.get("mail", {}).get("mails", []):
         if int(m.get("id", 0)) == mid:
             text = "%s\n%s" % (m.get("title", ""), m.get("content", ""))
+            content_obj = m.get("content_obj")
             break
+    if isinstance(content_obj, (bytes, bytearray)):
+        return ok(detail_info=bytes(content_obj))
+    if content_obj is not None:
+        try:
+            import base64
+            import msgpack_min
+            out_obj = content_obj
+            sub = content_obj.get("content") if isinstance(content_obj, dict) else None
+            if isinstance(sub, dict) and isinstance(sub.get("battle_result_b64"), str):
+                raw = base64.b64decode(sub.get("battle_result_b64") or "")
+                new_sub = {k: v for k, v in sub.items() if k != "battle_result_b64"}
+                new_sub["battle_result"] = raw
+                out_obj = dict(content_obj)
+                out_obj["content"] = new_sub
+            return ok(detail_info=msgpack_min.pack(out_obj))
+        except Exception:  # noqa: BLE001
+            pass
     return ok(detail_info=text.encode("utf-8"))
 
 
