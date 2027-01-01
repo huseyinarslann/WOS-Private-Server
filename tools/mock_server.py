@@ -92,6 +92,7 @@ import frozen_soil  # noqa: E402,F401  (Frozen Soil Pass / Treasure Hunt Drill 2
 import frozen_exchange  # noqa: E402,F401  (FrozenExchange / Emporium of Enigma 2702003)
 import curious_shop  # noqa: E402,F401  (Curious Shop 2702009, Duck Market coin exchange; chains 2702003)
 import target_integral  # noqa: E402,F401  (Target Integral / Development 2-day events, 2400001..2400018)
+import thanksgiving_sign  # noqa: E402,F401  (Thanksgiving Seven Days / CommonSevenDays sign-in 2905001..2905004)
 import daily_activity  # noqa: E402,F401  (Vision of Dawn / Daily Task Activity 2414001/2414002)
 import puzzle  # noqa: E402,F401  (Tundra Album / Puzzle: permanent collection feature)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
@@ -677,6 +678,16 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[target_integral init] failed: %r" % (_e,), flush=True)
         target_integral_pushes = []
+    # Thanksgiving Seven Days / CommonSevenDays sign-in (activity_type 2905):
+    # read-only notify_thanksgiving_sign_info during the estimated 7-day
+    # window (cycle days 2..8 of each 28-day cycle; fresh day-1 accounts stay
+    # at the day-1 baseline without a sign-in push).
+    thanksgiving_sign_pushes = []
+    try:
+        thanksgiving_sign_pushes = thanksgiving_sign.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[thanksgiving_sign init] failed: %r" % (_e,), flush=True)
+        thanksgiving_sign_pushes = []
     # Vision of Dawn / Daily Task Activity (2414001 early / 2414002 FC age):
     # read-only notify_daily_task_activity_info during the estimated 3-day
     # window (server days 2..4 of each 28-day cycle; fresh day-1 accounts stay
@@ -825,6 +836,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *frozen_exchange_pushes,
         *curious_shop_pushes,
         *target_integral_pushes,
+        *thanksgiving_sign_pushes,
         *daily_activity_pushes,
         *puzzle_pushes,
         *fort_pushes,
@@ -1724,6 +1736,11 @@ class MockServer:
                 target_integral.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[target_integral tick] failed: %r" % (e,))
+
+            try:
+                thanksgiving_sign.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[thanksgiving_sign tick] failed: %r" % (e,))
 
             try:
                 daily_activity.tick(self, conn, now)
