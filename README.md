@@ -3646,6 +3646,20 @@ için cihaz tarafında basit bir TCP yönlendirmesi (NAT) yeterlidir:
   10440; real Nox login/UI verification pending. Honest limits: this is an
   operator showcase mode, alliance actions still need a real alliance, payment
   provider still absent, Nox remount/iptables/reverse reset on emulator reboot.
+- **Puzzle event-ready producers (section 73):** 9 of the 35 event-ready task
+  types (109 of 351 tasks) are now fed by real module hooks: pets active skill
+  use (259), truck escort claims (178), Frostfire Orichalcum collection/bank
+  (220), Fort War simulated battles (227), Arsenal League season signup (255),
+  Arsenal personal points (256), match/champion stake amounts (265), Alliance
+  Showdown final-round win (225) and Capital War president transition (221).
+  `puzzle_config` support: 518 live (409 + 109), 242 event-ready (26 types),
+  84 unsupported (217/246/257/258); `wired_producers` evidence map added.
+  test_natural_puzzle_producers.py 16 checks, test_natural_puzzle.py 208,
+  63/63 natural tests, smoke 2089/2089 legacy + natural. Live server PID 8116
+  (CDN 10440), state sha256 5E3739E6... unchanged on deploy. Honest limits:
+  remaining 26 event-ready types have no real event module yet (no fabricated
+  progress); Supreme President office 14 stays event-ready; reliance on
+  natural puzzle unlock (Furnace 10 + server day 10) untouched.
 
 ---
 

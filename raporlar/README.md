@@ -1156,3 +1156,18 @@ dosyasının ilk bölümüne bakın.
   aksiyonları gerçek ittifak ister, ödeme sağlayıcısı yok, Nox remount/iptables/
   reverse reboot'ta sıfırlanabilir; Nox'ta gerçek login/UI doğrulaması kullanıcı
   girişiyle yapılacak.
+
+- **Puzzle event-ready üreticileri (bölüm 73, 01.01.2027):** 35 event-ready
+  görev tipinden gerçek modül/state karşılığı olan 9 tip (109 görev) hook'lara
+  bağlandı: pets aktif beceri (259), truck escort ödül alımı (178), Frostfire
+  Orichalcum toplama/bank (220), Fort War savaş simülasyonu (227), Arsenal
+  League sezon kaydı (255), Arsenal personal points (256), match/champion stake
+  (265), Alliance Showdown final turu galibiyeti (225), Capital War başkanlık
+  geçişi (221). `puzzle_config` kapsamı: 518 canlı (409+109), 242 event-ready
+  (26 tip), 84 unsupported (217/246/257/258); `wired_producers` kanıt haritası.
+  `test_natural_puzzle_producers.py` 16 check, `test_natural_puzzle.py` 208,
+  **63/63 natural test**, smoke 2089/2089 legacy+natural PASS. Canlı sunucu
+  PID 8116 (CDN 10440), state sha256 `5E3739E6…` deploy'da değişmedi. Sınır:
+  kalan 26 event-ready tipin gerçek olay modülü yok (uydurma ilerleme yok);
+  Supreme President office 14 event-ready kalır; doğal puzzle kilidi
+  (Fırın 10 + sunucu günü 10) korunur.
