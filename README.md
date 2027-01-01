@@ -3633,6 +3633,20 @@ için cihaz tarafında basit bir TCP yönlendirmesi (NAT) yeterlidir:
 | Bozuk denemeden sonra temiz başlangıç | Sunucuyu durdurup `tools/mock_state.json` + `tools/mock_state.db*` dosyalarını silin (bkz. Durum Yönetimi). |
 | Arayüz boş / girişten sonra takılma | Konsol ve `err.log` çıktısındaki Python hatasına bakın; state dosyası yeni sürümle uyumsuzsa temiz başlangıç yapın. |
 
+- **All-events-open operator mode (section 72):** `tools/event_force.py` +
+  state flag `all_events_open` + `events_force_base_ts` force the 14 calendar
+  events and 22 cycle/eligibility events active simultaneously through their
+  real config, handlers and persistent state (36 modules wired; default natural
+  schedule unchanged when the flag is absent). Login init grows from 57/61 to
+  120/122 pushes (all schema-encoded); test_natural_all_events_open.py 22 checks
+  PASS, 62/62 natural tests PASS, smoke 2089/2089 legacy + natural. PC hosts and
+  Nox guest hosts map six Whiteout domains to 127.0.0.1; Nox uses adb reverse
+  30101 + 30443, iptables 443 -> 30443, mock CA `14c2ab61.0` and host
+  `mock_cdn.py` 30443 for the version check. Live server PID 15496, CDN PID
+  10440; real Nox login/UI verification pending. Honest limits: this is an
+  operator showcase mode, alliance actions still need a real alliance, payment
+  provider still absent, Nox remount/iptables/reverse reset on emulator reboot.
+
 ---
 
 ## Yasal Uyarı

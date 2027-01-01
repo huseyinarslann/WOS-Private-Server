@@ -1142,3 +1142,17 @@ dosyasının ilk bölümüne bakın.
   (`map_dinner_table` için client proto'sunda delete anahtarı yok); `luck_reward`
   yalnız client görsel kontrolü; gerçek Android cihazda mail/UI doğrulaması
   bekliyor.
+
+- **Tüm etkinlikler açık operatör modu + PC/Nox hosts (bölüm 72, 01.01.2027):**
+  `tools/event_force.py` + `data["all_events_open"]` / `events_force_base_ts`
+  bayrağı; 14 çizelge + 22 döngü/uygunluk modülü (36) gerçek config/handler/state
+  ile aynı anda açılır (flag yokken doğal takvim değişmez). Canlı init 61 -> 122
+  push (tümü S2C şemasına uygun); `test_natural_all_events_open.py` 22 check,
+  **62/62 natural test**, smoke 2089/2089 legacy+natural PASS. PC hosts ve Nox
+  guest hosts 6 Whiteout alan adı -> 127.0.0.1; Nox'ta `adb reverse` 30101 ve
+  30443, iptables 443 -> 30443, sistem CA `14c2ab61.0`, host `mock_cdn.py` 30443
+  (PID 10440), canlı oyun sunucusu PID 15496; Nox'tan version-info HTTPS ve
+  30101 TCP bağlantısı doğrulandı. Sınırlar: operatör vitrin modu; ittifak
+  aksiyonları gerçek ittifak ister, ödeme sağlayıcısı yok, Nox remount/iptables/
+  reverse reboot'ta sıfırlanabilir; Nox'ta gerçek login/UI doğrulaması kullanıcı
+  girişiyle yapılacak.
