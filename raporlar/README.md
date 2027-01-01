@@ -967,3 +967,50 @@ dosyasının ilk bölümüne bakın.
   (`privilege_mark` yalnız track 1, `notify_thanksgiving_bp_purchase` gönderilmez;
   paid yol fixture ile test); `mail_quit` 10148 doğal akışta kullanılmaz; 3/30 eşya
   adı biçimlendirilmiş anahtar; gerçek Android UI doğrulaması bekliyor.
+- **Sign-in & Earn It / Epic-7 Pass (bölüm 69, 01.01.2027):**
+  `fourteen_sign.py` + `fourteen_sign_config.json` + `gen_fourteen_sign_config.py`
+  (6.219 bayt, sha256 `c680c74acc98…`): FourteenSign (ActivityType/Id 3;
+  activity_prefab dizi girdisi 3, ad `14day_sign_in_ui_01` = **"Sign-in & Earn
+  It"**, ikon activity_icon_3; systemconfig.fourteen_sign day_count 7, mail_id
+  10024, fourteen_sign_receive_all 3). `fourteenday_config` 3 server_index
+  varyantı: 5004001 varsayılan; 5004002 Stove 30 + OpenServerDay 70; 5004003
+  Stove 30 + BattleFieldDay 701 (koşul çiftleri LockConditionDefine: 1 Stove,
+  10 OpenServerDay, 11 BattleFieldDay; payment_id 190099, stamp
+  5226%/7111%/7616%). `fourteenday_sign_in` 21 satır = 3 × 7 gün (reward_1
+  ücretsiz track, reward_2 Epic-7 Pass ücretli track; BuildMeta son satır
+  varsayılanları eksik alanları doldurur — ör. gün 6 ücretsiz 200302×1, gün 4
+  pass 500200×5+500210×5). Mail 10024 (subType 24, 14 gün, "[Sign-in & Earn It]
+  Event Reward" + mail_text_012), hatalar 7501..7507 `err_14day_*`, protolar
+  9701/9702 + notify 9731/9732. Runtime: 28 günlük döngü hesap açılış UTC gece
+  yarısına çapalı, offset 16 → döngü günleri 17..28 (12 gün, estimated; gün
+  1/2/4/5/7/8/15/16 init-push fixture'larını korur); read-only init
+  `notify_fourteen_sign_info`; tick state oluşturur (server_index Fırın
+  seviyesi + sunucu gününden; ilk gün otomatik giriş sign_days 1); her yeni UTC
+  gününde bir giriş (sign_days max 7, kaçan günler geri yüklenmez,
+  `fourteen_sign_daily` audit + info push); `end_ts` expiry'de alınmamış
+  kazanılmış ödüller (ücretsiz + satın alındıysa paid) mail 10024 +
+  `notify_new_mail_syn` + history + audit `fourteen_sign_expire` ile postalanır,
+  sonraki çevrimde yeni serial. `req_fourteen_sign_get_reward {day}`: 7501 not
+  open, 7504 conf_not_exist, 7502 exceed_sign_day (day > sign_days), 7503
+  already_get, 7506 empty_reward; ücretsiz reward_1 ve `has_pay` ise reward_2
+  verilir, ledger `fourteen_sign_reward`, audit. `req_fourteen_sign_get_all_reward`
+  en az `fourteen_sign_receive_all` (3) açık gün varsa hepsini tek istekte alır
+  (yoksa 7505 reward_count_not_enough; 0 ise 7506), birleştirilmiş `rewards`
+  döner. Epic-7 Pass satın alımı iç `apply_purchase()` callback'i (payment_id
+  190099): `has_pay=true`, `notify_fourteen_purchase {}` push, audit; ödeme
+  sağlayıcısı olmadığından doğal oyunda tetiklenmez (paid track fixture ile
+  test). Yeni test 57 check PASS; 59/59 natural test PASS; smoke 2089/2089
+  legacy+natural (7501..7507 allowlist); test_daily 38, daily_hooks 15,
+  new_player_start 51, furniture 41, garden_activity 34, event_calendar 14,
+  alliance_core 79, capital_war 108 PASS. Canlı sunucu 01.01.2027 17:52
+  local'de PID 15748 olarak yeniden başlatıldı (yedek
+  `backups\20270101_sign_in_earn_it\before_mock_state.*`); canlı state hash
+  `82c96fc1790c…` değişmedi, gün 2'de (çevrim günü 2 → pencere dışı)
+  `fourteen_sign` yok; state kopyasında çevrim günü 17 simülasyonu: read-only
+  init 1 push, tick state (sign_days 1, server_index 5004001), gün 18 girişi,
+  get_all 7505, gün 1/2 claim'leri, purchase fixture push'u, gün 1 paid claim
+  ve expiry mail 10024. Sınır: çizelge/günlük giriş penceresi `estimated`;
+  Epic-7 Pass satın alınamaz (`has_pay` doğal oyunda false,
+  `notify_fourteen_purchase` yalnız fixture ile), 7505/7506 ayrımı UI eşiğinden
+  `estimated`; 2/21 eşya adı biçimlendirilmiş anahtar; gerçek Android UI
+  doğrulaması bekliyor.
