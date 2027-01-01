@@ -97,6 +97,7 @@ import festival_turntable  # noqa: E402,F401  (Festival Turntable 2951001..29510
 import pitch_pot  # noqa: E402,F401  (Pitch Pot / Pot of Fortune 2436001/2436003, activity_type 2436)
 import slot_matrix  # noqa: E402,F401  (Slot Matrix 2966002/2966004, activity_type 2966)
 import magic_potion  # noqa: E402,F401  (Magic Potion / Slush Station 2439001, activity_type 2439)
+import three_tiles  # noqa: E402,F401  (Three Tiles / Christmas & Marvelous Fantasia 2911001..2911003)
 import daily_activity  # noqa: E402,F401  (Vision of Dawn / Daily Task Activity 2414001/2414002)
 import puzzle  # noqa: E402,F401  (Tundra Album / Puzzle: permanent collection feature)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
@@ -728,6 +729,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[magic_potion init] failed: %r" % (_e,), flush=True)
         magic_potion_pushes = []
+    # Three Tiles / Christmas & Marvelous Fantasia (activity_type 2911,
+    # 2911001..2911003): read-only notify_three_tiles_info in the estimated
+    # 3-day window (cycle days 18..20, variant cycle_index % 3).
+    three_tiles_pushes = []
+    try:
+        three_tiles_pushes = three_tiles.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[three_tiles init] failed: %r" % (_e,), flush=True)
+        three_tiles_pushes = []
     # Vision of Dawn / Daily Task Activity (2414001 early / 2414002 FC age):
     # read-only notify_daily_task_activity_info during the estimated 3-day
     # window (server days 2..4 of each 28-day cycle; fresh day-1 accounts stay
@@ -816,7 +826,8 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *snow_pushes,
         *unlock_pushes,
         ("notify_alliance_init", alliance_payload),
-        ("notify_recover_resource_init", {"data": alliance_science.recover_list(data)}),
+        ("notify_recover_resource_init", {"data": alliance_science.recover_list(data)
+                                          + three_tiles.recover_init_list(data)}),
         ("notify_alliance_science_init", alliance_science.science_init_push(data, now)),
         ("notify_alliance_help_init", {"alliance_help": alliance_science.help_state_push(data)}),
         ("notify_alliance_building_simple_info", alliance_buildings.init_push(data, now)),
@@ -881,6 +892,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *pitch_pot_pushes,
         *slot_matrix_pushes,
         *magic_potion_pushes,
+        *three_tiles_pushes,
         *daily_activity_pushes,
         *puzzle_pushes,
         *fort_pushes,
@@ -1805,6 +1817,11 @@ class MockServer:
                 magic_potion.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[magic_potion tick] failed: %r" % (e,))
+
+            try:
+                three_tiles.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[three_tiles tick] failed: %r" % (e,))
 
             try:
                 daily_activity.tick(self, conn, now)
