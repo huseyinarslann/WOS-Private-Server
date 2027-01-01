@@ -1,4 +1,4 @@
-# Savaş / PvP Motor Entegrasyonu Denetimi (01.01.2027, Bölüm 83 sonrası)
+# Savaş / PvP Motor Entegrasyonu Denetimi (02.01.2027, Bölüm 84 sonrası)
 
 Amaç: Hangi PvP/savaş uçlarının orijinal savaş motoruna (`tools/battle_engine.py` + `tools/battle_stats.py`)
 bağlı olduğunu, hangilerinin hâlâ placeholder/hash/projeksiyon olduğunu ve `battle_report` /
@@ -25,7 +25,11 @@ bağlı olduğunu, hangilerinin hâlâ placeholder/hash/projeksiyon olduğunu ve
 | `base_war.py` | Base War / Castle Battle (Bölüm 83) | `make_battle` + `simulate(with_units)` (**battletype 31 Base_War**) | Tam `battle_report` + `me_expert_effect_map`; binary `content` (`get_report_detail`, `get_alliance_report_detail`, `share_report_detail`) + cover listeleri (my/base/alliance) |
 
 Ortak: `build_report_payload` kullanan tüm raporlarda `statistics` (`stat_type 1`) ve `battle_buff`
-motor sonucundan doldurulur (Bölüm 80).
+motor sonucundan doldurulur (Bölüm 80); Bölüm 84'ten itibaren `statistics` ayrıca gerçek asker
+`starslv` config'inden aktif speciality/senior/fire-crystal işaretlerini (count=1, value=0) taşır.
+Oyuncu raporlarında `formation.detail[].id/star` gerçek asker id'si + kışla (321/322/323) seviyesinden
+türetilen yıldızdır; `member.ext_soldier_skills` gerçek `refine_science.researched` araştırmasından
+gelen refine skill `{k: real_skill_id, v: lv}` çiftleridir (araştırma yoksa boş).
 
 ## 2) Motor dışı kalan PvP / savaş uçları
 
@@ -92,8 +96,20 @@ motor sonucundan doldurulur (Bölüm 80).
   - Capital contest kuralı `estimated`: her tamamlanan turda deterministik rakip ittifak saldırısı
     (`_capital_contest_aid`); skill 4 shackle (`contest_bp <= 0`) contest'i bastırır; skill 5 kayıp
     turda puan/işgal süresini %15'e (bp5) ölçekler, yaraları %85 uygular; skill 6 %30 revive.
+  - **Bölüm 84 — Supremacy skill 1 (Dragonblood Ward, config 101, `show_position_decrease=2`,
+    `buff_id [1,5000]`)**: natural 801/802 motor savaşında oyuncu (engine `enemy`/def tarafı) kazanırsa
+    rapor `battle_side.skill_change_infos` içine `type=2, skill_id=101, count=-floor(pre_wound*0.5)`
+    (side-level, işaretli) yazılır ve `wound_count` %50 azaltılır; `overview.def` ve
+    `wounded/revive` beslemesi bu post-skill yaralı sayısını kullanır. Kaybedilen savaşta etki yok.
+    Skill 2/4 (config 201/401) rapor dönüşümleri `battle_stats.supremacy_report_skill_changes` ile
+    Chief's City savaşları (`BattleType.City=7`, `kvk_City=301`) için hazırdır: 201 saldıranın
+    ölülerinin %50'sini yaralıya çevirir (`type1 -m`, `type2 +m`, detail-level); 401 savunan şehirde
+    saldıranın ölülerini +%50 artırır (`type1 +m`, detail-level), savunanın yaralılarını -%50 azaltır
+    (`type2 -r`, detail-level). Sunucuda gerçek Chief's City saldırı savaş ucu olmadığı için bu iki
+    skill doğal akışta tetiklenmez; helper + `build_report_payload(skill_changes=...)` testlidir.
   - Supremacy proto'sunda savaş raporu okuma endpoint'i yok; tam `battle_report` state + audit'te,
-    client'a görünen sonuç `control_list` hücresi ve puan/yaralı state'i.
+    client'a görünen sonuç `control_list` hücresi ve puan/yaralı state'i. Audit detayına
+    `skill_bp` ve `skill_change_infos` snapshot'ı eklendi.
 
 ### 2.7 Generic/placeholder uçlar
 - `req_alliance_battle_logs` -> `features.h_alliance_ranks` boş `ok()`.
@@ -106,14 +122,23 @@ motor sonucundan doldurulur (Bölüm 80).
 
 | Alan | Durum | Neden |
 |---|---|---|
-| `battle_side.statistics` | Dolu (motorlu `build_report_payload` raporlarında; Base War 31 dahil) | `stat_type 1`; cast sayısı + doğrudan Judge hasar/iyileşme. Buff tick/DoT/reflect atfedilmiyor; başka `stat_type` semantiği config'te yok. |
+| `battle_side.statistics` | Dolu (motorlu `build_report_payload` raporlarında; Base War 31 dahil) | `stat_type 1`: motor cast sayısı + doğrudan Judge hasar/iyileşme; ayrıca asker `speciality`/`senior_speciality`/`fire_crystal_speciality_c` gerçek config'ten aktif işaret (count=1, value=0) olarak eklenir (client `MailBattleDetailSkillInfoItem` yalnız `statistics`'te olan asker skill'lerini listeler). `skill_config_mapping` (`GetRealSkillId`) ve `skill_statistics.null_value` (`GetSkillMailDefaultValue`) config'i `soldier_skill_config.json`'da. SLG pasif tetik sayısı/değeri motor tarafından simüle edilmediğinden işaret `estimated` (değer 0); buff tick/DoT/reflect atfedilmiyor; başka `stat_type` semantiği config'te yok. |
 | `battle_side.battle_buff` | Dolu (asker birimlerine uygulanan buff'lar) | `buff_define` id + level; hero buff'ları kapsam dışı. |
-| `battle_side.skill_change_infos` | **Boş** | Ölü/yaralı dönüşümü yapan skill state/config modeli yok. |
-| `member.ext_soldier_skills` | **Boş** | Asker yıldız/refine skill state'i yok (`battle_soldier.star` her yerde 0). |
+| `battle_side.skill_change_infos` | Dolu (Supremacy skill 1 doğal; 201/401 helper) | İşaretli sayım: negatif = azaltma, pozitif = artırma; `type 1=dead, 2=wound, 3=minor_wound` (`MailBattlePropertyItem` `skillType`). Supremacy 101 side-level (801/802 galibiyet, config `show_position_decrease=2`); 201/401 detail-level dönüşümleri Chief's City helper'ında. Aynı etki hem side hem detail'e yazılmaz (client ikisini toplar). |
+| `formation.detail[].skill_change_infos` | Dolu (201/401 detail-level; 101'de boş) | 201: `type1 -m`, `type2 +m`; 401: saldıran `type1 +m`, savunan `type2 -r`; 101 side-level olduğundan detail'de tekrar yok. |
+| `member.ext_soldier_skills` | Dolu (oyuncu raporlarında gerçek refine skill) | `refine_science.researched` + `soldiers_starlv.refine_speciality` -> `{soldier_type: [{k: GetRealSkillId, v: RefineSkillLv}]}` (sproto auto-map); araştırma yoksa boş. Robot/projeksiyon rakiplerde boş; `slg3_league` relay snapshot'ında yalnız asker sayısı olduğu için boş/star 0. |
+| `battle_soldier_detail.id/star` | Dolu (oyuncu raporları) | Asker id'si gerçek owned/formation askeri; star kışla binası 321/322/323 seviyesinden `CityRead.Build2PyrocrystalStep` (`lv<=30 -> 0`, `floor((lv-30)/5)`; `special_fire_crystal_level` override config'ten desteklenir). Canlı state kışla lv 12/14/13 -> star 0. |
+| `member.hero_list[].arr_skill_lv` | Dolu (normal skill hariç) | `skill_normal` (ör. 500060) `skill_config`'te yok; client `GetSkillConfig(k).skill_type` çağrısı için `hero_skill_config`'teki upgrade skill'leri (skill_01..) gönderilir. |
 | `battle_troops_info.me/enemy_expression_info` | **Boş** | Savaş ifadesi state'i yok; Supremacy `send_map_expression` bina ifadesi, savaş expression'ı değil. |
 | `battle_troops_info.me_expert_effect_map` | Kısmi | `attach_expert_effect_map`: arena, arena_slg, explore, radar, features_live, base_war (flat), `duel_with_power` (truck, triangle, fort, frostfire, brawl, arsenal_battle). `travel`, `arsenal_war`, `arsenal_league`, `alliance_showdown`, `slg3_league` wire sunmuyor / eklenmedi. |
 | `battle_troops_info.enemy_expert_effect_map` | Yalnız Supremacy | Oyuncu savunan (`enemy`) tarafta; rakip ittifakın uzmanı yok. Diğer modüllerde rakip NPC olduğundan boş. |
 | `side.buff` / `buff_provider_idx` | Boş / varsayılan 1 | Modüller meta'da aktif savaş buff listesi sağlamıyor. |
 | Fallback raporlar | Minimal şema | Motor side kuramadığında `arena_slg`/`slg3_league`/`triangle` fallback payload'ları `statistics`/`skill_infos` içermez. |
 
-Bu alanlar gerçek state/config olmadan doldurulmadı (sahte veri yok).
+Bu alanlar gerçek state/config olmadan doldurulmadı (sahte veri yok). `soldier_skill_config.json`
+kaynakları: `soldiers`, `soldiers_starlv`, `skill_config_mapping`, `skill_statistics`,
+`systemconfig_client.fire_crystal_speciality`, `build321/322/323`; `supremacy_config.json` skill
+satırları `supremacy_war_skill` config_id/show_position/report_num alanlarıyla genişletildi.
+Bölüm 84 testleri: `test_natural_battle_skills.py` 33 PASS; `test_natural_battle_engine.py` 30 PASS;
+`test_natural_supremacy_battle.py` 33 PASS; tam natural suite 67/67 PASS; smoke 2089/2089 legacy +
+2089/2089 natural.

@@ -1780,7 +1780,8 @@ def _recon_from_struct(h: dict, idx: int) -> dict:
 
 
 def _report_meta_build(player: dict, member_id: int, heroes: list, experts: list,
-                       equipment_info: list, alloc: list, soldier_ids: dict) -> dict:
+                       equipment_info: list, alloc: list, soldier_ids: dict,
+                       ext_soldier_skills: list | None = None) -> dict:
     slots = {}
     for a in alloc or []:
         slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
@@ -1788,7 +1789,7 @@ def _report_meta_build(player: dict, member_id: int, heroes: list, experts: list
                                            "count": _int(a.get("count"))}
     return {"player": player, "member_id": int(member_id), "heroes": heroes,
             "experts": experts, "equipment_info": equipment_info,
-            "ext_soldier_skills": [], "buff": [], "slots": slots,
+            "ext_soldier_skills": ext_soldier_skills or [], "buff": [], "slots": slots,
             "soldier_ids": soldier_ids}
 
 
@@ -1823,10 +1824,11 @@ def _build_plunder_report_payload(st, duel: dict, *, seed: int, win: bool,
             "power": _int(_formation_power(data, list(hero_pairs or []))),
             "custom_image": "", "skin_map": [], "kid": WORLD_KID,
         }
+        a_sids = _bs.player_soldier_meta(data, _ar._soldier_id_map(data))
         a_meta = _report_meta_build(
             atk_player, 1, a_heroes, _ar._experts_battle_list(data),
             _ar._lords_equipment_report(data), duel.get("atk_alloc") or [],
-            _ar._soldier_id_map(data))
+            a_sids, _bs.ext_soldier_skills_from_state(data, a_sids))
         d_heroes = []
         for i, h in enumerate(target_heroes or [], 1):
             if isinstance(h, dict) and _int(h.get("id")) > 0:

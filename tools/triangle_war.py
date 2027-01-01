@@ -1269,7 +1269,8 @@ def _wz_default_soldier_id(stype: int) -> int:
 
 
 def _wz_report_meta(player: dict, member_id: int, heroes: list, experts: list,
-                    equipment_info: list, alloc: list, soldier_ids: dict) -> dict:
+                    equipment_info: list, alloc: list, soldier_ids: dict,
+                    ext_soldier_skills: list | None = None) -> dict:
     slots = {}
     for a in alloc or []:
         slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
@@ -1277,7 +1278,7 @@ def _wz_report_meta(player: dict, member_id: int, heroes: list, experts: list,
                                            "count": _int(a.get("count"))}
     return {"player": player, "member_id": int(member_id), "heroes": heroes,
             "experts": experts, "equipment_info": equipment_info,
-            "ext_soldier_skills": [], "buff": [], "slots": slots,
+            "ext_soldier_skills": ext_soldier_skills or [], "buff": [], "slots": slots,
             "soldier_ids": soldier_ids}
 
 
@@ -1311,10 +1312,11 @@ def _wz_build_report_payload(data: dict, wz: dict, bid: int, duel: dict, *,
                     "image": _int(live_state.player_image(data)),
                     "abbr": str(atk_abbr or ""), "power": _int(total_power),
                     "custom_image": "", "skin_map": [], "kid": live_state.WORLD_KID}
+        a_sids = _bs.player_soldier_meta(data, _ar._soldier_id_map(data))
         a_meta = _wz_report_meta(
             a_player, member_id, a_heroes, _ar._experts_battle_list(data),
             _ar._lords_equipment_report(data), duel.get("atk_alloc") or [],
-            _ar._soldier_id_map(data))
+            a_sids, _bs.ext_soldier_skills_from_state(data, a_sids))
         d_alloc = duel.get("def_alloc") or []
         d_soldier_ids = {}
         for t in (1, 2, 3):

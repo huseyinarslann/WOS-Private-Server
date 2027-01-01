@@ -51,6 +51,14 @@ Real rules:
     capital_contest/capital_points/capital_hold_sec and audit
     supremacy_war_capital_battle.  Legacy fixtures keep the old fixed 1500
     capital points / 1800 hold seconds per round.
+  * natural-start Supremacy casualty skills (Bölüm 84): active skill 1
+    (Dragonblood Ward, config 101, show_position_decrease=2, buff [1,5000])
+    heals 50% of the player's severely injured on Capital/Spire victories via
+    supremacy_report_skill_changes -> battle_side.skill_change_infos (signed
+    type 2, skill_id 101) and reduces report wound_count before the
+    wounded/revive feed; skills 2/4 report conversions (config 201/401) are
+    exposed by battle_stats.supremacy_report_skill_changes for Chief's City
+    battles (detail-level skill_change_infos) when that battle flow is used.
 """
 from __future__ import annotations
 
@@ -711,7 +719,7 @@ def _projected_report_meta(aid: int, side: dict, alloc: list, power: int) -> dic
 
 def _resolve_site_battle(st, sw: dict, now: int, round_no: int, site_idx: int,
                          occ: dict | None, by_aid: int, bp5: int, bp6: int,
-                         kind: str = "spire"):
+                         kind: str = "spire", bp1: int = 0):
     """Resolve one rival contest on a Supremacy fixed objective with the
     original battle engine (battletype 801 Supremacy_War_Guard for Spires,
     802 Supremacy_War_Palace for the Capital/Palace).
@@ -786,10 +794,23 @@ def _resolve_site_battle(st, sw: dict, now: int, round_no: int, site_idx: int,
                if _int(o.get("index")) == _int(site_idx)), None)
     point = {"x": _int((fo or {}).get("x", (occ or {}).get("x"))),
              "y": _int((fo or {}).get("y", (occ or {}).get("y")))}
+    # Supremacy battlefield skill 1 (Dragonblood Ward, config 101): on a
+    # Capital/Spire victory, 50% of severely injured troops are healed ->
+    # side-level signed skill_change_infos + reduced wound_count.
+    active_skills = {1: _int(bp1)} if _int(bp1) > 0 else {}
+    skill_changes = _bs.supremacy_report_skill_changes(
+        active_skills, battletype=battletype, atk_won=rival_won,
+        player_side="def")
     payload = _bs.build_report_payload(
         battletype=battletype, seed=seed, kid=int(live_state.WORLD_KID),
         atk_won=rival_won, flat=flat, result=eres,
-        atk_meta=rival_meta, def_meta=player_meta, point=point)
+        atk_meta=rival_meta, def_meta=player_meta, point=point,
+        skill_changes=skill_changes)
+    rd = payload.get("result_data") or {}
+    skill_change_infos = {
+        "atk": list(((rd.get("atk") or {}).get("skill_change_infos") or [])),
+        "def": list(((rd.get("def") or {}).get("skill_change_infos") or [])),
+    }
     def_ov = ((payload.get("overview") or {}).get("def") or {})
     cas = {"dead": _int(def_ov.get("dead_count")),
            "wound": _int(def_ov.get("wound_count")),
@@ -828,6 +849,8 @@ def _resolve_site_battle(st, sw: dict, now: int, round_no: int, site_idx: int,
                                  "owned_idle": form["owned"]},
             "player_casualties": cas,
             "wounded": w_left, "revived": revived, "kept_bp": kept_bp,
+            "skill_bp": {"1": _int(bp1)},
+            "skill_change_infos": skill_change_infos,
         },
     }
     reports[report_key] = entry
@@ -850,6 +873,8 @@ def _resolve_site_battle(st, sw: dict, now: int, round_no: int, site_idx: int,
                              "frames": _int(eres.get("frames")),
                              "kill_events": len(eres.get("kill_events") or []),
                              "casualties": cas, "wounded": w_left, "revived": revived,
+                             "skill_bp": {"1": _int(bp1)},
+                             "skill_change_infos": skill_change_infos,
                              "player_rating": player_rating,
                              "rival_member_power": member_power,
                              "rival_target_rating": target_rating,
@@ -867,14 +892,17 @@ def _resolve_site_battle(st, sw: dict, now: int, round_no: int, site_idx: int,
         "player_rating": player_rating,
         "rival_member_power": member_power,
         "rival_target_rating": target_rating,
+        "skill_bp": {"1": _int(bp1)},
+        "skill_change_infos": skill_change_infos,
     }
 
 
 def _resolve_spire_contest(st, sw: dict, now: int, round_no: int, spire_idx: int,
-                           occ: dict | None, by_aid: int, bp5: int, bp6: int):
+                           occ: dict | None, by_aid: int, bp5: int, bp6: int,
+                           bp1: int = 0):
     """Spire/guard building contest -> engine battletype 801."""
     return _resolve_site_battle(st, sw, now, round_no, spire_idx, occ, by_aid,
-                                bp5, bp6, kind="spire")
+                                bp5, bp6, kind="spire", bp1=bp1)
 
 
 def _capital_contest_aid(sw: dict, round_no: int) -> int:
@@ -886,10 +914,10 @@ def _capital_contest_aid(sw: dict, round_no: int) -> int:
 
 
 def _resolve_capital_contest(st, sw: dict, now: int, round_no: int, occ: dict | None,
-                             by_aid: int, bp5: int, bp6: int):
+                             by_aid: int, bp5: int, bp6: int, bp1: int = 0):
     """Capital/Palace contest -> engine battletype 802 (Supremacy_War_Palace)."""
     return _resolve_site_battle(st, sw, now, round_no, CAPITAL_IDX, occ, by_aid,
-                                bp5, bp6, kind="capital")
+                                bp5, bp6, kind="capital", bp1=bp1)
 
 
 def _control_battle_cells(st, sw: dict) -> list:
@@ -938,6 +966,7 @@ def _battle_sim(st, sw: dict, now: int) -> int:
         return 0
     occ = sw.get("occupied") or {}
     by_idx = {_int(o.get("index")): o for o in occ.values() if isinstance(o, dict)}
+    bp1 = _skill_bp(sw, 1, now)
     dbp = _skill_bp(sw, 2, now)
     bp4 = _skill_bp(sw, 4, now)
     bp5 = _skill_bp(sw, 5, now)
@@ -970,7 +999,7 @@ def _battle_sim(st, sw: dict, now: int) -> int:
                     try:
                         out = _resolve_spire_contest(st, sw, now, r, idx,
                                                      by_idx.get(idx) or {}, by_aid,
-                                                     bp5, bp6)
+                                                     bp5, bp6, bp1=bp1)
                     except Exception as e:  # noqa: BLE001
                         try:
                             print("[supremacy] spire battle failed: %r" % (e,), flush=True)
@@ -995,6 +1024,8 @@ def _battle_sim(st, sw: dict, now: int) -> int:
                           "battletype": 801, "battle_time": out["battle_time"],
                           "frames": out["frames"], "kill_events": out["kill_events"],
                           "casualties": dict(out["casualties"]),
+                          "skill_bp": dict(out.get("skill_bp") or {}),
+                          "skill_change_infos": out.get("skill_change_infos") or {},
                           "report_key": out["report_key"],
                           "player_rating": out["player_rating"],
                           "rival_member_power": out["rival_member_power"],
@@ -1039,7 +1070,7 @@ def _battle_sim(st, sw: dict, now: int) -> int:
                 try:
                     out_cap = _resolve_capital_contest(
                         st, sw, now, r, by_idx.get(CAPITAL_IDX) or {},
-                        by_aid_cap, bp5, bp6)
+                        by_aid_cap, bp5, bp6, bp1=bp1)
                 except Exception as e:  # noqa: BLE001
                     try:
                         print("[supremacy] capital battle failed: %r" % (e,), flush=True)
@@ -1070,6 +1101,8 @@ def _battle_sim(st, sw: dict, now: int) -> int:
                         "battletype": 802, "battle_time": out_cap["battle_time"],
                         "frames": out_cap["frames"], "kill_events": out_cap["kill_events"],
                         "casualties": dict(out_cap["casualties"]),
+                        "skill_bp": dict(out_cap.get("skill_bp") or {}),
+                        "skill_change_infos": out_cap.get("skill_change_infos") or {},
                         "report_key": out_cap["report_key"],
                         "player_rating": out_cap["player_rating"],
                         "rival_member_power": out_cap["rival_member_power"],

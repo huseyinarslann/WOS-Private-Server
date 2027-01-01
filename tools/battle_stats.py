@@ -21,6 +21,19 @@ Stat pipeline (client HeroData / HeroEquipData / HeroExclusiveEquipData):
   5. troop tech buffs: research.researched + alliance_science.active_bonuses
        (infantry/cavalry/archer + global atk/def/hp; value / 10000 = fraction).
        Applied to soldier stats only (AttributeHelper troop buffs).
+  6. battle report soldier skills (Bölüm 84): soldier star comes from barrack
+       building level 321/322/323 (CityRead.Build2PyrocrystalStep: lv<=30 -> 0,
+       floor((lv-30)/5)); speciality/senior/fire-crystal ids come from
+       soldiers_starlv + skill_config_mapping; report statistics adds active
+       markers (count=1,value=0) because the client only renders soldier skills
+       present there; member.ext_soldier_skills carries the real refine skill
+       from refine_science.researched + refine_speciality (real ids).
+  7. casualty conversion skills: Supremacy War skills 101/201/401 config
+       show_position_increase/decrease + buff basis points drive signed
+       battle_soldier_skill_change_info entries (type 1=dead, 2=wound,
+       3=minor_wound; negative=decrease, positive=increase) at side scope
+       (battle_side) or detail scope (formation.detail) without duplicating
+       the same change across both scopes.
 
 battle_troops_info wire format is nested (position_info -> unin_troops) as the
 client protobuf schema requires; the game's C sprotocore flattens it on decode
@@ -95,6 +108,213 @@ def _army_of_soldier(sid: int) -> tuple[int, str]:
     if t not in ARMY_NAME:
         t = 1
     return t, ARMY_NAME[t]
+
+
+# ---------------------------------------------------------------------------
+# soldier star / refine skill + casualty skill config model (Bölüm 84)
+# ---------------------------------------------------------------------------
+ARMY_BARRACK = {1: 321, 2: 322, 3: 323}
+BUILDING_FIRE_CRYSTAL_LV = 30
+BUILDING_FIRE_CRYSTAL_STEP = 5
+# Client MailBattlePropertyItem skillType mapping (proto
+# battle_soldier_skill_change_info.type):
+#   1 = dead_count, 2 = wound_count, 3 = minor_wound_count.
+SKILL_CHANGE_STAT = {1: "dead_count", 2: "wound_count", 3: "minor_wound_count"}
+CITY_BATTLE_TYPES = (7, 301)          # BattleType.City, kvk_City
+CAPITAL_SPIRE_BATTLE_TYPES = (801, 802)  # Supremacy_War_Guard, Supremacy_War_Palace
+SOLDIER_SKILL_ACTIVE_COUNT = 1        # client renders passive soldier skills when count > 0
+
+
+def _soldier_cfg() -> dict:
+    return _load("soldier_skill_config.json")
+
+
+def real_skill_id(skill_id: int) -> int:
+    """SkillInfoRead.GetRealSkillId (skill_config_mapping)."""
+    sid = _int(skill_id)
+    mapping = _soldier_cfg().get("skill_config_mapping") or {}
+    v = mapping.get(str(sid))
+    return _int(v, sid) if v is not None else sid
+
+
+def skill_mail_default_value(skill_id: int) -> int:
+    """SkillInfoRead.GetSkillMailDefaultValue (skill_statistics.null_value)."""
+    row = (_soldier_cfg().get("skill_statistics") or {}).get(str(_int(skill_id)))
+    if isinstance(row, dict):
+        return _int(row.get("null_value"), 1)
+    return 1
+
+
+def barrack_id_for_level(soldier_type: int) -> int:
+    return ARMY_BARRACK.get(_int(soldier_type), 321)
+
+
+def building_level(data: dict, bid: int) -> int:
+    if not isinstance(data, dict):
+        return 0
+    b = (data.get("buildings") or {}).get(str(_int(bid)))
+    if isinstance(b, dict):
+        return max(0, _int(b.get("lv")))
+    if isinstance(b, (list, tuple)) and b:
+        return max(0, _int(b[0]))
+    return 0
+
+
+def barrack_star_for_level(bid: int, lv: int) -> int:
+    """CityRead.Build2PyrocrystalStep(bid,lv): special_fire_crystal_level
+    config override when present, else 0 for lv<=30 and floor((lv-30)/5)."""
+    lv = _int(lv, 0)
+    if lv <= 0:
+        lv = 1
+    bc = ((_soldier_cfg().get("build_fire_crystal") or {}).get(str(_int(bid))) or {})
+    sp = _int((bc.get("special_fire_crystal_level") or {}).get(str(lv)))
+    if sp > 0:
+        return sp
+    if lv <= BUILDING_FIRE_CRYSTAL_LV:
+        return 0
+    return (lv - BUILDING_FIRE_CRYSTAL_LV) // BUILDING_FIRE_CRYSTAL_STEP
+
+
+def soldier_army_type(soldier_id: int) -> int:
+    row = (_soldier_cfg().get("soldiers") or {}).get(str(_int(soldier_id)))
+    if isinstance(row, dict):
+        t = _int(row.get("soldier_type"))
+        if t in (1, 2, 3):
+            return t
+    t = abs(_int(soldier_id)) // 10000
+    return t if t in (1, 2, 3) else 1
+
+
+def soldier_barrack_id(soldier_id: int) -> int:
+    row = (_soldier_cfg().get("soldiers") or {}).get(str(_int(soldier_id)))
+    if isinstance(row, dict) and _int(row.get("barrack_id")) > 0:
+        return _int(row.get("barrack_id"))
+    return barrack_id_for_level(soldier_army_type(soldier_id))
+
+
+def star_for_soldier(data: dict, soldier_id: int) -> int:
+    """BarrackCtrl.UpdateStarLv: barrack building level -> FC star 0..10."""
+    return barrack_star_for_level(soldier_barrack_id(soldier_id),
+                                  building_level(data, soldier_barrack_id(soldier_id)))
+
+
+def soldier_star_row(soldier_id: int, star: int) -> dict:
+    rows = (_soldier_cfg().get("soldier_star") or {}).get(str(_int(soldier_id))) or {}
+    s = max(0, min(10, _int(star)))
+    row = rows.get(str(s))
+    if isinstance(row, dict):
+        return row
+    row = rows.get("0")
+    return row if isinstance(row, dict) else {}
+
+
+def soldier_speciality_skills(soldier_id: int, star: int) -> list[tuple[int, int]]:
+    """(skill_id, lv) pairs from SoldierRead.Speciality / SeniorSpeciality /
+    FireCrystalSpeciality(soldier_id, star) in config order."""
+    row = soldier_star_row(soldier_id, star)
+    out: list[tuple[int, int]] = []
+    seen: dict[int, int] = {}
+    for field in ("speciality", "senior_speciality", "fire_crystal_speciality_c"):
+        arr = row.get(field) or []
+        if not isinstance(arr, (list, tuple)):
+            continue
+        for i in range(0, len(arr) - 1, 2):
+            sid = _int(arr[i]); lv = _int(arr[i + 1], 1) or 1
+            if sid <= 0:
+                continue
+            if sid in seen:
+                if lv > seen[sid]:
+                    seen[sid] = lv
+                    out = [(s, lv if s == sid else v) for s, v in out]
+                continue
+            seen[sid] = lv
+            out.append((sid, lv))
+    return out
+
+
+def refine_researched_lv(data: dict, tid: int) -> int:
+    if not isinstance(data, dict):
+        return 0
+    s = data.get("refine_science")
+    if not isinstance(s, dict):
+        return 0
+    return max(0, _int((s.get("researched") or {}).get(str(_int(tid)))))
+
+
+def refine_skill_for(data: dict, soldier_id: int, star: int | None = None) -> dict | None:
+    """SoldierData.RefineSkillId / RefineSkillLv using persisted refine_science."""
+    sid = _int(soldier_id)
+    st = star_for_soldier(data, sid) if star is None else _int(star)
+    row = soldier_star_row(sid, st)
+    ref = row.get("refine_speciality") or []
+    if not isinstance(ref, (list, tuple)) or len(ref) < 2:
+        return None
+    tid = _int(ref[0]); raw_skill = _int(ref[1])
+    if tid <= 0 or raw_skill <= 0:
+        return None
+    lv = refine_researched_lv(data, tid)
+    if lv <= 0:
+        return None
+    rcfg = _load("refine_science_config.json").get("refine") or {}
+    tcfg = (rcfg.get("tech") or {}).get(str(tid)) or {}
+    limit = _int(tcfg.get("limit_lv"))
+    if limit > 0:
+        lv = min(lv, limit)
+    lcfg = (rcfg.get("levels") or {}).get(str(tid * 100 + lv))
+    if not isinstance(lcfg, dict):
+        return None
+    vals = lcfg.get("value") or []
+    skill_lv = _int(vals[0]) if isinstance(vals, (list, tuple)) and vals else 0
+    if skill_lv <= 0:
+        return None
+    return {"id": real_skill_id(raw_skill), "lv": skill_lv, "raw_skill_id": raw_skill,
+            "tech_id": tid, "tech_lv": lv}
+
+
+def default_soldier_id(soldier_type: int) -> int:
+    """Lowest-tier real soldier of an army type (10100 / 20100 / 30100)."""
+    st = _int(soldier_type)
+    best = None
+    for sid_s, row in (_soldier_cfg().get("soldiers") or {}).items():
+        if not isinstance(row, dict) or _int(row.get("soldier_type")) != st:
+            continue
+        key = (_int(row.get("lv"), 99), _int(sid_s))
+        if best is None or key < best[0]:
+            best = (key, _int(sid_s))
+    return best[1] if best else (10000 * st + 100)
+
+
+def player_soldier_meta(data: dict, soldier_ids: dict | None = None) -> dict:
+    """Player's army_type -> {id, star} with star derived from persisted
+    barrack building levels (321/322/323)."""
+    out = {}
+    for st in (1, 2, 3):
+        ent = (soldier_ids or {}).get(str(st)) or {}
+        sid = _int(ent.get("id")) or default_soldier_id(st)
+        out[str(st)] = {"id": sid, "star": star_for_soldier(data, sid)}
+    return out
+
+
+def ext_soldier_skills_from_state(data: dict, soldier_ids: dict | None = None) -> list[dict]:
+    """formation.ext_soldier_skills: real refine skill per army type.
+
+    Wire structure is repeated slg_ext_soldier_skills_wrap (soldier_type,list);
+    sproto decodes *slg_ext_soldier_skills_wrap() (auto-map) keyed by
+    soldier_type.  Skills use GetRealSkillId(raw) and are emitted only when
+    refine_science has researched the soldier's refine technology.
+    """
+    out: list[dict] = []
+    for st in (1, 2, 3):
+        ent = (soldier_ids or {}).get(str(st)) or {}
+        sid = _int(ent.get("id")) or default_soldier_id(st)
+        if sid <= 0:
+            continue
+        star = _int(ent.get("star")) if ent.get("star") is not None else star_for_soldier(data, sid)
+        ref = refine_skill_for(data, sid, star)
+        if not ref:
+            continue
+        out.append({"soldier_type": st, "list": [{"k": _int(ref["id"]), "v": _int(ref["lv"])}]})
+    return out
 
 
 def _combat_bonuses(data: dict) -> dict:
@@ -1070,6 +1290,174 @@ def _unit_power(u: dict, stat_weight: int) -> int:
             + _int(round(float(u.get("maxhp") or u.get("hp") or 0))))
 
 
+def supremacy_skill_row(key) -> dict | None:
+    """Client supremacy_war_skill row by skill_id (1..8) or config key
+    (101..801)."""
+    skills = _load("supremacy_config.json").get("skills") or {}
+    if str(key) in skills and isinstance(skills[str(key)], dict):
+        return skills[str(key)]
+    kid = _int(key)
+    for row in skills.values():
+        if isinstance(row, dict) and (_int(row.get("config_id")) == kid
+                                      or _int(row.get("skill_id")) == kid):
+            return row
+    return None
+
+
+def supremacy_report_skill_changes(active_skills: dict | None, *, battletype: int,
+                                   atk_won: bool, player_side: str = "atk") -> dict:
+    """Casualty-conversion report effects from active Supremacy War skills.
+
+    Real client config fields drive the types:
+      * 101 Dragonblood Ward (show_position_decrease=2, buff [1,5000]):
+        Capital/Spire (battletype 801/802) victory heals 50% severely injured
+        -> reduce wound_count on the winning side (signed negative change).
+      * 201 Dragonic Revival (show_position_decrease=1, buff [2,5000]):
+        attacker's city-battle dead are converted to severely injured
+        (dead_count -X, wound_count +X; proto type 1 / type 2).
+      * 401 Wyrmbreath Hold (show_position_increase=1,
+        show_position_decrease=2, buff [4,5000,5000]): when the active
+        alliance is defending a city (player_side=def), enemy attacker
+        dead_count +50% and defender wound_count -50%.
+    active_skills maps skill_id/config_id -> basis points (active buff value).
+    Returns {"atk": [effect...], "def": [effect...]} for build_report_payload.
+    """
+    changes: dict[str, list[dict]] = {"atk": [], "def": []}
+    if not isinstance(active_skills, dict) or player_side not in ("atk", "def"):
+        return changes
+    for key, raw_bp in active_skills.items():
+        row = supremacy_skill_row(key)
+        if not isinstance(row, dict):
+            continue
+        cid = _int(row.get("config_id")) or _int(key)
+        bp = _int(raw_bp)
+        if bp <= 0:
+            continue
+        inc_t = _int(row.get("show_position_increase"))
+        dec_t = _int(row.get("show_position_decrease"))
+        if cid == 101:
+            if battletype not in CAPITAL_SPIRE_BATTLE_TYPES or dec_t not in SKILL_CHANGE_STAT:
+                continue
+            won = bool(atk_won) if player_side == "atk" else (not bool(atk_won))
+            if won and bp > 0:
+                changes[player_side].append({
+                    "skill_id": 101, "mode": "reduce",
+                    "stat": SKILL_CHANGE_STAT[dec_t], "bp": min(10000, bp),
+                    "type": dec_t, "scope": "side",
+                })
+        elif cid == 201:
+            if battletype not in CITY_BATTLE_TYPES or player_side != "atk":
+                continue
+            if dec_t not in SKILL_CHANGE_STAT:
+                continue
+            # casualties saved from death become severely injured (wound type 2)
+            changes["atk"].append({
+                "skill_id": 201, "mode": "convert",
+                "from": SKILL_CHANGE_STAT[dec_t], "to": SKILL_CHANGE_STAT[2],
+                "bp": min(10000, bp), "from_type": dec_t, "to_type": 2,
+                "scope": "detail",
+            })
+        elif cid == 401:
+            if battletype not in CITY_BATTLE_TYPES or player_side != "def":
+                continue
+            if inc_t in SKILL_CHANGE_STAT:
+                changes["atk"].append({
+                    "skill_id": 401, "mode": "increase",
+                    "stat": SKILL_CHANGE_STAT[inc_t], "bp": min(10000, bp),
+                    "type": inc_t, "scope": "detail",
+                })
+            if dec_t in SKILL_CHANGE_STAT:
+                changes["def"].append({
+                    "skill_id": 401, "mode": "reduce",
+                    "stat": SKILL_CHANGE_STAT[dec_t], "bp": min(10000, bp),
+                    "type": dec_t, "scope": "detail",
+                })
+    return changes
+
+
+def _apply_report_effects(buckets: dict, total_count: int, effects: list) -> dict:
+    """Apply signed casualty-skill effects to one army bucket and return
+    {type: {skill_id: signed_count}} (positive = stat increased, negative =
+    stat reduced; matches client MailBattlePropertyCompItem tooltip logic)."""
+    changes: dict[int, dict[int, int]] = {}
+    for eff in effects or []:
+        if not isinstance(eff, dict):
+            continue
+        mode = str(eff.get("mode") or "")
+        skill = _int(eff.get("skill_id"))
+        bp = max(0, min(10000, _int(eff.get("bp"))))
+        if mode not in ("reduce", "increase", "convert") or skill <= 0 or bp <= 0:
+            continue
+        if mode in ("reduce", "increase"):
+            stat = str(eff.get("stat") or "")
+            typ = _int(eff.get("type"))
+            if stat not in buckets or typ not in SKILL_CHANGE_STAT:
+                continue
+            before = max(0, _int(buckets.get(stat)))
+            delta = before * bp // 10000
+            if mode == "reduce":
+                delta = min(delta, before)
+                if delta <= 0:
+                    continue
+                buckets[stat] = before - delta
+                signed = -delta
+            else:
+                if _int(total_count) > 0:
+                    used = sum(max(0, _int(buckets.get(k))) for k in
+                               ("dead_count", "wound_count", "minor_wound_count"))
+                    avail = max(0, _int(total_count) - used)
+                    delta = min(delta, avail)
+                if delta <= 0:
+                    continue
+                buckets[stat] = before + delta
+                signed = delta
+            d = changes.setdefault(typ, {})
+            d[skill] = d.get(skill, 0) + signed
+        else:  # convert from one casualty bucket to another
+            src = str(eff.get("from") or "")
+            dst = str(eff.get("to") or "")
+            st = _int(eff.get("from_type")); dt = _int(eff.get("to_type"))
+            if src not in buckets or dst not in buckets:
+                continue
+            if st not in SKILL_CHANGE_STAT or dt not in SKILL_CHANGE_STAT:
+                continue
+            before = max(0, _int(buckets.get(src)))
+            delta = min(before, before * bp // 10000)
+            if delta <= 0:
+                continue
+            buckets[src] = before - delta
+            buckets[dst] = max(0, _int(buckets.get(dst))) + delta
+            ds = changes.setdefault(st, {})
+            ds[skill] = ds.get(skill, 0) - delta
+            dd = changes.setdefault(dt, {})
+            dd[skill] = dd.get(skill, 0) + delta
+    return changes
+
+
+def _merge_skill_changes(dst: dict, src: dict) -> dict:
+    for typ, smap in (src or {}).items():
+        d = dst.setdefault(_int(typ), {})
+        for skill, cnt in (smap or {}).items():
+            d[_int(skill)] = d.get(_int(skill), 0) + _int(cnt)
+    return dst
+
+
+def format_skill_change_infos(changes: dict | None) -> list[dict]:
+    """{type: {skill_id: signed_count}} -> proto battle_soldier_skill_change_info
+    list (map keyed by type after sproto decode)."""
+    out = []
+    for typ in sorted(_int(k) for k in (changes or {})):
+        if typ not in SKILL_CHANGE_STAT:
+            continue
+        smap = (changes or {}).get(typ) or (changes or {}).get(str(typ)) or {}
+        items = [{"skill_id": _int(sk), "count": _int(cnt)}
+                 for sk, cnt in sorted(((_int(k), _int(v)) for k, v in smap.items()))
+                 if _int(sk) > 0 and _int(cnt) != 0]
+        if items:
+            out.append({"type": typ, "skill_infos": items})
+    return out
+
+
 def hero_recon_info(data: dict, hid: int, idx: int = 0) -> dict | None:
     """Persisted hero state -> proto recon_hero_info (report hero_list entry)."""
     hid = _int(hid)
@@ -1077,11 +1465,18 @@ def hero_recon_info(data: dict, hid: int, idx: int = 0) -> dict | None:
     if not isinstance(h, dict):
         return None
     skills = []
+    # HeroData.GetSkills: skill_normal has no skill_config entry (client
+    # MailBattleDetailSkillInfoItem calls GetSkillConfig(k).skill_type
+    # unguarded); recon_hero_info carries the upgradable skills from
+    # hero_skill_config (skill_01..skill_06).
+    hsc = ((_load("hero_skill_config.json").get("heroes") or {}).get(str(hid)) or {})
+    allow = {_int(x.get("id")) for x in (hsc.get("skills") or [])
+             if isinstance(x, dict) and _int(x.get("id")) > 0} or None
     for sk in h.get("skills") or []:
         if not isinstance(sk, dict):
             continue
         sid = _int(sk.get("id")); lv = _int(sk.get("lv"))
-        if sid > 0:
+        if sid > 0 and (allow is None or sid in allow):
             skills.append({"k": sid, "v": lv})
     skills.sort(key=lambda p: p["k"])
     equip = []
@@ -1151,7 +1546,8 @@ def attach_expert_effect_map(flat: dict, data: dict) -> dict:
 
 def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
                          flat: dict, result: dict, atk_meta: dict, def_meta: dict,
-                         point: dict | None = None) -> dict:
+                         point: dict | None = None,
+                         skill_changes: dict | None = None) -> dict:
     """Build a full battle_report dict from an engine run.
 
     ``result`` must come from simulate(flat, with_units=True) so every unit's
@@ -1159,8 +1555,9 @@ def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
     are available.  ``atk_meta`` / ``def_meta`` carry the side snapshots:
 
       player / member_id / heroes (recon_hero_info list) / experts /
-      equipment_info / ext_soldier_skills / buff / slots {slot: {hid, army,
-      count}} / soldier_ids {army_type: {id, star}}
+      equipment_info / ext_soldier_skills (real refine skill wrappers) /
+      buff / slots {slot: {hid, army, count}} / soldier_ids {army_type:
+      {id, star}}
 
     Unit layout (client BLMain): unitIndex = teamIndex * 100 + teamPosIndex;
     teamIndex 1..5 = battle "me" (atk) slots, 6..10 = battle "enemy" (def)
@@ -1170,6 +1567,15 @@ def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
     are split dead/wounded/lightly wounded by REPORT_CASUALTY_SPLIT, and kill
     counts are the victim sub-unit troop weights attributed through the
     engine's kill_events (estimated report projection, engine outcome exact).
+
+    ``skill_changes`` (from supremacy_report_skill_changes or explicit
+    effects) is {"atk": [effect...], "def": [...]}; each effect changes the
+    dead/wound/minor buckets (reduce/increase/convert with basis points) and
+    emits signed battle_soldier_skill_change_info entries at side scope
+    (battle_side.skill_change_infos) or detail scope
+    (battle_soldier_detail.skill_change_infos).  Soldier speciality/senior/
+    fire-crystal skills from real soldier star config are added to statistics
+    as active markers (count=1, value=0) so the client renders them.
     """
     point = point or {"x": 1, "y": 1}
     units = {}
@@ -1219,19 +1625,37 @@ def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
     skill_stats = result.get("skill_stats") or {}
     buff_stats = result.get("buff_stats") or {}
 
-    def _statistics_for(flat_key):
+    def _statistics_for(flat_key, armies, meta):
         d = skill_stats.get(flat_key) or {}
-        rows_s = []
+        stats_map: dict[int, dict] = {}
         for sid_k in sorted(d.keys(), key=lambda x: _int(x)):
             v = d[sid_k] or {}
             cnt = _int(v.get("count"))
             val = _int(v.get("value"))
             if cnt <= 0 and val <= 0:
                 continue
-            rows_s.append({"skillid": _int(sid_k),
-                           "stat": {"count": cnt, "value": val}})
-        if not rows_s:
+            stats_map[_int(sid_k)] = {"count": cnt, "value": val}
+        # Soldier speciality / senior / fire-crystal skills: the client's
+        # MailBattleDetailSkillInfoItem only lists them when their skill id
+        # exists in statistics (count > 0).  Real ids/levels come from the
+        # soldier star config; the client battle engine has no SLG passive
+        # skill simulation, so count=1 is an active marker (estimated value 0).
+        sids = meta.get("soldier_ids") or {}
+        for army in armies or []:
+            sd = sids.get(str(army)) or {}
+            sid = _int(sd.get("id"))
+            if sid <= 0:
+                continue
+            star = _int(sd.get("star"))
+            for raw_skill, _lv in soldier_speciality_skills(sid, star):
+                rs = real_skill_id(raw_skill)
+                if rs <= 0 or rs in stats_map:
+                    continue
+                stats_map[rs] = {"count": SOLDIER_SKILL_ACTIVE_COUNT, "value": 0}
+        if not stats_map:
             return []
+        rows_s = [{"skillid": sid, "stat": stats_map[sid]}
+                  for sid in sorted(stats_map)]
         return [{"stat_type": 1, "map": rows_s}]
 
     def _battle_buff_for(flat_key):
@@ -1273,6 +1697,14 @@ def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
         kills_by_team[kt] = kills_by_team.get(kt, 0) + int(w)
 
     def build_side(rows, meta, flat_key):
+        side_key = "atk" if flat_key == "me" else "def"
+        eff_all = (skill_changes or {}).get(side_key) or []
+        if not isinstance(eff_all, list):
+            eff_all = []
+        side_effects = [e for e in eff_all if isinstance(e, dict)
+                        and str(e.get("scope") or "side") == "side"]
+        detail_effects = [e for e in eff_all if isinstance(e, dict)
+                          and str(e.get("scope") or "side") == "detail"]
         groups: dict[int, dict] = {}
         member_loss_power = 0
         for r in rows:
@@ -1304,10 +1736,19 @@ def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
         formation = []
         ov = {"count": 0, "kill_count": 0, "dead_count": 0, "wound_count": 0,
               "minor_wound_count": 0, "point": dict(point), "loss_power": 0}
+        side_changes: dict = {}
         for army in sorted(groups.keys()):
             g = groups[army]
             sd = (meta.get("soldier_ids") or {}).get(str(army)) or {}
             dead, wound, minor = _split_casualties(g["cas"])
+            buckets = {"dead_count": dead, "wound_count": wound,
+                       "minor_wound_count": minor}
+            sc = _apply_report_effects(buckets, g["count"], side_effects)
+            _merge_skill_changes(side_changes, sc)
+            dc = _apply_report_effects(buckets, g["count"], detail_effects)
+            dead = _int(buckets.get("dead_count"))
+            wound = _int(buckets.get("wound_count"))
+            minor = _int(buckets.get("minor_wound_count"))
             loss_power = 0
             if g["count"] > 0 and g["cas"] > 0:
                 loss_power = int(round(g["power"] * g["cas"] / float(g["count"])))
@@ -1316,7 +1757,7 @@ def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
                 "count": int(g["count"]), "kill_count": int(g["kills"]),
                 "dead_count": dead, "wound_count": wound,
                 "minor_wound_count": minor, "loss_power": loss_power,
-                "skill_change_infos": [],
+                "skill_change_infos": format_skill_change_infos(dc),
             }
             formation.append({"soldier_type": army, "detail": [detail]})
             ov["count"] += int(g["count"])
@@ -1336,18 +1777,23 @@ def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
             "expert_list": meta.get("experts") or [],
             "ext_soldier_skills": meta.get("ext_soldier_skills") or [],
         }
-        stats_out = _statistics_for(flat_key)
+        armies = [a for a in sorted(groups.keys())
+                  if _int(groups[a].get("count")) > 0]
+        stats_out = _statistics_for(flat_key, armies, meta)
         if not stats_out:
             stats_out = meta.get("statistics") or []
         buffs_out = _battle_buff_for(flat_key)
         if not buffs_out:
             buffs_out = meta.get("battle_buff") or []
+        side_change_list = format_skill_change_infos(side_changes)
+        if not side_change_list:
+            side_change_list = meta.get("skill_change_infos") or []
         side = {
             "formations": [member],
             "buff": meta.get("buff") or [],
             "buff_provider_idx": _int(meta.get("buff_provider_idx"), 1) or 1,
             "statistics": stats_out,
-            "skill_change_infos": meta.get("skill_change_infos") or [],
+            "skill_change_infos": side_change_list,
             "battle_buff": buffs_out,
         }
         return side, ov

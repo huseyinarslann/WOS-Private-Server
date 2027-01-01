@@ -607,7 +607,8 @@ def _default_soldier_id(stype: int) -> int:
 
 
 def _meta_build(player: dict, member_id: int, heroes: list, experts: list,
-                equipment_info: list, alloc: list, soldier_ids: dict) -> dict:
+                equipment_info: list, alloc: list, soldier_ids: dict,
+                ext_soldier_skills: list | None = None) -> dict:
     slots = {}
     for a in alloc or []:
         slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
@@ -615,7 +616,7 @@ def _meta_build(player: dict, member_id: int, heroes: list, experts: list,
                                            "count": _int(a.get("count"))}
     return {"player": player, "member_id": int(member_id), "heroes": heroes,
             "experts": experts, "equipment_info": equipment_info,
-            "ext_soldier_skills": [], "buff": [], "slots": slots,
+            "ext_soldier_skills": ext_soldier_skills or [], "buff": [], "slots": slots,
             "soldier_ids": soldier_ids}
 
 
@@ -691,6 +692,7 @@ def _member_engine_side(data: dict, s: dict, mem: dict, *, abbr: str = "") -> di
                         soldier_ids[str(st)] = {"id": sid, "star": 0}
             if not has_sol and pairs:
                 counts = {1: 500, 2: 300, 3: 200}
+            soldier_ids = _bs.player_soldier_meta(data, soldier_ids)
             if pairs:
                 side, alloc = _bs.side_with_counts_alloc(data, pairs, counts)
                 if side:
@@ -702,7 +704,8 @@ def _member_engine_side(data: dict, s: dict, mem: dict, *, abbr: str = "") -> di
                     heroes.sort(key=lambda h: h["idx"])
                     meta = _meta_build(
                         player, 1, heroes, _ar._experts_battle_list(data),
-                        _ar._lords_equipment_report(data), alloc, soldier_ids)
+                        _ar._lords_equipment_report(data), alloc, soldier_ids,
+                        _bs.ext_soldier_skills_from_state(data, soldier_ids))
                     return {"side": side, "alloc": alloc, "meta": meta,
                             "kind": "self_real", "uid": uid}
         except Exception as e:  # noqa: BLE001

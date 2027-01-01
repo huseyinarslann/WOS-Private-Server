@@ -129,10 +129,14 @@ Documented limits (kept honest, not faked):
     types 3/4 settlement) is a separate subsystem and not changed here.
   * battle_report statistics/battle_buff are filled from the engine run:
     statistics = per-side skill cast count + direct judge damage/heal value
-    (stat_type 1); battle_buff = buffs actually applied to each side's
-    soldier groups (soldier_type -> buff id/level).  skill_change_infos
-    (casualty conversion skills) and ext_soldier_skills (soldier star/refine
-    skills; no such state is tracked) stay empty.  battle_troops_info wire
+    (stat_type 1) plus active soldier speciality/senior/fire-crystal skills
+    from real soldier star config (active markers count=1, value=0) so the
+    client battle detail lists them; battle_buff = buffs actually applied to
+    each side's soldier groups (soldier_type -> buff id/level).
+    ext_soldier_skills = real refine skills from refine_science state (empty
+    until researched); report formation star = barrack building level star
+    (321/322/323).  skill_change_infos stays empty unless casualty skills
+    are passed via Supremacy War active buffs.  battle_troops_info wire
     carries me_expert_effect_map from active state experts (extended proto
     fields; expression info stays empty - no expression state).
   * legacy non-natural fixtures delegate to the previous handlers unchanged.
@@ -1251,12 +1255,15 @@ def _soldier_id_map(data: dict) -> dict:
     Highest-tier owned idle soldier of the type (same rule as
     get_defence_team_info / _soldier_entries_for_type); when none is owned the
     lowest config tier id of the army type is used so hero-only slots still
-    have a real soldier id for their kill rows."""
+    have a real soldier id for their kill rows.  star is derived from the
+    barrack building level (321/322/323) via CityRead.Build2PyrocrystalStep."""
+    import battle_stats as _bs
     out = {}
     for stype in (1, 2, 3):
         ents = _soldier_entries_for_type(data, stype, 1)
         sid = _int(ents[0]["id"]) if ents else 0
-        out[str(stype)] = {"id": sid or _default_soldier_id(stype), "star": 0}
+        sid = sid or _default_soldier_id(stype)
+        out[str(stype)] = {"id": sid, "star": _bs.star_for_soldier(data, sid)}
     return out
 
 
@@ -1324,16 +1331,18 @@ def _player_report_meta(st, form: dict, alloc: list, power: int, *,
         slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
                                            "army": _int(a.get("army")),
                                            "count": _int(a.get("count"))}
+    soldier_ids = _bs.player_soldier_meta(data, _soldier_id_map(data))
+    ext_skills = _bs.ext_soldier_skills_from_state(data, soldier_ids)
     return {
         "player": _report_playerinfo(st, power, uid=uid, nick=nick),
         "member_id": _int(MOCK_UID if uid is None else uid),
         "heroes": heroes,
         "experts": _experts_battle_list(data),
         "equipment_info": _lords_equipment_report(data),
-        "ext_soldier_skills": [],
+        "ext_soldier_skills": ext_skills,
         "buff": [],
         "slots": slots,
-        "soldier_ids": _soldier_id_map(data),
+        "soldier_ids": soldier_ids,
     }
 
 
