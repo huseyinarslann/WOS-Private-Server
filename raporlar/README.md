@@ -869,3 +869,54 @@ dosyasının ilk bölümüne bakın.
   takas/talepleri ancak gerçek ikinci hesapla oluşur (testler fixture);
   `gift_item` ve quit mailleri kullanılmaz, ittifaktan ayrılınca iade
   doğrudan backpack'e; gerçek Android UI doğrulaması bekliyor.
+- **Find Goods / FindingGame (bölüm 67, 01.01.2027):**
+  `find_goods.py` + `find_goods_config.json` + `gen_find_goods_config.py`
+  (208.394 bayt, sha256 `a4b0c11b9e63…`): aktivite 2967001 Dreamscape Memory
+  (tip 2967, süre [259200, 600] = 3 gün + 600 sn grace) ve kardeş aktiviteler
+  2968001 (ekip, 2968) + 2904008 (level pass, 2904). Config: 50 bölüm
+  (101..110 .. 501..510; cost_energy 10..50, return_energy, quick_cost
+  [814, x, 620287, y], file_rewards, file_experience), 20 find_stage satırı =
+  5 warzone_day bandı (1/83/225/323/701) × 4 stage_id (10 bölümlük gruplar),
+  485 solo find_level (+ two_levels; challenge 39/42 sn, free_prompt,
+  old_item_number, new_item_number [zorluk, adet], show_rewards), 35
+  find_grade (stra_progress 0..76300; 101/200103/500231/500240/7133/302660),
+  52 find_map + 2706 find_map_item (53 boş satır BuildMeta item_resource_id
+  30), 7 günlük görev (1319990 login → 814×50+620287×50; 1319991 ödeme, 0;
+  1319992..96 finds 10/20/30/40/50), 17 rule + 6 imag rule + 9 quick_chat +
+  3 preview (83/225/323), find_two_config + 5 find_two_reward, 70 hata
+  err_find_goods_* 40721..40790 ve 54 proto etiketi (31 istek 20931..20962,
+  23 notify 20970..20993). Read-only init: notify_find_goods_act_info ×3
+  (2967001/2968001/2904008) + notify_find_goods_common (chapter 101/map 101
+  seviye 1 başlamamış, enerji 20, 7 görev login=1). Tick (28 günlük döngü,
+  offset 24 → döngü günleri 25..27 + 600 sn grace; warzone_day = sunucu günü)
+  state oluşturur (resource 814 olarak 20 enerji), UTC gece yarısı günlük
+  görevleri sıfırlar, 5 bölüm geçilince fast mode açar (estimated),
+  real_end_ts'de expire eder (tamamlanmış alınmamış görevler mail 10335,
+  arşiv + yeni döngü). Solo uçlar: start_chapter (enerji maliyeti;
+  40723/40721/40732/40771), scene_start (bölüm havuzu + map_items zorluk
+  havuzlarından hedefler, 32 hex xxx_key), time_begin (stop_ts = now +
+  level_challenge_time), scene_mark (client HMAC token
+  base64(hmac_sha1(xxx_key, "<item_id>&<time>")), 40776 cheat; 40729 + 2
+  hatalı tık → 4 sn ceza 40728; görev 238), scene_tip (free_prompt),
+  over_option (0 bırak return_energy iadesi; 1 süre dolunca canlandır),
+  settle (seviye show_rewards + bölüm file_rewards experts._grant_pairs,
+  file_experience, _advance_chapter → sonraki bölüm veya chapter_pass_all),
+  progress_grade_reward (erişilebilir tüm kademeleri tek istekte alır),
+  progress_infinite_receive (ex_point 2800), task_reward (çoklu id),
+  quick_pass (fast mode + quick_cost; 40785/40786), exchange (enerji 814 → 5×
+  620287 Dreambell; limit 200 fast_mode.exchange_count; 40787/40788/40771),
+  quick_chat (sender push), rank_info (tek gerçek hesap: boş, self_rank -1),
+  daily_score_reward 40773, update_find_goods_server_time {time}; ekip uçları
+  açık hata / boş records (sahte oyuncu/oda yok); grace'ta yalnız sahne
+  uçları; legacy hesaplar features_more find_goods ailesine delege. Wire
+  proto start_chapter/scene_start yalnız `id` taşıdığı için sunucu state'teki
+  mevcut bölüm/seviyeye düşer (TCP ile doğrulandı). Yeni test 90 check PASS;
+  57/57 natural test PASS; smoke 2089/2089 legacy+natural (40721..40790
+  allowlist); test_daily 38, daily_hooks 15, new_player_start 51, furniture 41
+  PASS. Canlı sunucu 01.01.2027 17:08 local'de PID 13600 olarak yeniden
+  başlatıldı (yedek `backups\20270101_find_goods\before_mock_state.*`); canlı
+  state hash `82c96fc1790c…` değişmedi, gün 2'de `find_goods` yok. Sınır: 28
+  günlük döngü/offset/bant seçimi, hedef üretimi ve fast mode açılış kuralı
+  `estimated`; quick_chat kendi uid'ine yankı; 2 kişilik mod tek gerçek
+  hesapla oynanamaz; ödeme görevi 1319991 tamamlanmaz; gerçek Android UI
+  doğrulaması bekliyor.
