@@ -81,6 +81,7 @@ import math
 import time
 from pathlib import Path
 
+import event_force
 import features
 import live_state
 from features import ok, push
@@ -1930,7 +1931,8 @@ def init_pushes(state, now: int | None = None) -> list[tuple[str, dict]]:
     """Login-time notify_alliance_triangle_war_info for natural accounts with
     a real alliance; fresh accounts stay at the 56-push baseline."""
     data = state.data if hasattr(state, "data") else state
-    if not _natural(data) or _alliance(data) is None:
+    if not _natural(data) or (_alliance(data) is None
+                              and not event_force.enabled(data)):
         return []
     now = _now() if now is None else int(now)
     if hasattr(state, "data"):

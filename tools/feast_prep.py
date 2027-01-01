@@ -76,6 +76,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -277,6 +278,19 @@ def schedule(data: dict, now: int | None = None) -> dict:
     act_days = max(1, _int(sc.get("active_days"), 7)) * D
     prev_days = max(0, _int(sc.get("preview_days"), 1)) * D
     settle_days = max(0, _int(sc.get("settlement_days"), 2)) * D
+    if event_force.enabled(data):
+        start, end, b = event_force.times(data, now, lead=prev_days + 3600,
+                                          span=event_force.SPAN)
+        preview_end = start + prev_days
+        return {
+            "active": True, "window": True, "forecast": False, "doing": True,
+            "settlement": False, "cook_active": True, "menu_active": True,
+            "start_ts": start, "preview_end_ts": preview_end, "end_ts": end,
+            "final_end_ts": end + settle_days, "cycle_index": 0,
+            "cycle_start": start, "serial_no": 1, "variant": 0,
+            "theme": "thanksgiving", "cook_id": COOK_IDS[0],
+            "menu_id": MENU_IDS[0], "anchor": b,
+        }
     anchor = _anchor(data, now)
     if now < anchor:
         return empty

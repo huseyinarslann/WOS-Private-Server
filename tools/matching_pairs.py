@@ -91,6 +91,7 @@ import time
 from pathlib import Path
 
 import curious_shop  # noqa: F401  installs the 2702009 handler we chain to
+import event_force
 import experts
 import features
 from features import ok, push
@@ -287,6 +288,13 @@ def schedule(data: dict, now: int | None = None) -> dict:
     ev_days = max(1, _int(sc.get("event_days"), 7)) * 86400
     grace = max(0, _int(sc.get("grace_seconds"), 600))
     shop_days = max(1, _int(sc.get("shop_days"), 8)) * 86400
+    if event_force.enabled(data):
+        w = event_force.window(data, now, id=ACTIVITY_ID, shop_id=SHOP_ID)
+        en = int(w["end_ts"])
+        w.update({"window": True, "grace": False, "shop_open": True,
+                  "real_end_ts": en, "grace_seconds": int(grace),
+                  "shop_end_ts": en})
+        return w
     anchor = _anchor(data, now)
     if int(now) < anchor:
         return empty

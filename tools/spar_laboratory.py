@@ -52,6 +52,7 @@ import json
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -126,6 +127,10 @@ def current_activity(data: dict, now: int | None = None) -> dict | None:
     acts = [int(x) for x in (sch.get("activities") or [])]
     if not acts:
         return None
+    if event_force.enabled(data):
+        start, end, _b = event_force.times(data, now)
+        return {"id": acts[0], "starttime": int(start), "endtime": int(end),
+                "index": 0}
     anchor = anchor_ts(data, now)
     if now < anchor:
         return None

@@ -72,6 +72,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -316,6 +317,32 @@ def schedule(data: dict, now: int | None = None) -> dict:
     off = max(0, _int(sc.get("offset_days"), 24)) * D
     act_days = max(1, _int(sc.get("active_days"), 3)) * D
     grace = max(0, _int(sc.get("grace_seconds"), 600))
+    if event_force.enabled(data):
+        start, end, b = event_force.times(data, now)
+        wday = _server_day(data, now)
+        stages = config().get("stages") or []
+        bands = sorted({_int(s.get("warzone_day")) for s in stages})
+        band = bands[0] if bands else 1
+        for bd in bands:
+            if wday >= bd:
+                band = bd
+        row = None
+        for s in stages:
+            if _int(s.get("warzone_day")) == band and _int(s.get("stage_id")) == 1:
+                row = s
+                break
+        if row is None:
+            row = {"chapter_group": [], "chapter_map_id": []}
+        return {
+            "active": True, "window": True, "grace": False,
+            "start_ts": start, "end_ts": end, "real_end_ts": end,
+            "serial_no": 1, "cycle_index": 0, "cycle_start": b,
+            "warzone_day": wday, "stage_id": _int(row.get("stage_id"), 1),
+            "band_day": band,
+            "chapter_group": [int(x) for x in (row.get("chapter_group") or [])],
+            "chapter_map_ids": [int(x) for x in (row.get("chapter_map_id") or [])],
+            "anchor": b,
+        }
     anchor = _anchor(data, now)
     if now < anchor:
         return empty

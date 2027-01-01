@@ -63,6 +63,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -176,10 +177,17 @@ def _server_weekday(now: int) -> int:
 # schedule
 # ---------------------------------------------------------------------------
 
-def cycle_for(now: int | None = None) -> dict:
+def cycle_for(now: int | None = None, data: dict | None = None) -> dict:
     """Weekly Monday 00:00 UTC cycle; stage 3 activiting Mon-Sat, stage 4
     settlement Sunday (ts[4] = next Monday 00:00)."""
     now = _now() if now is None else int(now)
+    if data is not None and event_force.enabled(data):
+        start, end, _b = event_force.times(data, now)
+        return {
+            "id": ACTIVITY_ID, "serial_no": 1, "cycle_start": int(start),
+            "cycle_end": int(end), "stage_ts": [int(start), int(start), int(end), int(end)],
+            "stage": 3, "stage_count": 2,
+        }
     day = now - (now % 86400)
     wd = time.gmtime(now).tm_wday  # Mon=0 .. Sun=6
     monday = day - wd * 86400
@@ -199,6 +207,8 @@ def activity_payload(cyc: dict) -> dict:
 def natural_unlocked(data: dict) -> bool:
     if not _natural(data):
         return False
+    if event_force.enabled(data):
+        return True
     if _furnace_lv(data) < _int(_conf().get("player_level"), 10):
         return False
     return _alliance(data) is not None
@@ -223,7 +233,7 @@ def _alliance_has_self(data: dict) -> bool:
 def store_open(data: dict, now: int | None = None) -> bool:
     if not natural_unlocked(data):
         return False
-    cyc = cycle_for(now)
+    cyc = cycle_for(now, data)
     return cyc["stage"] in (3, 4)
 
 
@@ -758,7 +768,7 @@ def _settle_locked(st, s: dict, now: int, res: dict) -> bool:
                      "personal_reward": personal_reward,
                      "alliance_reward": alliance_reward,
                      "promote": promote, "demote": demote})
-    _queue(s, "notify_mobilization_activity_update", {"activity": activity_payload(cycle_for(now))})
+    _queue(s, "notify_mobilization_activity_update", {"activity": activity_payload(cycle_for(now, st.data))})
     _queue(s, "notify_mobilization_alliance_init", {"alliance": _alliance_proto(s)})
     _queue(s, "notify_mobilization_score_update", {
         "score": score, "rank": rank, "uid": _uid(st.data)})
@@ -852,11 +862,11 @@ def _sync_locked(st, cyc: dict, now: int, res: dict) -> dict:
         grade = 1
         had_prev = bool(prev)
         if isinstance(prev, dict):
-            old_cyc = cycle_for(_int(prev.get("cycle_start")) + 7 * 86400) if prev.get("cycle_start") else None
+            old_cyc = cycle_for(_int(prev.get("cycle_start")) + 7 * 86400, st.data) if prev.get("cycle_start") else None
             # settle previous cycle if its settlement started before rollover
             old_start = _int(prev.get("cycle_start"))
             if old_start and now >= old_start + 6 * 86400 and not prev.get("settled"):
-                tmp_cyc = cycle_for(old_start)
+                tmp_cyc = cycle_for(old_start, st.data)
                 tmp_cyc["stage_ts"] = [old_start, old_start, old_start + 6 * 86400,
                                        old_start + 7 * 86400]
                 tmp_cyc["stage"] = 4
@@ -904,7 +914,7 @@ def tick(srv, conn, now: int | None = None) -> bool:
     if not _natural(data):
         return False
     cur = _now()
-    cyc = cycle_for(cur)
+    cyc = cycle_for(cur, data)
     if not natural_unlocked(data):
         # still flush pending if state exists (e.g. alliance left)
         res = {"changed": False, "pushes": [], "res_add": [], "bag_add": []}
@@ -933,10 +943,11 @@ def init_pushes(state, now: int | None = None) -> list[tuple[str, dict]]:
     (Furnace>=10 + real alliance) in an active/settlement stage.  Read-only:
     does not create state; initial personal positions are deterministic."""
     data = state.data if hasattr(state, "data") else state
-    if not natural_unlocked(data) or not _alliance_has_self(data):
+    if (not natural_unlocked(data) or not _alliance_has_self(data)) \
+            and not (event_force.enabled(data) and _natural(data)):
         return []
     now = _now() if now is None else int(now)
-    cyc = cycle_for(now)
+    cyc = cycle_for(now, data)
     if cyc["stage"] not in (3, 4):
         return []
     existing = _state(data)
@@ -981,7 +992,7 @@ def _active_quest_locked(st, now: int) -> tuple[dict | None, dict | None, dict |
     data = st.data
     if not _natural(data):
         return None, None, None
-    cyc = cycle_for(now)
+    cyc = cycle_for(now, data)
     if cyc["stage"] != 3:
         return None, None, None
     s = _state(data)
@@ -1277,7 +1288,7 @@ def _base_ready(st, now: int, allow_settle: bool = False) -> tuple[int, dict]:
         return _err("stove_level_limit"), {}
     if not _alliance(data):
         return _err("alliance_not_join"), {}
-    cyc = cycle_for(now)
+    cyc = cycle_for(now, data)
     if cyc["stage"] == 1 or (cyc["stage"] == 4 and not allow_settle):
         return _err("not_open"), cyc
     return 0, cyc

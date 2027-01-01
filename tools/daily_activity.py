@@ -57,6 +57,7 @@ import json
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -114,6 +115,8 @@ def schedule(data: dict, now: int | None = None) -> dict:
     from_day = max(1, _int(meta.get("active_from_day"), 2))
     span = max(1, _int(meta.get("active_days"), 3))
     fc_day = _int(meta.get("fc_variant_start_day"), 113)
+    if event_force.enabled(data):
+        return event_force.window(data, now, id=2414001, day=day, day_in_cycle=1)
     idx = (day - 1) // cycle
     day_in = (day - 1) % cycle + 1
     active = from_day <= day_in < from_day + span

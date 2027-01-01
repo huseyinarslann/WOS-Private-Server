@@ -83,6 +83,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -220,6 +221,14 @@ def activity_cfg(activity_id: int) -> dict | None:
 def cycle_for(data: dict, now: int | None = None) -> dict:
     now = _now() if now is None else int(now)
     sched = _schedule()
+    if event_force.enabled(data):
+        w = event_force.window(data, now)
+        grp = group_for(data, w["start_ts"])
+        return {"cycle_start": w["start_ts"], "start_ts": w["start_ts"],
+                "end_ts": w["end_ts"], "serial_no": 1,
+                "group": _int((grp or {}).get("group")),
+                "activity_id": _int((grp or {}).get("activity_prefab_id")),
+                "duration": int(w["end_ts"] - w["start_ts"]), "open": True}
     cyc_sec = max(86400, _int(sched.get("cycle_seconds"), 28 * 86400))
     offset = max(0, _int(sched.get("open_offset_seconds"), 7 * 86400))
     anchor = _open_mid(data, now)

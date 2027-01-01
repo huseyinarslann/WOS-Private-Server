@@ -61,6 +61,7 @@ import json
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -116,6 +117,14 @@ def current_cycle(data: dict, now: int | None = None) -> dict | None:
     preview_end, active_end, redeem_end}; None before the anchor or in the gap
     between cycles (END stage)."""
     now = _now() if now is None else int(now)
+    if event_force.enabled(data):
+        start, end, _b = event_force.times(data, now)
+        p_end = int(start) + 1
+        a_end = int(end) - 1
+        return {"activity_id": _int(config().get("activity", {}).get("id"), 2705001),
+                "serial_no": 1, "start": int(start), "stage_idx": 2,
+                "stage_ts": [int(start), p_end, a_end, int(end)],
+                "preview_end": p_end, "active_end": a_end, "redeem_end": int(end)}
     sch = config()["schedule"]
     anchor = _anchor_ts(data, now)
     if now < anchor:

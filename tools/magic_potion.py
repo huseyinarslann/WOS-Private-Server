@@ -94,6 +94,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -311,6 +312,13 @@ def schedule(data: dict, now: int | None = None) -> dict:
     variants = [_int(x) for x in (sc.get("variants") or [ACTIVITY_ID])]
     if not _natural(data) or not variants:
         return empty
+    if event_force.enabled(data):
+        w = event_force.window(data, now, id=int(variants[0]), variant="", grace=False)
+        display_sec = max(0, _int(sc.get("display_days"), 1) * 86400)
+        grace_sec = max(0, _int(sc.get("grace_seconds"), 600))
+        w["display_end_ts"] = int(w["end_ts"]) + display_sec
+        w["game_end_ts"] = int(w["end_ts"]) + grace_sec
+        return w
     anchor = _anchor(data, now)
     if int(now) < anchor:
         return empty
@@ -344,7 +352,11 @@ def schedule(data: dict, now: int | None = None) -> dict:
 
 
 def _eligible(data: dict, now: int) -> bool:
-    return bool(_natural(data) and _furnace_level(data) >= _min_furnace())
+    if not _natural(data):
+        return False
+    if event_force.enabled(data):
+        return True
+    return bool(_furnace_level(data) >= _min_furnace())
 
 
 # ---------------------------------------------------------------------------

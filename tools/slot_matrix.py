@@ -90,6 +90,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -261,6 +262,8 @@ def schedule(data: dict, now: int | None = None) -> dict:
     variants = [int(x) for x in (_sched_cfg().get("variants") or [])]
     if not _natural(data) or not variants:
         return empty
+    if event_force.enabled(data):
+        return event_force.window(data, now, id=int(variants[0]))
     anchor = _anchor(data, now)
     if int(now) < anchor:
         return empty

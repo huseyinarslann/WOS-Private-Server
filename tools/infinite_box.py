@@ -70,6 +70,7 @@ import json
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -142,6 +143,10 @@ def cycle_for(data: dict, now: int | None = None) -> dict:
     window is cycle_start+2d .. +4d (48h), serial_no = cycle index + 1."""
     now = _now() if now is None else int(now)
     sched = config().get("schedule") or {}
+    if event_force.enabled(data):
+        w = event_force.window(data, now)
+        return {"cycle_start": w["start_ts"], "start_ts": w["start_ts"],
+                "end_ts": w["end_ts"], "serial_no": 1, "open": True}
     cyc_sec = max(86400, _int(sched.get("cycle_seconds"), 2419200))
     offset = max(0, _int(sched.get("open_offset_seconds"), 172800))
     dur = max(1, _int(sched.get("open_seconds"), 172800))

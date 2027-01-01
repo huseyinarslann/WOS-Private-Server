@@ -99,6 +99,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -268,6 +269,8 @@ def eligible(data: dict, now: int | None = None) -> bool:
     """Natural account + Furnace >= 7 (official) + server day >= 8 (est.)."""
     if not _natural(data):
         return False
+    if event_force.enabled(data):
+        return True
     now = _now() if now is None else int(now)
     return (_furnace_level(data) >= MIN_FURNACE
             and server_day(data, now) >= MIN_SERVER_DAY)

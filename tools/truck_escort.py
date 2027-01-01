@@ -98,6 +98,7 @@ import time
 from pathlib import Path
 
 import arena
+import event_force
 import experts
 import features
 import live_state
@@ -251,12 +252,16 @@ def _server_day(data: dict, ts: int) -> int:
 
 
 def activity_open(data: dict) -> bool:
+    if event_force.enabled(data) and _natural(data):
+        return True
     c = config()
     act = (c.get("activities") or {}).get(str(ACTIVITY_ID)) or {}
     return _furnace_lv(data) >= _int(act.get("open_furnace"), 6)
 
 
 def unlocked(data: dict) -> bool:
+    if event_force.enabled(data) and _natural(data):
+        return True
     c = config()
     return _furnace_lv(data) >= _int((c.get("rules") or {}).get("unlock_furnace"), 12)
 
@@ -282,6 +287,14 @@ def activity_cycle(data: dict, now: int | None = None) -> dict | None:
     aid = _int(sch.get("activity_id"), ACTIVITY_ID)
     act = (cfg.get("activities") or {}).get(str(aid)) or {}
     dur = [_int(x) for x in (act.get("duration") or [86400, 86400, 100800, 72000])]
+    if event_force.enabled(data):
+        start, end, _b = event_force.times(data, now)
+        ts = [int(start), int(start) + 1, int(end), int(end), int(end)]
+        return {
+            "id": int(aid), "serial_no": 1, "start": int(start), "end": int(end),
+            "stage": 2, "stage_ts": ts, "stage_count": len(dur),
+            "cur_stage_end_ts": int(end), "duration": dur,
+        }
     created = _int(data.get("created") or data.get("new_player_seeded_ts"), now) or int(now)
     open_mid = created - (created % 86400)
     anchor = open_mid + (_int(sch.get("anchor_day"), 3) - 1) * 86400

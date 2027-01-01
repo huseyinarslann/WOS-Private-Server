@@ -85,6 +85,7 @@ import math
 import time
 from pathlib import Path
 
+import event_force
 import features
 import live_state
 from features import ok, push
@@ -281,6 +282,8 @@ def _event_interval() -> int:
 
 
 def _is_event_day(data: dict, now: int) -> bool:
+    if event_force.enabled(data) and _natural(data):
+        return True
     day = int(now) - (int(now) % 86400)
     open_mid = _open_midnight(data, now)
     diff = (day - open_mid) // 86400
@@ -2215,7 +2218,8 @@ def _reset_day_locked(st, fw: dict, data: dict, day_start: int, now: int) -> Non
                                                "event_day": bool(fw["event_day"])},
              detail={"reset": ["sign_up", "entered", "score", "gotten", "skill_point",
                                "skill_slots", "hero_injured", "warzone"]})
-    if fw.get("event_day") and _furnace_lv(data) >= _stove_lv():
+    if fw.get("event_day") and (_furnace_lv(data) >= _stove_lv()
+                                or event_force.enabled(data)):
         _add_event(fw, "notify_frostfire_war_player_init",
                    _player_init_payload(fw, data, now))
 
@@ -2233,7 +2237,8 @@ def ensure_state(st, now: int | None = None) -> bool:
             changed = True
             st.audit("frostfire_war_state_init", category="event", before={},
                      after={"day_start": day_start, "event_day": bool(fw["event_day"])})
-            if fw.get("event_day") and _furnace_lv(data) >= _stove_lv():
+            if fw.get("event_day") and (_furnace_lv(data) >= _stove_lv()
+                                        or event_force.enabled(data)):
                 _add_event(fw, "notify_frostfire_war_player_init",
                            _player_init_payload(fw, data, now))
         else:
@@ -2620,7 +2625,7 @@ def _h_apply(srv, conn, name, req) -> dict:
         # opens (slot.apply_ts = match_ts - match_offset_time).
         if now >= _int(slot["apply_ts"]) or idx < _time_apply_index(_int(fw["day_start"]), now):
             return ok(code=_err("err_frostfire_war_sign_up_locked", 10723))
-        if _furnace_lv(data) < _stove_lv():
+        if _furnace_lv(data) < _stove_lv() and not event_force.enabled(data):
             return ok(code=_err("err_frostfire_war_stove_lv_limit", 10727))
         before = {"sign_up_index": _int(fw.get("sign_up_index")),
                   "sign_up_ts": _int(fw.get("sign_up_ts"))}
@@ -2649,7 +2654,7 @@ def _h_enter_warzone(srv, conn, name, req) -> dict:
         slot = _slot(_int(fw["day_start"]), idx) if idx > 0 else None
         if not slot:
             return ok(code=_err("err_frostfire_war_not_sign_up", 10720))
-        if _furnace_lv(data) < _stove_lv():
+        if _furnace_lv(data) < _stove_lv() and not event_force.enabled(data):
             return ok(code=_err("err_frostfire_war_stove_lv_limit", 10727))
         if _int(fw.get("rejected_index")) == idx:
             return ok(code=_err("err_frostfire_war_enter_match_fail", 10716))
@@ -3568,7 +3573,7 @@ def init_pushes(state, now: int | None = None) -> list[tuple[str, dict]]:
     data = state.data if hasattr(state, "data") else state
     if not isinstance(data, dict) or not _natural(data):
         return []
-    if _furnace_lv(data) < _stove_lv():
+    if _furnace_lv(data) < _stove_lv() and not event_force.enabled(data):
         return []
     now = _now() if now is None else int(now)
     if not _is_event_day(data, now):
@@ -3624,7 +3629,8 @@ def tick(srv, conn, now: int | None = None) -> bool:
     if not _natural(data):
         return False
     fw = data.get("frostfire_war")
-    if _furnace_lv(data) < _stove_lv() and not isinstance(fw, dict):
+    if _furnace_lv(data) < _stove_lv() and not isinstance(fw, dict) \
+            and not event_force.enabled(data):
         return False
     if not isinstance(fw, dict) and not _is_event_day(data, now):
         return False
@@ -3664,7 +3670,7 @@ def dispatch(srv, conn, name: str, req: dict) -> dict:
         return _legacy(name, srv, conn, req)
     if name in CHEAT_NAMES:
         return ok(code=3503)
-    if _furnace_lv(data) < _stove_lv():
+    if _furnace_lv(data) < _stove_lv() and not event_force.enabled(data):
         return ok(code=_err("err_frostfire_war_stove_lv_limit", 10727))
     try:
         if name == "req_frostfire_war_apply":

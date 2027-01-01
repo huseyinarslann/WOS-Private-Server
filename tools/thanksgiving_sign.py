@@ -60,6 +60,7 @@ import json
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -145,6 +146,9 @@ def schedule(data: dict, now: int | None = None) -> dict:
     if not variants:
         return {"active": False, "id": 0, "start_ts": 0, "end_ts": 0, "cycle_index": 0,
                 "cycle_start": 0, "serial_no": 0, "server_index": 0, "start_day": 0}
+    if event_force.enabled(data):
+        aid = int(variants[0])
+        return event_force.window(data, now, id=aid, server_index=aid * 100 + 1)
     anchor = _anchor(data, now)
     if int(now) < anchor:
         return {"active": False, "id": 0, "start_ts": 0, "end_ts": 0, "cycle_index": 0,

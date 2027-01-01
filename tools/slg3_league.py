@@ -87,6 +87,7 @@ import math
 import time
 from pathlib import Path
 
+import event_force
 import features
 import live_state
 from features import ok, push
@@ -230,6 +231,15 @@ def _server_day(data: dict, now: int) -> int:
 
 def timeline(data: dict, now: int | None = None) -> dict:
     now = _now() if now is None else int(now)
+    if event_force.enabled(data):
+        start, end, _b = event_force.times(data, now)
+        stage_ts = [int(start) + 1, int(end), int(end), int(end), int(end), int(end)]
+        return {
+            "anchor": int(start), "now": int(now), "cycle_sec": int(end) - int(start),
+            "cycle_start": int(start), "cycle_end": int(end), "season": 1,
+            "stage": STAGE_SIGNUP, "stage_start": stage_ts[0],
+            "stage_end": stage_ts[1], "stage_ts": stage_ts,
+        }
     meta = config().get("meta") or {}
     cycle_sec = max(1, _int(meta.get("cycle_seconds"), 691200))
     anchor = _anchor(data, now)
@@ -305,7 +315,7 @@ def store_open(data: dict, now: int | None = None) -> bool:
     if not _natural(data):
         return True  # legacy keeps the generic shop behaviour
     now = _now() if now is None else int(now)
-    if _furnace_lv(data) < _level_require():
+    if _furnace_lv(data) < _level_require() and not event_force.enabled(data):
         return False
     tl = timeline(data, now)
     return tl["cycle_start"] + 86400 <= now < tl["cycle_end"]
@@ -882,7 +892,8 @@ def on_hook(st, hook: str, amount: int = 1, now: int | None = None,
     if not _natural(data):
         return []
     now = _now() if now is None else int(now)
-    if not isinstance(data.get("slg3_league"), dict) and _furnace_lv(data) < _level_require():
+    if not isinstance(data.get("slg3_league"), dict) \
+            and _furnace_lv(data) < _level_require() and not event_force.enabled(data):
         return []
     ensure_state(st, now)
     changes: list[dict] = []
@@ -1680,7 +1691,8 @@ def ensure_state(st, now: int | None = None) -> bool:
     changed = False
     with st.lock:
         fw = data.get("slg3_league")
-        if not isinstance(fw, dict) and _furnace_lv(data) < _level_require():
+        if not isinstance(fw, dict) and _furnace_lv(data) < _level_require() \
+                and not event_force.enabled(data):
             return False
         tl = timeline(data, now)
         if not isinstance(fw, dict):
@@ -1774,7 +1786,7 @@ def init_pushes(state, now: int | None = None) -> list[tuple[str, dict]]:
     data = state.data if hasattr(state, "data") else state
     if not isinstance(data, dict) or not _natural(data):
         return []
-    if _furnace_lv(data) < _level_require():
+    if _furnace_lv(data) < _level_require() and not event_force.enabled(data):
         return []
     now = _now() if now is None else int(now)
     if hasattr(state, "lock"):
@@ -1826,7 +1838,8 @@ def tick(srv, conn, now: int | None = None) -> bool:
     now = _now() if now is None else int(now)
     if not _natural(data):
         return False
-    if not isinstance(data.get("slg3_league"), dict) and _furnace_lv(data) < _level_require():
+    if not isinstance(data.get("slg3_league"), dict) \
+            and _furnace_lv(data) < _level_require() and not event_force.enabled(data):
         return False
     try:
         ensure_state(st, now)
@@ -1861,7 +1874,7 @@ def _h_apply(srv, conn, name, req):
     with st.lock:
         fw = _get_fw(st, data)
         tl = timeline(data, now)
-        if _furnace_lv(data) < _level_require():
+        if _furnace_lv(data) < _level_require() and not event_force.enabled(data):
             return ok(code=_err("err_slg_3_league_level_not_enough", 40946))
         if tl["stage"] != STAGE_SIGNUP:
             return ok(code=_err("err_slg_3_league_stage_not_match", 40971))
@@ -2694,7 +2707,7 @@ def dispatch(srv, conn, name: str, req: dict) -> dict:
         return _legacy(name, srv, conn, req)
     if name in CHEAT_NAMES:
         return ok(code=E_COND)
-    if _furnace_lv(data) < _level_require():
+    if _furnace_lv(data) < _level_require() and not event_force.enabled(data):
         if name == "req_slg_3_league_apply":
             return ok(code=_err("err_slg_3_league_level_not_enough", 40946))
         return ok(code=E_COND)

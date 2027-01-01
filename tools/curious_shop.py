@@ -47,6 +47,7 @@ import json
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 import frozen_exchange  # noqa: F401  (installs the 2702003 handler we chain to)
@@ -169,6 +170,11 @@ def cycle_for(data: dict, now: int | None = None) -> dict:
     paired with Duck Market 2953001 (active server days 9..14)."""
     now = _now() if now is None else int(now)
     sched = _sched()
+    if event_force.enabled(data):
+        w = event_force.window(data, now)
+        return {"cycle_index": 0, "cycle_start": w["start_ts"],
+                "start_ts": w["start_ts"], "end_ts": w["end_ts"],
+                "preview_ts": w["start_ts"], "open": True, "serial_no": 1}
     cyc_sec = max(86400, _int(sched.get("cycle_days"), 28) * 86400)
     off = max(0, _int(sched.get("offset_days"), 8)) * 86400
     act = max(86400, _int(sched.get("active_days"), 7) * 86400)
@@ -191,6 +197,8 @@ def cycle_for(data: dict, now: int | None = None) -> dict:
 def eligible(data: dict, now: int | None = None) -> bool:
     if not _natural(data):
         return False
+    if event_force.enabled(data):
+        return True
     now = _now() if now is None else int(now)
     sched = _sched()
     return (_furnace_level(data) >= _int(sched.get("furnace_min"), 6)

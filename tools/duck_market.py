@@ -103,6 +103,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -217,6 +218,11 @@ def cycle_for(data: dict, now: int | None = None) -> dict:
     6 days from cycle_start + 8 days (server days 9..14)."""
     now = _now() if now is None else int(now)
     sched = _sched()
+    if event_force.enabled(data):
+        w = event_force.window(data, now)
+        return {"cycle_index": 0, "cycle_start": w["start_ts"],
+                "start_ts": w["start_ts"], "end_ts": w["end_ts"],
+                "open": True, "serial_no": 1}
     cyc_sec = max(86400, _int(sched.get("cycle_days"), 28) * 86400)
     off = max(0, _int(sched.get("offset_days"), 8)) * 86400
     act = max(86400, _int(sched.get("active_days"), 6) * 86400)
@@ -240,6 +246,8 @@ def eligible(data: dict, now: int | None = None) -> bool:
     (estimated progress gate)."""
     if not _natural(data):
         return False
+    if event_force.enabled(data):
+        return True
     now = _now() if now is None else int(now)
     sched = _sched()
     return (_furnace_level(data) >= _int(sched.get("min_furnace"), 6)

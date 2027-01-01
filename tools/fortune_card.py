@@ -55,6 +55,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -206,9 +207,14 @@ def _weighted_pick(rng: random.Random, rows: list[dict], key: str = "rate_c") ->
 # schedule / eligibility / version
 # ---------------------------------------------------------------------------
 
-def cycle_for(now: int | None = None) -> dict:
+def cycle_for(now: int | None = None, data: dict | None = None) -> dict:
     """Weekly Saturday 00:00 UTC anchor, open for 48h (estimated)."""
     now = _now() if now is None else int(now)
+    if data is not None and event_force.enabled(data):
+        start, end, _b = event_force.times(data, now)
+        return {"id": ACTIVITY_ID, "start": int(start), "end": int(end),
+                "cycle_start": int(start), "cycle_end": int(end),
+                "open": True, "serial_no": 1}
     day = now - (now % 86400)
     wd = time.gmtime(now).tm_wday  # Mon=0 .. Sun=6
     sat = day - ((wd - 5) % 7) * 86400
@@ -222,7 +228,11 @@ def cycle_for(now: int | None = None) -> dict:
 
 
 def eligible(data: dict, now: int | None = None) -> bool:
-    return _natural(data) and _furnace_lv(data) >= MIN_FURNACE
+    if not _natural(data):
+        return False
+    if event_force.enabled(data):
+        return True
+    return _furnace_lv(data) >= MIN_FURNACE
 
 
 def version_for(data: dict, now: int | None = None) -> int:
@@ -267,7 +277,7 @@ def _new_state(data: dict, cyc: dict, now: int, prev: dict | None = None) -> dic
 
 def _ensure_state_locked(st, now: int) -> tuple[dict, dict, bool]:
     data = st.data
-    cyc = cycle_for(now)
+    cyc = cycle_for(now, data)
     s = data.get("fortune_card")
     if not isinstance(s, dict):
         s = _new_state(data, cyc, now)
@@ -395,7 +405,7 @@ def _run(srv, conn, name: str, req, fn):
     data = st.data
     if not _natural(data):
         return _legacy(name, srv, conn, req)
-    cyc = cycle_for(now)
+    cyc = cycle_for(now, data)
     if not eligible(data, now) or not cyc["open"]:
         return ok(code=3503)
     res = _blank_res()
@@ -673,7 +683,7 @@ def init_pushes(state, now: int | None = None) -> list[tuple[str, dict]]:
     now = _now() if now is None else int(now)
     if not eligible(data, now):
         return []
-    cyc = cycle_for(now)
+    cyc = cycle_for(now, data)
     if not cyc["open"]:
         return []
     existing = data.get("fortune_card")
@@ -716,7 +726,7 @@ def tick(srv, conn, now: int | None = None) -> bool:
     cur = _now()
     if not eligible(data, cur):
         return False
-    cyc = cycle_for(cur)
+    cyc = cycle_for(cur, data)
     if not cyc["open"]:
         return False
     res = _blank_res()
@@ -748,7 +758,7 @@ def on_daily_box(st, box: dict, now: int | None = None) -> int:
     if not _natural(data):
         return 0
     now = _now() if now is None else int(now)
-    if not eligible(data, now) or not cycle_for(now)["open"]:
+    if not eligible(data, now) or not cycle_for(now, data)["open"]:
         return 0
     integral = _int((box or {}).get("integral"))
     cnt = _int((config().get("daily_box_tickets") or {}).get(str(integral)))

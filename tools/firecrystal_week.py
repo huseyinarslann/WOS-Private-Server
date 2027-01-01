@@ -63,6 +63,7 @@ import json
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -114,6 +115,8 @@ def week_start(now: int | None = None) -> int:
 def unlocked(data: dict) -> bool:
     if not data.get("natural_start"):
         return False
+    if event_force.enabled(data):
+        return True
     lock = (config().get("mission") or {}).get("lock") or {}
     bid = _int(lock.get("bid"), 337)
     lv = _int(lock.get("lv"), 1)

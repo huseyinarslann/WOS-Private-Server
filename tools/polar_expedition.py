@@ -85,6 +85,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -155,6 +156,16 @@ def activity_cycle(data: dict, now: int | None = None) -> dict | None:
     """Active Polar Expedition cycle (open 5-day explore + 1-day collect) or
     None before the anchor / in the gap."""
     now = _now() if now is None else int(now)
+    if event_force.enabled(data):
+        start, end, _b = event_force.times(data, now)
+        explore_end = end - 86400
+        return {
+            "id": _int((config().get("activity") or {}).get("id"), 2937001),
+            "serial_no": 1, "start": int(start), "end": int(end),
+            "explore_end": int(explore_end), "stage": 2,
+            "stage_ts": [int(start), int(explore_end), int(end)],
+            "cur_stage_end_ts": int(explore_end),
+        }
     sch = config()["schedule"]
     created = _int(data.get("created") or data.get("new_player_seeded_ts"), now) or int(now)
     open_mid = created - (created % 86400)

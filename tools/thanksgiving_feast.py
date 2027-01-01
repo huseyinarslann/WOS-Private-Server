@@ -74,6 +74,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import features
 from features import ok, push
 
@@ -261,6 +262,14 @@ def schedule(data: dict, now: int | None = None) -> dict:
     offs = [int(x) for x in (sc.get("stage_offsets") or [0, 86400, 172800, 194400])]
     if len(offs) != 4:
         offs = [0, 86400, 172800, 194400]
+    if event_force.enabled(data):
+        start, end, b = event_force.times(data, now)
+        return {
+            "active": True, "start_ts": start, "end_ts": end,
+            "stage_ts": [start, start, end, end], "cycle_index": 0,
+            "cycle_start": b, "serial_no": 1, "variant": 0,
+            "activity_id": ACT_IDS[0], "menu_id": MENU_IDS[0], "anchor": b,
+        }
     anchor = _anchor(data, now)
     if now < anchor:
         return empty

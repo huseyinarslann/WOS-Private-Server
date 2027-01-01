@@ -67,6 +67,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import features
 import live_state
 from features import ok, push
@@ -1074,7 +1075,7 @@ def init_pushes(state, now: int | None = None) -> list[tuple[str, dict]]:
     data = state.data if hasattr(state, "data") else state
     if not _natural(data):
         return []
-    if _access_error(data) != 0:
+    if _access_error(data) != 0 and not event_force.enabled(data):
         return []
     now = _now() if now is None else int(now)
     if hasattr(state, "data"):

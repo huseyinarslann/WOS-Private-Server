@@ -70,6 +70,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -247,6 +248,12 @@ def schedule(data: dict, now: int | None = None) -> dict:
     variants = [int(x) for x in (sc.get("variants") or [])]
     if not variants:
         return empty
+    if event_force.enabled(data):
+        w = event_force.window(data, now, id=int(variants[0]))
+        stage2 = w["start_ts"] + stage1_sec
+        w["stage2_ts"] = int(stage2)
+        w["stage_start_list"] = [int(w["start_ts"]), int(stage2), int(w["end_ts"])]
+        return w
     anchor = _anchor(data, now)
     if int(now) < anchor:
         return empty

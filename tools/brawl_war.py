@@ -64,6 +64,7 @@ import random
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -267,13 +268,25 @@ def hero_gen(data: dict, now: int | None = None) -> int:
         if day <= sd and day >= best_day:
             best_day = day
             best_gen = _int((v or {}).get("hero_generation"), 1)
+    if event_force.enabled(data):
+        return max(HERO_GEN_MIN, best_gen)
     return max(1, best_gen)
 
 
-def cycle_for(now: int | None = None) -> dict:
+def cycle_for(now: int | None = None, data: dict | None = None) -> dict:
     """Weekly Monday 00:00 UTC cycle: Fight Mon 00:00 -> Wed 00:00 (48h),
     Show Wed 00:00 -> Thu 00:00 (24h), finished until next Monday."""
     now = _now() if now is None else int(now)
+    if data is not None and event_force.enabled(data):
+        start, end, _b = event_force.times(data, now)
+        show = int(start) + 2 * 86400
+        finish = int(start) + 3 * 86400
+        return {
+            "id": ACTIVITY_ID, "cycle_start": int(start), "cycle_end": int(end),
+            "stage_ts": [int(start), show, finish],
+            "fight_ts": int(start), "show_ts": show, "finish_ts": finish,
+            "stage": 1, "serial_no": 1,
+        }
     day = now - (now % 86400)
     wd = time.gmtime(now).tm_wday  # Mon=0 .. Sun=6
     monday = day - wd * 86400
@@ -303,8 +316,9 @@ def match_windows(cyc: dict) -> list[tuple[int, int]]:
     return out
 
 
-def in_match_window(now: int, cyc: dict | None = None) -> bool:
-    cyc = cyc or cycle_for(now)
+def in_match_window(now: int, cyc: dict | None = None,
+                    data: dict | None = None) -> bool:
+    cyc = cyc or cycle_for(now, data)
     if cyc["stage"] != 1:
         return False
     for a, b in match_windows(cyc):
@@ -316,6 +330,8 @@ def in_match_window(now: int, cyc: dict | None = None) -> bool:
 def eligible(data: dict, now: int | None = None) -> bool:
     if not _natural(data):
         return False
+    if event_force.enabled(data):
+        return True
     if _furnace_lv(data) < _int(_cfg().get("level"), 25):
         return False
     return hero_gen(data, now) >= HERO_GEN_MIN
@@ -324,7 +340,7 @@ def eligible(data: dict, now: int | None = None) -> bool:
 def _open_stage(data: dict, now: int | None = None) -> bool:
     if not eligible(data, now):
         return False
-    return cycle_for(now)["stage"] in (1, 2)
+    return cycle_for(now, data)["stage"] in (1, 2)
 
 
 def store_open(data: dict, now: int | None = None) -> bool:
@@ -382,7 +398,7 @@ def _new_state(cyc: dict, now: int, prev: dict | None = None) -> dict:
 
 def _ensure_state_locked(st, now: int) -> tuple[dict, dict, bool]:
     data = st.data
-    cyc = cycle_for(now)
+    cyc = cycle_for(now, data)
     s = data.get("brawl_war")
     if not isinstance(s, dict):
         s = _new_state(cyc, now)
@@ -2010,7 +2026,7 @@ def _advance_room_locked(st, s: dict, now: int, res: dict) -> bool:
         return False
     if isinstance(s.get("battle"), dict) and not s["battle"].get("finished"):
         return False
-    cyc = cycle_for(now)
+    cyc = cycle_for(now, st.data)
     changed = False
     if cyc["stage"] != 1 or not in_match_window(now, cyc):
         s["match"] = None
@@ -2157,7 +2173,8 @@ def h_match_request(srv, conn, req):
     def fn(st, s, cyc, now, req, res):
         cfg = _cfg()
         data = st.data
-        if _furnace_lv(data) < _int(cfg.get("level"), 25):
+        if _furnace_lv(data) < _int(cfg.get("level"), 25) \
+                and not event_force.enabled(data):
             return ok(code=_err("err_brawl_war_match_level_not_enough")), False
         if hero_gen(data, now) < HERO_GEN_MIN:
             return ok(code=_err("err_brawl_war_match_level_not_enough")), False
@@ -3397,7 +3414,7 @@ def init_pushes(state, now: int | None = None) -> list[tuple[str, dict]]:
     if not eligible(data, now):
         return []
     now = _now() if now is None else int(now)
-    cyc = cycle_for(now)
+    cyc = cycle_for(now, data)
     if cyc["stage"] not in (1, 2):
         return []
     existing = data.get("brawl_war")

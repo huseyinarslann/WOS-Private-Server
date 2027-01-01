@@ -78,6 +78,8 @@ import copy
 import json
 import random
 import time
+
+import event_force
 from pathlib import Path
 
 import experts
@@ -270,6 +272,8 @@ def _week_key(ts: int) -> str:
 def unlock_ok(data: dict, now: int | None = None) -> bool:
     if not _natural(data):
         return False
+    if event_force.enabled(data):
+        return True
     now = _now() if now is None else int(now)
     return (_furnace(data) >= 10 and server_day(data, now) >= 10
             and battlefield_day(data, now) >= 10)

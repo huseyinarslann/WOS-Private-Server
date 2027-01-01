@@ -68,6 +68,7 @@ import json
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -238,6 +239,12 @@ def schedule(data: dict, now: int | None = None) -> dict:
              "serial_no": 0, "start_day": 0, "anchor": 0}
     if not _natural(data) or not (_sched_cfg().get("variants") or []):
         return empty
+    if event_force.enabled(data):
+        variants = [int(x) for x in (_sched_cfg().get("variants") or [])]
+        settle_sec = max(0, _int(_sched_cfg().get("settle_seconds"), 600))
+        w = event_force.window(data, now, id=variants[0], grace=False)
+        w["settle_ts"] = int(w["end_ts"]) + settle_sec
+        return w
     anchor = _anchor(data, now)
     if int(now) < anchor:
         return empty

@@ -44,6 +44,7 @@ import json
 import time
 from pathlib import Path
 
+import event_force
 import experts
 import features
 from features import ok, push
@@ -198,6 +199,11 @@ def schedule(data: dict, now: int | None = None) -> dict:
     off = max(0, _int(sc.get("offset_days"), 19)) * D
     act = max(1, _int(sc.get("active_days"), 7)) * D
     grace = max(0, _int(sc.get("grace_seconds"), 0))
+    if event_force.enabled(data):
+        w = event_force.window(data, now)
+        w["real_end_ts"] = w["end_ts"]
+        w["server_day"] = _server_day(data, now)
+        return w
     anchor = _anchor(data, now)
     if now < anchor:
         return empty
