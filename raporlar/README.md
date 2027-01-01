@@ -1077,3 +1077,68 @@ dosyasının ilk bölümüne bakın.
   receive_all (3) eşiğinden `estimated`; dublör hero kartı client
   `recruit_return` ile dönüşür; `err_21day_sign_11507` client lang'de metinsiz;
   gerçek Android UI doğrulaması bekliyor.
+- **Thanksgiving Feast / Alliance Feast (bölüm 71, 01.01.2027):**
+  `thanksgiving_feast.py` + `thanksgiving_feast_config.json` +
+  `gen_thanksgiving_feast_config.py` (62.308 bayt, sha256 `057ef32b…`):
+  activity_type 2908, 4 varyant 2908001..2908004 (Harvest Festival / Children /
+  Anniversary / Music Festival; activity_prefab, süre `[86400,86400]`, slogan
+  `thanksgiving_heast_ui_71`); `thanksgiving_feast_config` sustain_time 3600;
+  `thanksgiving_feast` board_march_limit 6; `thanksgiving_feast_build` 12 mekân
+  (tier 1 **Banquet Pavilion** bid 9/12/20/23 rank 4-10 map_obj 42, tier 2
+  **Celebration Square** 10/13/21/24 rank 2-3 map_obj 43, tier 3
+  **Feastmaster's Hall** 11/14/22/25 rank 1 map_obj 44; alliance_building_conf
+  limit_group 5 `unlock_condition [72, activity, rank_lo, rank_hi]`, ücretsiz);
+  `thanksgiving_feast_gift` 16 grup × 4 hediye (OpenServerDayRange/
+  BattleFieldDayRange bantları; BuildMeta varsayılanı 2908004 [24,449,99999]);
+  `thanksgiving_feast_gift_board` 72 Extra Course paketi (payment_id
+  110499..119999, purchase_num 5, board [id, count]); `thanksgiving_feast_board`
+  36 tahta (1..27 + 30..38: Rustic/Classic/Elegant/Lavish Table, kalite 1..4,
+  drop 800937..800940, luck_reward); `thanksgiving_feast_system_board` 37 tur
+  (send_time 1..3600 sn, build başına [board,count]); drop 800937..800940
+  ağırlıklı (toplam 10000); mail_conf + mail_content_2000000/4000000: tip 20
+  subType 111/112/144/145 (+130/131/132/137) başlama/rezerv/değişim/otomatik
+  (20111/20112/20144/20145), tip 40 subType 32 masa ödülü (40032, "<Board> Dining
+  Gift!"), subType 33 Extra Course ödülü (40033); hatalar 11931..11938, 7 istek
+  15701..15707 + 6 notify 15711..15716 + `req_world_search_table` 5635 +
+  `req_world_march` 5701 tip 1001 to_a_banquet. Runtime (estimated 28 gün döngü
+  offset 25; stage_ts gün 26 00:00 önizleme, gün 27 00:00 açılış, gün 28 00:00
+  sergileme, gün 28 06:00 bitiş; varyant = cycle_index % 4, menü
+  2906001..2906004 eşleşir): read-only init `notify_thanksgiving_feast_init` (doğru
+  ad `notify_thanksgiving_feast_init`); tick state; uygunluk feast_prep settled
+  menüden (alliance_integral>0, aynı ittifak → sıra 1 → tier 3); çadır mevcut
+  `req_alliance_building_add` ile (limit_group 5 ön kontrolü: aşama, R4+,
+  tier, tek çadır), `req_alliance_building_remove` yalnız açılış/rezerv
+  öncesi (bitişte otomatik kaldırma); `req_thanksgiving_feast_open` anında başlatır,
+  `req_thanksgiving_feast_reserve` `time <= stage_ts[3]-1` rezerve eder/değiştirir;
+  rezervesiz uygun çadır **23:59:00**'da (stage_ts[3]-60) otomatik başlar; süre
+  3600 sn; `system_board` turları çadır build'ine göre sistem masaları üretir
+  (uid 0, over_time feast sonu) + `notify_world_mapobj_update` +
+  `notify_thanksgiving_table_tink`; `req_world_march` tip 1001 (askersiz,
+  5 sn yol + 3 sn yemek, limit 6, masa başına 1 sefer) varışta masayı satiated
+  yapar, drop yuvarlar, **40032** (sistem masası) / **40033** (Extra Course,
+  host pname) maili postalar, kayıt + unread_record + audit; `apply_gift_purchase`
+  iç ödeme callback'i Extra Course masaları (24 saat) ekler, `gift_buy` +
+  `add_table` push eder (ödeme sağlayıcısı yok → doğal oyunda tetiklenmez,
+  fixture ile test); search/list/tables/table_satiated_info/player_records/
+  self_rank gerçek state'ten; dünya haritası `map_alliance_feast` (42/43/44) +
+  `map_dinner_table` (45) `make_world_map_objs` içinde. Yeni test 87 check PASS;
+  61/61 natural test PASS; smoke 2089/2089 legacy+natural (11931..11938
+  allowlist); test_alliance_buildings 45, test_alliance_core 79, test_daily 38,
+  daily_hooks 15, new_player_start 51, furniture 41, event_calendar 14,
+  main_module_import 5, live_stage2/3/4 OK, heroes 30, hero_skills 36,
+  science_march 8 PASS. Canlı sunucu 01.01.2027 19:05 local'de PID 6560 olarak
+  yeniden başlatıldı (yedek `backups\20270101_thanksgiving_feast\before_mock_state.*`);
+  canlı state sha `98efa456b84a…` değişmedi (sunucu günü 2, Fırın 11, ittifak
+  yok, `thanksgiving_feast` yok); sonraki pencere 2027-01-25 00:00 UTC önizleme
+  → 2027-01-26 00:00 açılış → 2027-01-27 00:00 sergileme → 2027-01-27 06:00
+  bitiş; state kopyasında önizleme simülasyonu: read-only init 1 push, tick
+  state (can_join false), open/reserve 3503 (ittifak yok), self_rank -1,
+  list/tables boş, map objesi yok. Sınır: çizelge/aşama süreleri, masa halka
+  konumları ve sistem masası paketlenme süresi `estimated`; tek gerçek ittifak
+  → list yalnız kendi ittifakı sıra 1 (üst-10 uygunluğu settled menüden, tier
+  1-2 config'te mevcut); Extra Course paketleri satın alınamaz (ödeme yok),
+  gift_buy/add_table/Extra Course yolları `apply_gift_purchase` fixture'ı ile
+  doğrulandı; masa süresi `over_time` + harita yenilemesine bağlı
+  (`map_dinner_table` için client proto'sunda delete anahtarı yok); `luck_reward`
+  yalnız client görsel kontrolü; gerçek Android cihazda mail/UI doğrulaması
+  bekliyor.
