@@ -99,6 +99,7 @@ import slot_matrix  # noqa: E402,F401  (Slot Matrix 2966002/2966004, activity_ty
 import magic_potion  # noqa: E402,F401  (Magic Potion / Slush Station 2439001, activity_type 2439)
 import three_tiles  # noqa: E402,F401  (Three Tiles / Christmas & Marvelous Fantasia 2911001..2911003)
 import matching_pairs  # noqa: E402,F401  (Snap Spree 2957002 + Sweet Dreams Shop 2702015; chains curious_shop)
+import feast_prep  # noqa: E402,F401  (Harvest Festival Cooking 2907001..4 + Feast Preparation 2906001..4)
 import daily_activity  # noqa: E402,F401  (Vision of Dawn / Daily Task Activity 2414001/2414002)
 import puzzle  # noqa: E402,F401  (Tundra Album / Puzzle: permanent collection feature)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
@@ -750,6 +751,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[matching_pairs init] failed: %r" % (_e,), flush=True)
         matching_pairs_pushes = []
+    # Harvest Festival: Thanksgiving Cooking (2907001..2907004) +
+    # Feast Preparation (2906001..2906004); read-only info pushes during the
+    # estimated 28-day cycle window (cycle days 20..28; offset 19).
+    feast_prep_pushes = []
+    try:
+        feast_prep_pushes = feast_prep.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[feast_prep init] failed: %r" % (_e,), flush=True)
+        feast_prep_pushes = []
     # Vision of Dawn / Daily Task Activity (2414001 early / 2414002 FC age):
     # read-only notify_daily_task_activity_info during the estimated 3-day
     # window (server days 2..4 of each 28-day cycle; fresh day-1 accounts stay
@@ -906,6 +916,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *magic_potion_pushes,
         *three_tiles_pushes,
         *matching_pairs_pushes,
+        *feast_prep_pushes,
         *daily_activity_pushes,
         *puzzle_pushes,
         *fort_pushes,
@@ -1840,6 +1851,11 @@ class MockServer:
                 matching_pairs.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[matching_pairs tick] failed: %r" % (e,))
+
+            try:
+                feast_prep.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[feast_prep tick] failed: %r" % (e,))
 
             try:
                 daily_activity.tick(self, conn, now)
