@@ -231,6 +231,25 @@ def _push_init(srv, conn, st):
     push(srv, conn, "notify_alliance_init", payload)
 
 
+def _push_init_after_response(srv, conn, st):
+    """Deliver alliance init pushes right after the response (deferred when
+    the server supports it), so a request callback finishes on an intact UI."""
+    payload = {"player": live_state.user_alliance(st.data)}
+    al = live_state.alliance_struct(st.data)
+    if al:
+        payload["alliance"] = al
+    a = st.alliance()
+    members = [m for m in (a.get("members") or []) if isinstance(m, dict)] if a else []
+    if hasattr(srv, "defer_push"):
+        srv.defer_push(conn, "notify_alliance_init", payload)
+        if a:
+            srv.defer_push(conn, "notify_alliance_member_init", {"members": members})
+        return
+    push(srv, conn, "notify_alliance_init", payload)
+    if a:
+        push(srv, conn, "notify_alliance_member_init", {"members": members})
+
+
 def _push_update(srv, conn, st):
     al = live_state.alliance_struct(st.data)
     if al:
@@ -333,6 +352,7 @@ def h_create(srv, conn, req):
         }, now=now)
         st.data["alliance"] = a
         st.data["alliance_ever_joined"] = True
+        st.data["alliance_autocreate_on_check"] = False
         st.data["alliance_applies"] = [int(x) for x in (st.data.get("alliance_applies") or [])
                                        if int(x) != int(a["aid"])]
         st.save()
@@ -356,10 +376,43 @@ def h_check_name(srv, conn, req):
     name, err = _valid_name((req or {}).get("name"))
     if err:
         return ok(code=err)
+    created = None
     with st.lock:
         a = st.alliance()
         if a and str(a.get("name") or "").lower() == name.lower():
             return ok(code=E_NAME_EXIST)
+        # One-tap create workaround for the mobile client: while an alliance
+        # name is being edited the create button stays non-interactable until
+        # this name-check response arrives, so a single tap on "Create" only
+        # fires req_alliance_check_name.  When this account has opted in, a
+        # successful name check performs the exact same real creation as
+        # req_alliance_create (same _new_alliance state, cost rules, audit) and
+        # defers notify_alliance_init until after this response.
+        if not a and st.data.get("alliance_autocreate_on_check"):
+            lim = _limits()
+            if _furnace_lv(st) >= int(lim["join_min_level"]):
+                now = int(time.time())
+                a = _new_alliance(st, {
+                    "name": name, "manifesto": "", "flag": 1, "flag_bg": 1,
+                    "language": int(lim["default_language"]), "public": True,
+                }, now=now)
+                st.data["alliance"] = a
+                st.data["alliance_ever_joined"] = True
+                st.data["alliance_autocreate_on_check"] = False
+                st.data["alliance_applies"] = [int(x) for x in (st.data.get("alliance_applies") or [])
+                                               if int(x) != int(a["aid"])]
+                st.save()
+                st.audit("alliance_create", category="alliance",
+                         before={"alliance": None},
+                         after={"aid": a["aid"], "name": name, "abbr": a["abbr"],
+                                "leader": a["leader"], "members": 1},
+                         detail={"furnace_lv": _furnace_lv(st), "free": True, "cost": 0,
+                                 "flag": 1, "flag_bg": 1,
+                                 "language": int(lim["default_language"]), "public": True,
+                                 "source": "check_name_one_tap", "one_tap_client_workaround": True})
+                created = a
+    if created is not None:
+        _push_init_after_response(srv, conn, st)
     return ok(code=E_SUCCESS)
 
 

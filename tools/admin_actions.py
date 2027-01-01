@@ -9,6 +9,7 @@ memory and saves over the file on every request):
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py world-bots [count] [force]
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py teleport-items
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py capital-war-start [seconds] [capture_finish_sec]
+    tools\\python\\python.exe -X utf8 tools\\admin_actions.py alliance-one-tap [on|off]
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py avatar <figure_id>
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py capital-war-fight [seconds]
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py capital-war-protected [seconds]
@@ -253,6 +254,16 @@ def main(argv):
         finish = int(argv[2]) if len(argv) > 2 else 120
         summary = capital_war.start_admin_war(st, duration=dur, capture_finish_sec=finish)
         print(json.dumps(summary, ensure_ascii=False, indent=1))
+    elif cmd == "alliance-one-tap":
+        val = True if len(argv) < 2 else str(argv[1]).lower() in ("on", "1", "true", "enable")
+        with st.lock:
+            before = bool(st.data.get("alliance_autocreate_on_check"))
+            st.data["alliance_autocreate_on_check"] = val
+            st.save()
+            st.audit("alliance_one_tap_setting", category="alliance",
+                     before={"enabled": before}, after={"enabled": val},
+                     detail={"note": "successful req_alliance_check_name creates the alliance when no alliance exists; workaround for disabled first-tap create button"})
+        print("alliance_autocreate_on_check ->", val)
     elif cmd == "avatar" and len(argv) >= 2:
         avatar(st, int(argv[1]))
     elif cmd == "capital-war-fight":
