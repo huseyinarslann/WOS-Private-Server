@@ -920,3 +920,50 @@ dosyasının ilk bölümüne bakın.
   `estimated`; quick_chat kendi uid'ine yankı; 2 kişilik mod tek gerçek
   hesapla oynanamaz; ödeme görevi 1319991 tamamlanmaz; gerçek Android UI
   doğrulaması bekliyor.
+- **Gourmet Rally / Thanksgiving BP (bölüm 68, 01.01.2027):**
+  `thanksgiving_bp.py` + `thanksgiving_bp_config.json` + `gen_thanksgiving_bp_config.py`
+  (16.697 bayt, sha256 `6d382645184c…`): aktivite 2909001 Gourmet Rally (tip 2909;
+  prefab BuildMeta süre [604800, 0] = 7 gün, ikon activity_icon_2909001, takvim
+  ödülü [306510, 500220, 101]). İngilizce kural metni `thanksgiving_alliancebp_desc_01`:
+  "Submit dishes in [Feast Preparations] to earn this event's Points, raise your
+  level, and unlock rewards. [Fine Dining] and [Gastronomic Delights] can be
+  purchased to unlock their respective reward tracks... Unclaimed rewards will be
+  mailed to you after the event." Config: 63 `thanksgiving_bp_reward` satırı =
+  3 reward grubu × 21 seviye (eşikler 0, 3000..30000, 36000..90000; rewards01
+  Ordinary Meal ücretsiz, rewards02 Fine Dining, rewards03 Gastronomic Delights;
+  BuildMeta son satır varsayılanları eksik alanları doldurur), `thanksgiving_bp_gear`
+  290900101 (type 2, payment 190499) + 290900102 (type 3, payment 190999),
+  `thanksgiving_bp_gear_client` 3 track (ikonlar thanksgiving_icon_012..014,
+  indirim 3214%/3214%/4000%), `thanksgiving_bp_group_condition` (reward_group 1
+  gün 1 / city_lv 0; 2: gün 70 + city_lv 30; 3: gün 225 + city_lv 30), `mail_conf`
+  10148 (mail_quit, subType 148) / 10149 (mail_bp, subType 149), hatalar
+  11871..11878, protolar 15681..15683 + 15690..15692, 17 İngilizce metin.
+  Runtime (CommonSpecialPassCheckCtrl/Read/Helper + SubView/Item/RankSubView
+  kanıtı): read-only init `notify_thanksgiving_bp_info` 7 günlük pencerede
+  (estimated: 28 gün döngü offset 19 → döngü günleri 20..26, feast_prep ile hizalı);
+  tick state oluşturur (serial, integral, sunucu günü + Fırın seviyesinden
+  reward_group, contributions), gün döner, `end_ts`'de expire eder; puan
+  `feast_prep` `req_thanksgiving_menu_submit_dishes` `gain_p`'sinden 1:1 gelir
+  (`feast_prep.SUBMIT_HOOKS`; `notify_thanksgiving_bp_integral_update` + audit
+  `thanksgiving_bp_integral`); `req_thanksgiving_bp_get_reward` (11871 / 11877 /
+  11874 / 11873; ücretsiz track her zaman, paid track'ler yalnız privilege ile;
+  `receive_type [{k,v}]`; ledger `thanksgiving_bp_reward`),
+  `req_thanksgiving_bp_get_all_reward` (`rewards` + `received_mark`; erişilebilir
+  tüm açık track seviyelerini tek kez alır), `req_thanksgiving_bp_alliance_member_rank`
+  (ittifaksız 11878; yalnız gerçek üye katkıları {uid, data{integral, time}});
+  expiry'de alınmamış kazanılmış açık track ödülleri mail 10149 (Gourmet Rally
+  Reward Reissuance metinleri) + `notify_new_mail_syn` + history + audit
+  `thanksgiving_bp_expire`; legacy hesaplar thanksgiving ailesine delege. Yeni test
+  53 check PASS; 58/58 natural test PASS (`feast_prep` 108 PASS); smoke 2089/2089
+  legacy+natural (11871..11878 allowlist); test_daily 38, daily_hooks 15,
+  new_player_start 51, furniture 41 PASS. Canlı sunucu 01.01.2027 17:33 local'de
+  PID 17100 olarak yeniden başlatıldı (yedek `backups\20270101_gourmet_rally\before_mock_state.*`);
+  canlı state hash `82c96fc1790c…` değişmedi, gün 2'de `thanksgiving_bp` yok; state
+  kopyasında döngü günü 21 simülasyonu: read-only init 1 push, tick state, 3 yemek
+  submit → +30 puan + integral push, stage 1 → 100092×2, stage 2 → 11877, ittifaksız
+  rank → 11878, expiry mail 10149 100092×5. Sınır: 28 günlük döngü/offset/pencere
+  hizalaması `estimated`; ücretli track'ler (Fine Dining 190499, Gastronomic
+  Delights 190999) ödeme sağlayıcısı olmadığından doğal oyunda satın alınamaz
+  (`privilege_mark` yalnız track 1, `notify_thanksgiving_bp_purchase` gönderilmez;
+  paid yol fixture ile test); `mail_quit` 10148 doğal akışta kullanılmaz; 3/30 eşya
+  adı biçimlendirilmiş anahtar; gerçek Android UI doğrulaması bekliyor.
