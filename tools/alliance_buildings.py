@@ -230,6 +230,8 @@ def _cap_info(data: dict, a: dict, row: dict) -> tuple[int, int]:
     if _int(row.get("map_obj")) == 32:
         return flag_count(a), flag_cap(data)
     lg = _int(row.get("limit_group"))
+    if lg == 5:  # event venue buildings: precheck in thanksgiving_feast
+        return 0, 1
     if lg == 4:  # facilities: per-bid cap = type_quantity
         cur = sum(1 for b in bs if _int(b.get("bid")) == _int(row.get("building_id")))
         return cur, _int(row.get("type_quantity"))
@@ -246,7 +248,13 @@ def add_building(st, bid, x, y, now: int | None = None) -> dict:
     now = _now() if now is None else int(now)
     bid, x, y = _int(bid), _int(x), _int(y)
     row = _conf_row(bid)
-    if not row or not _placeable(row):
+    if not row:
+        return {"code": E_TYPE, "reason": "type_not_match", "pushes": []}
+    is_event = _int(row.get("limit_group")) == 5
+    if is_event:
+        if _int(row.get("map_obj")) not in (42, 43, 44):
+            return {"code": E_TYPE, "reason": "type_not_match", "pushes": []}
+    elif not _placeable(row):
         return {"code": E_TYPE, "reason": "type_not_match", "pushes": []}
     if x < COORD_MIN or x > COORD_MAX or y < COORD_MIN or y > COORD_MAX:
         return {"code": E_POS, "reason": "invalid_pos", "pushes": []}
@@ -256,6 +264,15 @@ def add_building(st, bid, x, y, now: int | None = None) -> dict:
         data = st.data
         a = _a(data)
         bs = _bs(a)
+        tf_pushes = []
+        if is_event and not data.get("natural_start"):
+            return {"code": E_TYPE, "reason": "type_not_match", "pushes": []}
+        if is_event:
+            import thanksgiving_feast as _tf
+            why = _tf.building_precheck(st, row, now)
+            if why is not None:
+                return {"code": _int(why.get("code"), E_TYPE),
+                        "reason": why.get("reason", "type_not_match"), "pushes": []}
         if any(_int(b.get("x")) == x and _int(b.get("y")) == y for b in bs if isinstance(b, dict)):
             return {"code": E_NO_POS, "reason": "pos_occupied", "pushes": []}
         cur, cap = _cap_info(data, a, row)
@@ -285,6 +302,8 @@ def add_building(st, bid, x, y, now: int | None = None) -> dict:
         }
         a["next_building_id"] = b["id"] + 1
         bs.append(b)
+        if is_event:
+            tf_pushes = _tf.on_building_placed(st, b, now) or []
         st.save()
         st.audit("alliance_building_add", category="alliance",
                  before={"count": len(bs) - 1, "alliance_resources": before_res},
@@ -296,6 +315,8 @@ def add_building(st, bid, x, y, now: int | None = None) -> dict:
             "building_simple": _simple_payload(b), "redtip": 0, "flag_num": flag_count(a)})]
         if cost:
             pushes.append(_resource_push(a))
+        if tf_pushes:
+            pushes.extend(tf_pushes)
         return {"code": 0, "building": b, "pushes": pushes, "flag_num": flag_count(a)}
 
 
@@ -324,7 +345,16 @@ def remove_building(st, building_id=0, x=0, y=0, mapobj_type=0, now: int | None 
         b = bs[idx]
         if not is_finish(b, now):
             return {"code": E_NOT_FINISH, "reason": "not_finish", "pushes": []}
+        tf_pushes = []
+        if _int(b.get("limit_group")) == 5:
+            import thanksgiving_feast as _tf
+            why = _tf.building_precheck_remove(st, b, now)
+            if why is not None:
+                return {"code": _int(why.get("code"), E_TYPE),
+                        "reason": why.get("reason", "feast_open"), "pushes": []}
         bs.pop(idx)
+        if _int(b.get("limit_group")) == 5:
+            tf_pushes = _tf.on_building_removed(st, b, now) or []
         st.save()
         st.audit("alliance_building_remove", category="alliance",
                  before={"building": {k: b.get(k) for k in ("id", "x", "y", "bid", "map_obj", "hp")}},
@@ -332,6 +362,8 @@ def remove_building(st, building_id=0, x=0, y=0, mapobj_type=0, now: int | None 
                  detail={"building_id": _int(b.get("id")), "bid": _int(b.get("bid")), "ts": now})
         pushes = [("notify_alliance_building_remove", {
             "id": _int(b.get("id")), "redtip": 0, "flag_num": flag_count(a)})]
+        if tf_pushes:
+            pushes.extend(tf_pushes)
         return {"code": 0, "removed": {k: b.get(k) for k in ("id", "x", "y", "bid")},
                 "pushes": pushes, "flag_num": flag_count(a)}
 

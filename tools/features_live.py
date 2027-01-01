@@ -1855,6 +1855,10 @@ def world_march_create(srv, conn, req):
     if natural and int(req.get("type") or 0) == 23:
         import truck_escort
         return truck_escort.dispatch(srv, conn, req)
+    if natural and int(req.get("type") or 0) == 1001:
+        # to_a_banquet: Thanksgiving Feast dining team (no troops/formation)
+        import thanksgiving_feast
+        return thanksgiving_feast.banquet_march(srv, conn, req)
     nat_pairs = []
     if natural:
         ncode, nat_pairs, mtype, _ex, _ey = _natural_march_check(st, req)
@@ -3004,6 +3008,17 @@ def tick(srv, conn, now: int | None = None):
                     march_events.append(("scout_mail", mid, {"x": ex, "y": ey, "kind": mtype}))
             elif state == 3 and int(m.get("_work_end") or m.get("endtime") or 0) <= now:
                 ex, ey = int(m["endpoint"]["x"]), int(m["endpoint"]["y"])
+                if mtype == 1001:
+                    try:
+                        import thanksgiving_feast as _tf
+                        _tfp = _tf.arrive_banquet_march(st, m, now)
+                        if _tfp:
+                            march_events.append(("feast_pushes", mid, _tfp))
+                    except Exception as _e:  # noqa: BLE001
+                        try:
+                            srv.log("[thanksgiving_feast] banquet arrival failed: %r" % (_e,))
+                        except Exception:  # noqa: BLE001
+                            pass
                 if mtype == 4:
                     rid = int(m.get("_refresh_id") or 1250101)
                     res_id, amt = _resource_reward_for(rid)
@@ -3257,6 +3272,9 @@ def tick(srv, conn, now: int | None = None):
                 _push(srv, conn, "notify_mail_type_info_syn", {"infolist": _fg.mail_type_infos(st.data)})
             except Exception:  # noqa: BLE001
                 pass
+        elif kind == "feast_pushes":
+            for _pn, _pd in payload or []:
+                _push(srv, conn, _pn, _pd)
         elif kind == "capital_capture":
             # Occupied by our alliance during the fight: war continues (state 3)
             # with our banner on the castle; timer keeps running.

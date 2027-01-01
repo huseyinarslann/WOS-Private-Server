@@ -104,6 +104,7 @@ import find_goods  # noqa: E402,F401  (Find Goods / FindingGame 2967001 + team 2
 import thanksgiving_bp  # noqa: E402,F401  (Gourmet Rally / Thanksgiving BP 2909001)
 import fourteen_sign  # noqa: E402,F401  (Sign-in & Earn It / Epic-7 Pass 3)
 import twentyone_sign  # noqa: E402,F401  (Home & Beyond / Epic Pass 14)
+import thanksgiving_feast  # noqa: E402,F401  (Thanksgiving Feast / Alliance Feast 2908)
 import daily_activity  # noqa: E402,F401  (Vision of Dawn / Daily Task Activity 2414001/2414002)
 import puzzle  # noqa: E402,F401  (Tundra Album / Puzzle: permanent collection feature)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
@@ -798,6 +799,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[twentyone_sign init] failed: %r" % (_e,), flush=True)
         twentyone_sign_pushes = []
+    # Thanksgiving Feast / Alliance Feast (activity_type 2908, 2908001..4):
+    # read-only notify_thanksgiving_feast_init during the estimated 28-day cycle
+    # window (offset 25: cycle day 26 00:00 -> day 28 06:00 UTC).
+    thanksgiving_feast_pushes = []
+    try:
+        thanksgiving_feast_pushes = thanksgiving_feast.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[thanksgiving_feast init] failed: %r" % (_e,), flush=True)
+        thanksgiving_feast_pushes = []
     # Vision of Dawn / Daily Task Activity (2414001 early / 2414002 FC age):
     # read-only notify_daily_task_activity_info during the estimated 3-day
     # window (server days 2..4 of each 28-day cycle; fresh day-1 accounts stay
@@ -959,6 +969,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *thanksgiving_bp_pushes,
         *fourteen_sign_pushes,
         *twentyone_sign_pushes,
+        *thanksgiving_feast_pushes,
         *daily_activity_pushes,
         *puzzle_pushes,
         *fort_pushes,
@@ -1318,6 +1329,15 @@ def make_world_map_objs(kid: int = None, now: int | None = None, state=None) -> 
         "id": 1, "atk_point": {"x": x, "y": y}, "win": False, "time": 0,
         "clear_ts": now + 3600, "owner_uid": 0, "aid": 0, "march_count": 0,
     })
+
+    # Thanksgiving Feast (activity_type 2908): map_alliance_feast building
+    # (types 42/43/44) and map_dinner_table tables (type 45)
+    if state is not None:
+        try:
+            import thanksgiving_feast as _tf
+            objs.extend(_tf.map_objects(state, now, kid))
+        except Exception as _e:  # noqa: BLE001
+            print("[thanksgiving_feast map] failed: %r" % (_e,), flush=True)
     return objs
 
 
@@ -1918,6 +1938,11 @@ class MockServer:
                 twentyone_sign.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[twentyone_sign tick] failed: %r" % (e,))
+
+            try:
+                thanksgiving_feast.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[thanksgiving_feast tick] failed: %r" % (e,))
 
             try:
                 daily_activity.tick(self, conn, now)
