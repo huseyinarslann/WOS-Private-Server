@@ -93,6 +93,7 @@ import frozen_exchange  # noqa: E402,F401  (FrozenExchange / Emporium of Enigma 
 import curious_shop  # noqa: E402,F401  (Curious Shop 2702009, Duck Market coin exchange; chains 2702003)
 import target_integral  # noqa: E402,F401  (Target Integral / Development 2-day events, 2400001..2400018)
 import thanksgiving_sign  # noqa: E402,F401  (Thanksgiving Seven Days / CommonSevenDays sign-in 2905001..2905004)
+import festival_turntable  # noqa: E402,F401  (Festival Turntable 2951001..2951008, activity_type 2951)
 import daily_activity  # noqa: E402,F401  (Vision of Dawn / Daily Task Activity 2414001/2414002)
 import puzzle  # noqa: E402,F401  (Tundra Album / Puzzle: permanent collection feature)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
@@ -688,6 +689,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[thanksgiving_sign init] failed: %r" % (_e,), flush=True)
         thanksgiving_sign_pushes = []
+    # Festival Turntable (activity_type 2951, variants 2951001..2951008):
+    # read-only notify_festival_turntable_info during the estimated 6-day
+    # window (server days 23..28 of each 28-day cycle; day-1 stays baseline).
+    festival_turntable_pushes = []
+    try:
+        festival_turntable_pushes = festival_turntable.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[festival_turntable init] failed: %r" % (_e,), flush=True)
+        festival_turntable_pushes = []
     # Vision of Dawn / Daily Task Activity (2414001 early / 2414002 FC age):
     # read-only notify_daily_task_activity_info during the estimated 3-day
     # window (server days 2..4 of each 28-day cycle; fresh day-1 accounts stay
@@ -837,6 +847,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *curious_shop_pushes,
         *target_integral_pushes,
         *thanksgiving_sign_pushes,
+        *festival_turntable_pushes,
         *daily_activity_pushes,
         *puzzle_pushes,
         *fort_pushes,
@@ -1741,6 +1752,11 @@ class MockServer:
                 thanksgiving_sign.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[thanksgiving_sign tick] failed: %r" % (e,))
+
+            try:
+                festival_turntable.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[festival_turntable tick] failed: %r" % (e,))
 
             try:
                 daily_activity.tick(self, conn, now)
