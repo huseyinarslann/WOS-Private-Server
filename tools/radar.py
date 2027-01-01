@@ -653,6 +653,52 @@ def h_intel_start(srv, conn, req):
         st.audit("intel_start_battle", category="intel", before={"id": eid, "status": stt},
                  after={"id": eid, "status": 3}, detail={"event_id": _int(ev.get("event_id"))})
         event_id = _int(ev.get("event_id"))
+        ev_cfg = dict(ev)
+    # --- original battle engine: player squad vs war-intel event monster ---
+    import battle_stats as _bs
+    fhd = (req or {}).get("fight_heros_data") or {}
+    raw_team = fhd.get("fight_heros") if isinstance(fhd, dict) else None
+    if isinstance(raw_team, dict):
+        raw_team = list(raw_team.values())
+    team = []
+    for h in (raw_team or []):
+        try:
+            hi = int(h if not isinstance(h, dict) else (h.get("v") or h.get("id") or 0))
+        except Exception:
+            hi = 0
+        if hi > 0:
+            team.append(hi)
+    if not team:
+        hs = []
+        for k, h in (st.data.get("heroes") or {}).items():
+            if isinstance(h, dict):
+                hs.append((int(h.get("lev") or 0), int(h.get("star") or 0), int(h.get("id") or k)))
+        hs.sort(key=lambda x: (-x[0], -x[1], x[2]))
+        team = [x[2] for x in hs[:5]]
+    atk_side = _bs.build_side(st.data, team)
+    ev_cfg_row = (config().get("events") or {}).get(str(event_id)) or ev_cfg
+    def_side = _bs.intel_enemy_side(ev_cfg_row)
+    if atk_side and def_side:
+        seed = event_id * 1009 + eid
+        flat = _bs.make_battle(atk_side, def_side, seed=seed, battle_type=1,
+                               limit_time=120000, battle_id=eid, version=1)
+        eres = _bs.simulate(flat)
+        wire = _bs.to_wire(flat)
+        meta = {
+            "event_id": event_id, "seed": seed, "win": bool(eres["is_victory"]),
+            "timeout": bool(eres.get("is_timeout")),
+            "time": int(eres.get("battle_time") or 0),
+            "frames": int(eres.get("frames") or 0),
+            "end_data": eres.get("end_data") or [],
+            "engine": "original_v1.35.46", "estimated": True, "heroes": team,
+        }
+        with st.lock:
+            it2 = _state(st, now)
+            ev2 = (it2.get("events") or {}).get(str(eid))
+            if isinstance(ev2, dict):
+                ev2["_pending_battle"] = {"battle_data": wire, "result": meta}
+                st.save()
+        return ok(code=0, battle_troops_info=wire)
     battle = features_live._battle_data(seed=event_id * 1009 + eid, version=1)
     return ok(code=0, battle_troops_info=battle)
 
@@ -665,6 +711,7 @@ def h_intel_end(srv, conn, req):
     cancel = bool(req.get("cancel"))
     now = _now()
     lab_updates: list = []
+    lost = False
     with st.lock:
         it = _state(st, now)
         ev = (it.get("events") or {}).get(str(eid))
@@ -673,25 +720,42 @@ def h_intel_end(srv, conn, req):
         if cancel:
             if _int(ev.get("status")) == 3:
                 ev["status"] = 1
+                ev.pop("_pending_battle", None)
                 st.save()
             return ok(code=0, reward=[])
         if _int(ev.get("status")) != 3:
             return ok(code=E_NOT_FINISH)
-        ev["status"] = 2
-        st.save()
-        st.audit("intel_end_battle", category="intel", before={"id": eid, "status": 3},
-                 after={"id": eid, "status": 2},
-                 detail={"event_id": _int(ev.get("event_id")), "win": True})
-        try:
-            import spar_laboratory as _slab
-            lab_updates = _slab.on_intel_event(st, now)
-        except Exception:  # noqa: BLE001
-            lab_updates = []
+        pending = ev.pop("_pending_battle", None)
+        battle_meta = None
+        if isinstance(pending, dict):
+            battle_meta = dict(pending.get("result") or {})
+        if battle_meta is not None and not battle_meta.get("win"):
+            ev["status"] = 1
+            lost = True
+            st.save()
+            st.audit("intel_end_battle", category="intel", before={"id": eid, "status": 3},
+                     after={"id": eid, "status": 1},
+                     detail={"event_id": _int(ev.get("event_id")), "win": False,
+                             "battle": battle_meta})
+        else:
+            ev["status"] = 2
+            st.save()
+            st.audit("intel_end_battle", category="intel", before={"id": eid, "status": 3},
+                     after={"id": eid, "status": 2},
+                     detail={"event_id": _int(ev.get("event_id")), "win": True,
+                             "battle": battle_meta})
+            try:
+                import spar_laboratory as _slab
+                lab_updates = _slab.on_intel_event(st, now)
+            except Exception:  # noqa: BLE001
+                lab_updates = []
+    if lost:
+        push(srv, conn, "notify_intelligence_battle_result", {"id": eid, "success": False})
+        return ok(code=0, reward=[])
     push(srv, conn, "notify_intelligence_battle_result", {"id": eid, "success": True})
     for upd in lab_updates:
         push(srv, conn, "notify_spar_laboratory_quest_update", upd)
     return ok(code=0, reward=[])
-
 
 @features.handler("req_intelligence_finish_all")
 def h_intel_finish_all(srv, conn, req):

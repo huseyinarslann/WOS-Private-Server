@@ -1033,6 +1033,46 @@ def _battle_report_payload(m: dict, game_idx: int, round_idx: int, rr: dict,
     }
 
 
+def _engine_relay_round(bf: dict, rf: dict, seed: int) -> int | None:
+    """Resolve one relay round with the original battle engine.
+
+    Formation snapshots carry heroes {slot:{id,lv,star}} and soldier
+    {sid:count}; both sides are built with the real stat pipeline and the
+    winner is the engine's is_victory result. Returns SIDE_BLUE/SIDE_RED or
+    None when a side has no buildable units."""
+    try:
+        import battle_stats as _bs
+        def side_of(f):
+            heroes = f.get("heroes") or {}
+            pairs = []
+            fake_heroes = {}
+            for i, (_k, h) in enumerate(heroes.items(), 1):
+                if not isinstance(h, dict):
+                    continue
+                hid = _int(h.get("id"))
+                if hid <= 0:
+                    continue
+                pairs.append([i, hid])
+                fake_heroes[str(hid)] = {"id": hid, "lev": max(1, _int(h.get("lv"), 1)),
+                                         "star": max(0, _int(h.get("star"))),
+                                         "training_lev": 0, "elv": 0}
+            if not pairs:
+                return {}
+            soldiers = [{"id": _int(sid), "count": _int(cnt)}
+                        for sid, cnt in (f.get("soldier") or {}).items() if _int(cnt) > 0]
+            return _bs.side_from_soldier_list({"heroes": fake_heroes}, pairs, soldiers)
+        bs_side = side_of(bf)
+        rs_side = side_of(rf)
+        if not bs_side or not rs_side:
+            return None
+        flat = _bs.make_battle(bs_side, rs_side, seed=seed, battle_type=7,
+                               limit_time=120000, battle_id=seed % 100000)
+        er = _bs.simulate(flat)
+        return SIDE_BLUE if er.get("is_victory") else SIDE_RED
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def simulate_game(blue_forms: list[dict], red_forms: list[dict],
                   match_id: int = 1, game_idx: int = 1, start_ts: int = 0,
                   blue_uid: int = 0, red_uid: int = 0) -> dict:
@@ -1054,7 +1094,10 @@ def simulate_game(blue_forms: list[dict], red_forms: list[dict],
         rf = reds[ri]
         bp = max(1, _cur_form_power(bf))
         rp = max(1, _cur_form_power(rf))
-        if bp >= rp:
+        _seed = 970000 + ((_int(match_id) * 1009 + _int(game_idx) * 97 + rnd * 13) & 0xFFFFF)
+        _eret = _engine_relay_round(bf, rf, _seed)
+        _blue_wins = (_eret == SIDE_BLUE) if _eret in (SIDE_BLUE, SIDE_RED) else (bp >= rp)
+        if _blue_wins:
             ret = SIDE_BLUE
             loser_power = rp
             rf["soldier"] = {}

@@ -1101,6 +1101,33 @@ def _defence_team(st, a: dict, uid: int, robot_id: int | None = None) -> dict:
             "power": team_power(st.data, arr)}
 
 
+def _robot_battle_side(oid: int) -> dict:
+    import battle_stats as _bs
+    rc = _robots().get(str(_int(oid))) or {}
+    return _bs.side_from_show_info(rc.get("show_info") or [])
+
+
+def _player_battle_side(st, pl: dict | None) -> dict:
+    import battle_stats as _bs
+    if not isinstance(pl, dict):
+        return {}
+    hm = pl.get("hero_map")
+    if isinstance(hm, list) and hm:
+        specs = []
+        for row in hm:
+            if isinstance(row, dict) and _int(row.get("id")) > 0:
+                specs.append((_int(row.get("id")), _int(row.get("lv"), 1) or 1,
+                              _int(row.get("star"))))
+        side = _bs.side_from_specs(specs)
+        if side:
+            return side
+    arr = _pad5(pl.get("hero_array") or [])
+    side = _bs.build_side(st.data, arr)
+    if side:
+        return side
+    return {}
+
+
 def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
     now = _now() if now is None else int(now)
     rng = rng if rng is not None else _RNG
@@ -1148,7 +1175,38 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
             def_power = int(pl.get("power") or 0)
             my_score = int(a.get("score") or 1000)
             opp_score = int(pl.get("score") or 1000)
-        win = atk_power >= def_power
+        # --- original client battle engine (v1.35.46 logic port) ---
+        import battle_stats as _bs
+        rid = int(a.get("next_report") or 681001)
+        atk_side = _bs.build_side(st.data, heroes)
+        if otype == 1:
+            def_side = _robot_battle_side(oid)
+        else:
+            def_side = _player_battle_side(st, pl)
+        engine_used = bool(st.data.get("natural_start") and atk_side and def_side)
+        engine_meta = None
+        if engine_used:
+            flat = _bs.make_battle(
+                atk_side, def_side, seed=rid, battle_type=2,
+                limit_time=int(sysc.get("battle_time_limit") or 90000),
+                battle_id=rid, version=int(req.get("version") or 1))
+            eres = _bs.simulate(flat)
+            win = bool(eres["is_victory"])
+            battle_wire = _bs.to_wire(flat)
+            pawn = _bs.pawn_status_from_result(eres)
+            engine_meta = {
+                "engine": "original_v1.35.46", "seed": rid,
+                "time": int(eres.get("battle_time") or 0),
+                "frames": int(eres.get("frames") or 0),
+                "timeout": bool(eres.get("is_timeout")),
+                "end_data": eres.get("end_data") or [],
+            }
+        else:
+            win = atk_power >= def_power
+            battle_wire = features_live._battle_data(
+                seed=rid, version=int(req.get("version") or 1), battle_type=2,
+                me_win=bool(win), me_heroes=used)
+            pawn = [{"index": i, "hp": 100 if win else 0} for i in range(6)]
         delta = _elo_delta(my_score, opp_score, win)
         my_new = max(0, my_score + delta)
         opp_new = max(0, opp_score - delta)
@@ -1180,7 +1238,6 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
             pairs = aw.get("victory_award") or []
         granted = grant_pairs(st, pairs, "arena_fight", rng)
         # report
-        rid = int(a.get("next_report") or 681001)
         a["next_report"] = rid + 1
         rep = {
             "id": rid, "atk_id": MOCK_UID, "atk_score_origin": my_score, "atk_score_new": my_new,
@@ -1194,6 +1251,15 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
         lim = int(sysc.get("report_count_limit") or 50)
         if len(reps) > lim:
             del reps[:-lim]
+        battles = a.setdefault("battles", {})
+        battles[str(rid)] = {
+            "id": rid, "battle_data": battle_wire, "win": bool(win),
+            "engine": engine_meta,
+            "atk_power": int(atk_power), "def_power": int(def_power),
+        }
+        keep_ids = {str(int(r.get("id") or 0)) for r in reps if isinstance(r, dict)}
+        for stale in [k for k in battles if k not in keep_ids]:
+            battles.pop(stale, None)
         st.save()
         st.audit("arena_fight", category="arena",
                  before={"score": my_score, "rank": rank_old, "opp_score": opp_score,
@@ -1205,15 +1271,14 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
                          "rewards": granted["rewards"], "reward_details": granted["details"],
                          "furnace_level": lv, "report_id": rid,
                          "arena_type": _int(a.get("arena_type"), 1),
-                         "cross_groupid": _int(a.get("cross_groupid"), 0)})
-        battle = features_live._battle_data(seed=rid, version=int(req.get("version") or 1),
-                                            battle_type=2, me_win=bool(win), me_heroes=used)
-        pawn = [{"index": i, "hp": 100 if win else 0} for i in range(6)]
+                         "cross_groupid": _int(a.get("cross_groupid"), 0),
+                         "battle": engine_meta})
         return {"code": 0, "base": base_out(a), "report": rep, "rank_old": rank_old,
                 "rank_new": rank_new, "rewards": granted["rewards"],
                 "res_add": granted["res_add"], "bag_add": granted["bag_add"],
                 "equip_add": granted.get("equip_add") or [],
-                "battle_data": battle, "pawn_status": pawn, "reward_expert_effect_map": []}
+                "battle_data": battle_wire, "pawn_status": pawn,
+                "reward_expert_effect_map": []}
 
 
 def get_daily_reward(st, now: int | None = None, rng=None) -> dict:
@@ -1498,11 +1563,15 @@ def _dispatch_explore(srv, conn, name: str, req: dict) -> dict:
             a = _ensure(st, now)
             rid = int(req.get("report_id") or 0)
             rep = next((r for r in a.get("reports") or [] if int(r.get("id") or 0) == rid), None)
+            stored = (a.get("battles") or {}).get(str(rid))
         if not isinstance(rep, dict):
             return ok(code=3503)
-        return ok(battle_data=features_live._battle_data(seed=rid, version=1, battle_type=2,
-                                                         me_win=bool(rep.get("win")),
-                                                         me_heroes=[]),
+        if isinstance(stored, dict) and stored.get("battle_data"):
+            bd = stored["battle_data"]
+        else:
+            bd = features_live._battle_data(seed=rid, version=1, battle_type=2,
+                                            me_win=bool(rep.get("win")), me_heroes=[])
+        return ok(battle_data=bd,
                   atk_attack_power=int(rep.get("atk_attack_power") or 0),
                   def_defence_power=int(rep.get("def_defence_power") or 0))
     if name == "req_arena_rank_range":

@@ -1245,6 +1245,31 @@ def _wz_resolve_battle_locked(st, fw: dict, data: dict, wz: dict, bid: int, ts_m
     eff = int(base_npc * SOLO_NPC_SCALE) if base_npc > 0 else 0
     total_power = sum(_int(m.get("power")) for _mid, m in att)
     win = total_power >= eff
+    battle_meta = None
+    # --- original client battle engine: strongest lineup vs projected NPC ---
+    if eff > 0:
+        try:
+            import battle_stats as _bs
+            _team = _bs.strongest_heroes(data)
+            _seed = 800000 + _int(bid) * 1000 + _int(wz.get("season"), 1) * 37
+            _duel = _bs.duel_with_power(data, _team, eff, max(1, total_power),
+                                        seed=_seed, battle_type=2, limit_time=120000,
+                                        battle_id=_int(bid), enemy_count=3)
+            if _duel is not None:
+                win = bool(_duel["win"])
+                _er = _duel["result"]
+                battle_meta = {
+                    "engine": _duel["engine"], "seed": _seed, "win": bool(win),
+                    "time": int(_er.get("battle_time") or 0),
+                    "frames": int(_er.get("frames") or 0),
+                    "timeout": bool(_er.get("is_timeout")),
+                    "end_data": _er.get("end_data") or [],
+                    "atk_rating": _duel["atk_rating"],
+                    "enemy_rating": _duel["enemy_rating"],
+                    "enemy_projected": True,
+                }
+        except Exception:  # noqa: BLE001
+            battle_meta = None
     revive_s = _int(_base().get("march_revive_time"), 60)
     reports = []
     if win:
@@ -1294,7 +1319,7 @@ def _wz_resolve_battle_locked(st, fw: dict, data: dict, wz: dict, bid: int, ts_m
                          "solo_npc_scale": SOLO_NPC_SCALE, "attack_power": total_power,
                          "first_capture": first, "extra_goal": bonus, "loss_ratio": ratio,
                          "reports": reports, "defenses": sorted((b.get("defenses") or {}).keys()),
-                         "ts_ms": int(ts_ms)})
+                         "battle": battle_meta, "ts_ms": int(ts_ms)})
         return
     # loss: attackers die (idle) and auto-revive after march_revive_time
     for mid, m in att:
@@ -1325,7 +1350,7 @@ def _wz_resolve_battle_locked(st, fw: dict, data: dict, wz: dict, bid: int, ts_m
              detail={"win": False, "npc_power": base_npc, "npc_effective": eff,
                      "solo_npc_scale": SOLO_NPC_SCALE, "attack_power": total_power,
                      "loss_ratio": 0.60, "reports": reports, "revive_ms": revive_s * 1000,
-                     "ts_ms": int(ts_ms)})
+                     "battle": battle_meta, "ts_ms": int(ts_ms)})
 
 
 def _alliance_reward_pairs(rank: int) -> list[list[int]]:

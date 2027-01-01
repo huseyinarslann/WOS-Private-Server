@@ -1,0 +1,920 @@
+"""Real battle stat builder + client-wire battle_data helpers.
+
+Bridges persisted game state/configs to the original client battle engine
+(tools/battle_engine.py).  Every number comes from real client config tables
+and the account's persisted state; anything inferred beyond the client formula
+is marked ``estimated`` in the returned metadata / config docs.
+
+Stat pipeline (client HeroData / HeroEquipData / HeroExclusiveEquipData):
+  1. hero level (max(lev, training_lev), 1..80) + star (0..30):
+       hero atk/def/hp = uplv ratios * hero_level stander + star ratios * hero_star stander
+       soldier atk/def/hp = uplv_soldier ratios * pve_troop_* + star_soldier ratios * pve_troop_*
+  2. worn hero gear (equipment.hero_gear entries with hid == hero id):
+       levelAtk = floor(atk_ratio / 10000 * strength[slv].atk_<army>)
+       (= HeroEquipData.CalEquipLevelAttrValue, CommonDefine.Divisor = 10000)
+       talent (rlv/rstage) multiplies hero attrs by attr_percentage / 100 and
+       soldier attrs by attr_percentage / 100 (DivisorPercent = 100).
+  3. exclusive gear (hero.elv > 0): HeroExclusiveEquipData formula using
+       exclusive[hid] ratios * exclusive_strength[elv].stats, plus exclusive
+       pve skill at exclusive_strength[elv].pve_skill_level.
+  4. skills: battle skill id = skill_id * 100 + lv (state hero.skills; lv 1..5).
+  5. troop tech buffs: research.researched + alliance_science.active_bonuses
+       (infantry/cavalry/archer + global atk/def/hp; value / 10000 = fraction).
+       Applied to soldier stats only (AttributeHelper troop buffs).
+
+battle_troops_info wire format is nested (position_info -> unin_troops) as the
+client protobuf schema requires; the game's C sprotocore flattens it on decode
+into me[pid] = {hero=..., soldier=...}, and the battle logic consumes that flat
+form.  battle_engine.py therefore takes the flat form (wire_to_flat).
+"""
+from __future__ import annotations
+
+import copy
+import json
+import math
+from pathlib import Path
+
+import battle_engine as BE
+
+ROOT = Path(__file__).resolve().parent
+DEFAULT_LIMIT_MS = 120000
+ARMY_NAME = {1: "shields", 2: "bikers", 3: "snipers"}
+ARMY_ATTR = {1: "infantry", 2: "cavalry", 3: "archer"}
+SOLDIER_SKILL = {1: 100001, 2: 200001, 3: 300001}
+MAX_HERO_LEVEL = 80
+MAX_STAR_LV = 30
+# hero_level ConfigMeta.BuildMeta default (rows 70..80 omit pve_troop_num)
+DEFAULT_PVE_TROOP_NUM = 10
+
+_CFG = {}
+
+
+def _load(name: str) -> dict:
+    if name not in _CFG:
+        p = ROOT / name
+        try:
+            _CFG[name] = json.loads(p.read_text("utf-8")) if p.exists() else {}
+        except Exception as e:  # noqa: BLE001
+            print("[battle_stats] config %s load failed: %r" % (name, e), flush=True)
+            _CFG[name] = {}
+    return _CFG[name]
+
+
+def _int(v, default: int = 0) -> int:
+    try:
+        if isinstance(v, bool):
+            return int(v)
+        return int(v)
+    except (TypeError, ValueError):
+        return default
+
+
+def hero_level_row(level: int) -> dict:
+    rows = BE.get_config().hero_levels
+    lv = max(1, min(MAX_HERO_LEVEL, _int(level, 1) or 1))
+    if 1 <= lv <= len(rows):
+        return rows[lv - 1]
+    return rows[0] if rows else {}
+
+
+def hero_star_row(star_lv: int) -> dict:
+    rows = BE.get_config().hero_stars
+    s = max(0, min(MAX_STAR_LV, _int(star_lv, 0)))
+    if 0 <= s < len(rows):
+        return rows[s]
+    return rows[0] if rows else {}
+
+
+def _army_of_hero(hcfg: dict) -> tuple[int, str]:
+    lt = _int(hcfg.get("leader_type"), 1) or 1
+    return lt, ARMY_NAME.get(lt, "shields")
+
+
+def _army_of_soldier(sid: int) -> tuple[int, str]:
+    t = (abs(_int(sid)) // 10000) or 1
+    if t not in ARMY_NAME:
+        t = 1
+    return t, ARMY_NAME[t]
+
+
+def _combat_bonuses(data: dict) -> dict:
+    """Active troop combat bonuses attr name -> value (value/10000 = fraction)."""
+    out: dict[str, int] = {}
+
+    # research (technology) buffs: 10101..10116 map to the same attribute names
+    # as alliance tech buff_map.
+    try:
+        acfg = _load("alliance_tech_config.json")
+        buff_map = acfg.get("buff_map") or {}
+        rcfg = _load("research_config.json")
+        techs = rcfg.get("tech") or {}
+        levels = rcfg.get("levels") or {}
+        researched = (data.get("research") or {}).get("researched") or {}
+        for tid_s, lv_raw in researched.items():
+            lv = _int(lv_raw)
+            if lv <= 0:
+                continue
+            tid = _int(tid_s)
+            t = techs.get(str(tid))
+            if not isinstance(t, dict):
+                continue
+            bid = _int(t.get("add_type_vaule"))
+            meta = buff_map.get(str(bid))
+            if not isinstance(meta, dict) or meta.get("mode") != "boost":
+                continue
+            lcfg = levels.get("%d%d" % (tid, lv))
+            if not isinstance(lcfg, dict):
+                continue
+            attr = str(meta.get("attr") or "")
+            if attr:
+                out[attr] = out.get(attr, 0) + _int(lcfg.get("value"))
+    except Exception as e:  # noqa: BLE001
+        print("[battle_stats] research bonuses failed: %r" % (e,), flush=True)
+
+    try:
+        import alliance_science as _as
+        for k, v in (_as.active_bonuses(data) or {}).items():
+            out[str(k)] = out.get(str(k), 0) + _int(v)
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
+def _gear_bonus(data: dict, hid: int, army_name: str) -> dict:
+    """Hero equip + exclusive equip attribute bonus (Client HeroEquipData)."""
+    out = {"atk": 0.0, "def": 0.0, "hp": 0.0,
+           "satk": 0.0, "sdef": 0.0, "shp": 0.0,
+           "items": []}
+    eq = data.get("equipment") or {}
+    gear = eq.get("hero_gear") or {}
+    gcfg = _load("hero_gear_advanced_config.json")
+    eq_rows = gcfg.get("equipment") or {}
+    talents = gcfg.get("talent") or {}
+    glevels = (_load("hero_gear_battle_config.json").get("levels") or [])
+    if not glevels:
+        return out
+    max_idx = len(glevels) - 1
+
+    for uid_s, g in gear.items():
+        if not isinstance(g, dict):
+            continue
+        if _int(g.get("hid")) != int(hid):
+            continue
+        eid = _int(g.get("eid"))
+        ecfg = eq_rows.get(str(eid))
+        if not isinstance(ecfg, dict):
+            continue
+        arm_t = _int(ecfg.get("arm_type"), 1) or 1
+        arm = ARMY_NAME.get(arm_t, "shields")
+        slv = max(0, min(max_idx, _int(g.get("slv"))))
+        row = glevels[slv]
+        atk_ratio = _int(ecfg.get("atk_ratio"))
+        def_ratio = _int(ecfg.get("def_ratio"))
+        hp_ratio = _int(ecfg.get("hp_ratio"))
+        l_atk = math.floor(atk_ratio / 10000.0 * _int(row.get("atk_" + arm)))
+        l_def = math.floor(def_ratio / 10000.0 * _int(row.get("def_" + arm)))
+        l_hp = math.floor(hp_ratio / 10000.0 * _int(row.get("hp_" + arm)))
+        l_satk = math.floor(atk_ratio / 10000.0 * _int(row.get("atk_soldier_" + arm)))
+        l_sdef = math.floor(def_ratio / 10000.0 * _int(row.get("def_soldier_" + arm)))
+        l_shp = math.floor(hp_ratio / 10000.0 * _int(row.get("hp_soldier_" + arm)))
+        rlv = _int(g.get("rlv"))
+        rstage = _int(g.get("rstage"))
+        tcfg = talents.get("%d-%d" % (rlv, rstage)) if (rlv > 0 or rstage > 0) else None
+        pct = _int((tcfg or {}).get("attr_percentage")) if isinstance(tcfg, dict) else 0
+        t_atk = math.floor(l_atk * pct / 100.0) if pct else 0
+        t_def = math.floor(l_def * pct / 100.0) if pct else 0
+        t_hp = math.floor(l_hp * pct / 100.0) if pct else 0
+        t_satk = math.floor(l_satk * pct / 100.0) if pct else 0
+        t_sdef = math.floor(l_sdef * pct / 100.0) if pct else 0
+        t_shp = math.floor(l_shp * pct / 100.0) if pct else 0
+        out["atk"] += l_atk + t_atk
+        out["def"] += l_def + t_def
+        out["hp"] += l_hp + t_hp
+        out["satk"] += l_satk + t_satk
+        out["sdef"] += l_sdef + t_sdef
+        out["shp"] += l_shp + t_shp
+        out["items"].append({"uid": _int(uid_s), "eid": eid, "slv": slv,
+                             "rlv": rlv, "rstage": rstage, "talent_pct": pct})
+
+    # exclusive gear (HeroExclusiveEquipData)
+    heroes = data.get("heroes") or {}
+    h = heroes.get(str(int(hid))) if isinstance(heroes.get(str(int(hid))), dict) else None
+    elv = _int((h or {}).get("elv"))
+    if elv > 0:
+        ex = (gcfg.get("exclusive") or {}).get(str(int(hid)))
+        lc = (gcfg.get("exclusive_strength") or {}).get(str(elv))
+        if isinstance(ex, dict) and isinstance(lc, dict):
+            stats = lc.get("stats") or {}
+            out["atk"] += math.floor(_int(ex.get("atk_ratio")) / 10000.0 * _int(stats.get("atk_" + army_name)))
+            out["def"] += math.floor(_int(ex.get("def_ratio")) / 10000.0 * _int(stats.get("def_" + army_name)))
+            out["hp"] += math.floor(_int(ex.get("hp_ratio")) / 10000.0 * _int(stats.get("hp_" + army_name)))
+            out["satk"] += math.floor(_int(ex.get("atk_ratio")) / 10000.0 * _int(stats.get("atk_soldier_" + army_name)))
+            out["sdef"] += math.floor(_int(ex.get("def_ratio")) / 10000.0 * _int(stats.get("def_soldier_" + army_name)))
+            out["shp"] += math.floor(_int(ex.get("hp_ratio")) / 10000.0 * _int(stats.get("hp_soldier_" + army_name)))
+            out["exclusive"] = {"elv": elv, "pve_skill_id": _int(ex.get("pve_skill_id")),
+                                "pve_skill_level": _int(lc.get("pve_skill_level"))}
+    return out
+
+
+def _hero_skill_indexes(data: dict, hid: int, hcfg: dict, gear: dict) -> list[int]:
+    rows = (BE.get_config().raw.get("meta", {}).get("skill", {}).get("rows") or {})
+    h = (data.get("heroes") or {}).get(str(int(hid)))
+    out: list[int] = []
+    if isinstance(h, dict) and isinstance(h.get("skills"), list) and h["skills"]:
+        for sk in h["skills"]:
+            if not isinstance(sk, dict):
+                continue
+            sid = _int(sk.get("id"))
+            lv = max(1, min(5, _int(sk.get("lv"), 1) or 1))
+            bid = sid * 100 + lv
+            if sid > 0 and (str(bid) in rows or not rows) and bid not in out:
+                out.append(bid)
+    else:
+        for sid in (hcfg.get("skills") or []):
+            sid = _int(sid)
+            bid = sid * 100 + 1
+            if sid > 0 and str(bid) in rows and bid not in out:
+                out.append(bid)
+    ex = gear.get("exclusive") or {}
+    psid = _int(ex.get("pve_skill_id"))
+    plv = max(1, min(5, _int(ex.get("pve_skill_level"), 0)))
+    if psid > 0 and plv > 0:
+        bid = psid * 100 + plv
+        if str(bid) in rows and bid not in out:
+            out.append(bid)
+    if not out:
+        sid = _int(hcfg.get("skill_normal") or hcfg.get("skills", [0])[0] if hcfg.get("skills") else 0)
+        if sid > 0:
+            out.append(sid * 100 + 1)
+    return out
+
+
+def hero_battle_info(data: dict, hid: int, tech: dict | None = None) -> dict | None:
+    """Build a single hero's flat battle_unit dict + breakdown metadata.
+
+    Returns None if the hero is not owned or has no battle_config entry.
+    Soldier stats returned in ``soldier`` are per-spawned-soldier-unit values
+    (Client HeroData ``pve_troop_*``).
+    """
+    hid = _int(hid)
+    if hid <= 0:
+        return None
+    cfg = BE.get_config()
+    hcfg = cfg.heroes.get(str(hid))
+    h = (data.get("heroes") or {}).get(str(hid))
+    if not isinstance(hcfg, dict) or not isinstance(h, dict):
+        return None
+    lev_real = _int(h.get("lev"), 1) or 1
+    train_lev = _int(h.get("training_lev"))
+    eff_lev = max(lev_real, train_lev) if train_lev > 0 else lev_real
+    eff_lev = max(1, min(MAX_HERO_LEVEL, eff_lev))
+    star = max(0, min(MAX_STAR_LV, _int(h.get("star"))))
+    lrow = hero_level_row(eff_lev)
+    srow = hero_star_row(star)
+    army_t, army = _army_of_hero(hcfg)
+
+    def hratio(field):
+        return _int(hcfg.get(field)) / 100.0
+
+    # HeroData.CalAtrrValueByType
+    atk = (hratio("uplv_atk_ratio") * _int(lrow.get("atk_" + army))
+           + hratio("star_power_ratio") * _int(srow.get("atk_" + army)))
+    def_ = (hratio("uplv_def_ratio") * _int(lrow.get("def_" + army))
+            + hratio("star_def_ratio") * _int(srow.get("def_" + army)))
+    hp = (hratio("uplv_hp_ratio") * _int(lrow.get("hp_" + army))
+          + hratio("star_hp_ratio") * _int(srow.get("hp_" + army)))
+    satk = (hratio("uplv_soldier_atk_ratio") * _int(lrow.get("pve_troop_atk_" + army))
+            + hratio("star_soldier_atk_ratio") * _int(srow.get("pve_troop_atk_" + army)))
+    sdef = (hratio("uplv_soldier_def_ratio") * _int(lrow.get("pve_troop_def_" + army))
+            + hratio("star_soldier_def_ratio") * _int(srow.get("pve_troop_def_" + army)))
+    shp = (hratio("uplv_soldier_hp_ratio") * _int(lrow.get("pve_troop_hp_" + army))
+           + hratio("star_soldier_hp_ratio") * _int(srow.get("pve_troop_hp_" + army)))
+    base = {"atk": atk, "def": def_, "hp": hp, "satk": satk, "sdef": sdef, "shp": shp}
+
+    gear = _gear_bonus(data, hid, army)
+    atk += gear["atk"]; def_ += gear["def"]; hp += gear["hp"]
+    satk += gear["satk"]; sdef += gear["sdef"]; shp += gear["shp"]
+
+    # troop tech buffs apply to soldier stats only
+    if tech is None:
+        tech = _combat_bonuses(data)
+    arm_attr = ARMY_ATTR.get(army_t, "infantry")
+    def factor(attr: str) -> float:
+        v = _int(tech.get("%s_%s_increase" % (arm_attr, attr))) + _int(tech.get("soldier_%s_increase" % attr))
+        return 1.0 + max(-9000, v) / 10000.0
+
+    atk_f, def_f, hp_f = factor("atk"), factor("def"), factor("hp")
+    satk *= atk_f; sdef *= def_f; shp *= hp_f
+
+    # integer battle info fields (floor, fixed-point style)
+    hero = {
+        "cid": hid,
+        "atk": max(1, math.floor(atk + 1e-9)),
+        "def": max(0, math.floor(def_ + 1e-9)),
+        "hp": max(1, math.floor(hp + 1e-9)),
+        "atksp": _int(hcfg.get("attack_speed"), 1000) or 1000,
+        "movesp": _int(hcfg.get("speed"), 2000) or 2000,
+        "skills": _hero_skill_indexes(data, hid, hcfg, gear),
+    }
+    sid = _int(hcfg.get("battle_soldier_id"), 12001) or 12001
+    num = _int(lrow.get("pve_troop_num"))
+    if num <= 0:
+        num = DEFAULT_PVE_TROOP_NUM
+    num = max(0, min(10, num))
+    soldier = {
+        "cid": sid,
+        "num": num,
+        "atk": max(1, math.floor(satk + 1e-9)),
+        "def": max(1, math.floor(sdef + 1e-9)),
+        "hp": max(1, math.floor(shp + 1e-9)),
+        "atksp": _int(hcfg.get("pve_troop_attack_speed"), 1000) or 1000,
+        "movesp": _int(hcfg.get("pve_troop_speed"), 2000) or 2000,
+        "skills": [SOLDIER_SKILL.get(army_t, 100001)],
+    }
+    return {
+        "hid": hid, "level": eff_lev, "real_level": lev_real, "star": star,
+        "army_type": army_t, "army": army, "pve_troop_num": num,
+        "hero": hero, "soldier": soldier,
+        "breakdown": {
+            "base": {k: round(v, 3) for k, v in base.items()},
+            "gear": {k: (round(v, 3) if isinstance(v, float) else v)
+                     for k, v in gear.items() if k != "items"},
+            "gear_items": gear.get("items") or [],
+            "exclusive": gear.get("exclusive"),
+            "tech_atk_factor": round(atk_f, 6),
+            "tech_def_factor": round(def_f, 6),
+            "tech_hp_factor": round(hp_f, 6),
+        },
+    }
+
+
+def unit_from_hero(data: dict, hid: int, tech: dict | None = None,
+                   soldier_override: dict | None = None) -> dict | None:
+    """Entry for one formation slot: {'hero': ..., 'soldier': ...}."""
+    info = hero_battle_info(data, hid, tech)
+    if not info:
+        return None
+    entry = {"hero": copy.deepcopy(info["hero"]), "soldier": copy.deepcopy(info["soldier"])}
+    if isinstance(soldier_override, dict):
+        if "num" in soldier_override:
+            entry["soldier"]["num"] = max(0, min(10, _int(soldier_override.get("num"))))
+        for k in ("cid", "atk", "def", "hp", "atksp", "movesp"):
+            if k in soldier_override and soldier_override[k] is not None:
+                entry["soldier"][k] = _int(soldier_override[k])
+    if entry["soldier"].get("num", 0) <= 0:
+        entry.pop("soldier", None)
+    return entry
+
+
+def build_side(data: dict, hero_ids, tech: dict | None = None,
+               soldiers: dict | None = None) -> dict:
+    """Flat side map {slot_str: {hero, soldier}}. `hero_ids` may be list[5]
+    (index+1 = position) or list of positive ids packed into slots 1..n.
+    `soldiers` optionally maps slot int/str -> overrides dict."""
+    if tech is None:
+        tech = _combat_bonuses(data)
+    arr = list(hero_ids or [])
+    if len(arr) <= 5 and any(_int(h) <= 0 for h in arr) and len(arr) == 5:
+        slots = [(i + 1, _int(h)) for i, h in enumerate(arr) if _int(h) > 0]
+    else:
+        slots = [(i + 1, _int(h)) for i, h in enumerate(arr) if _int(h) > 0][:5]
+    out: dict = {}
+    for slot, hid in slots:
+        ov = None
+        if isinstance(soldiers, dict):
+            ov = soldiers.get(slot, soldiers.get(str(slot)))
+        ent = unit_from_hero(data, hid, tech, ov)
+        if ent:
+            out[str(slot)] = ent
+    return out
+
+
+def to_wire(flat: dict) -> dict:
+    """Flat battle_data -> proto battle_troops_info wire dict (nested)."""
+    wire = {
+        "seed": _int(flat.get("seed")),
+        "limit_time": _int(flat.get("limit_time"), DEFAULT_LIMIT_MS) or DEFAULT_LIMIT_MS,
+        "battle_type": _int(flat.get("battle_type"), 2),
+        "id": _int(flat.get("id"), 0),
+        "version": _int(flat.get("version"), 1) or 1,
+        "me": {}, "enemy": {},
+    }
+    for side in ("me", "enemy"):
+        src = flat.get(side) or {}
+        for k, ent in src.items():
+            if not isinstance(ent, dict) or not ent.get("hero"):
+                continue
+            pid = _int(k, 0) or (len(wire[side]) + 1)
+            tr = {"hero": copy.deepcopy(ent["hero"])}
+            if ent.get("soldier"):
+                tr["soldier"] = copy.deepcopy(ent["soldier"])
+            wire[side][str(pid)] = {"pid": pid, "unin_troops": tr}
+    return wire
+
+
+def wire_to_flat(wire: dict) -> dict:
+    """Proto wire battle_troops_info (as stored/decoded flat or nested) -> flat."""
+    flat = {
+        "seed": _int(wire.get("seed")),
+        "limit_time": _int(wire.get("limit_time"), DEFAULT_LIMIT_MS) or DEFAULT_LIMIT_MS,
+        "battle_type": _int(wire.get("battle_type"), 2),
+        "id": _int(wire.get("id"), 0),
+        "version": _int(wire.get("version"), 1) or 1,
+        "me": {}, "enemy": {},
+    }
+    for side in ("me", "enemy"):
+        src = wire.get(side) or {}
+        for k, v in src.items():
+            if not isinstance(v, dict):
+                continue
+            if "unin_troops" in v:
+                pid = _int(v.get("pid"), _int(k, 0)) or (len(flat[side]) + 1)
+                tr = v.get("unin_troops") or {}
+                ent = {}
+                if tr.get("hero"):
+                    ent["hero"] = copy.deepcopy(tr["hero"])
+                if tr.get("soldier"):
+                    ent["soldier"] = copy.deepcopy(tr["soldier"])
+            else:
+                pid = _int(k, 0) or (len(flat[side]) + 1)
+                ent = copy.deepcopy(v)
+            if ent.get("hero"):
+                flat[side][str(pid)] = ent
+    return flat
+
+
+def make_battle(me_flat: dict, enemy_flat: dict, *, seed: int,
+                battle_type: int = 2, limit_time: int = DEFAULT_LIMIT_MS,
+                battle_id: int = 0, version: int = 1) -> dict:
+    return {
+        "seed": _int(seed),
+        "limit_time": _int(limit_time, DEFAULT_LIMIT_MS) or DEFAULT_LIMIT_MS,
+        "battle_type": _int(battle_type, 2),
+        "id": _int(battle_id),
+        "version": _int(version, 1) or 1,
+        "me": me_flat or {},
+        "enemy": enemy_flat or {},
+    }
+
+
+def simulate(flat: dict, **kw) -> dict:
+    """Run the original client battle engine on flat battle data."""
+    res = BE.run_battle(flat, **kw)
+    return res
+
+
+def pawn_status_from_result(result: dict) -> list[dict]:
+    """battle pawn_status / endData list (unitIndex, remaining hp)."""
+    out = []
+    for e in result.get("end_data") or []:
+        idx = _int(e.get("index"))
+        hp = _int(e.get("hp"))
+        if hp > 0:
+            out.append({"index": idx, "hp": hp})
+    return out
+
+
+
+
+def tech_from_buff_pairs(pairs) -> dict:
+    """Convert arena_slg robot buff_pairs [buff_id,value,...] to attr->value."""
+    acfg = _load("alliance_tech_config.json")
+    buff_map = acfg.get("buff_map") or {}
+    out: dict = {}
+    arr = list(pairs or [])
+    for i in range(0, len(arr) - 1, 2):
+        bid = _int(arr[i]); val = _int(arr[i + 1])
+        if val == 0:
+            continue
+        meta = buff_map.get(str(bid))
+        if not isinstance(meta, dict) or meta.get("mode") != "boost":
+            continue
+        attr = str(meta.get("attr") or "")
+        if attr:
+            out[attr] = out.get(attr, 0) + val
+    return out
+
+
+def _split_counts(total: int, parts: int) -> list[int]:
+    total = max(0, _int(total)); parts = max(1, _int(parts))
+    base = total // parts
+    rem = total % parts
+    return [base + (1 if i < rem else 0) for i in range(parts)]
+
+
+
+def stage_enemy_side(stage_cfg: dict) -> dict:
+    """Decode explore_config stage monster_info into a flat enemy side.
+
+    monster_info groups of 4: [slot, hero_encoded, soldier_encoded, soldier_num]
+    where encoded = unit_id * 100 + level (same as AdventureRead.UnitID/MonsterLv).
+    Hero ids 50000..50073 use real hero_config/hero_level tables at the encoded
+    level; pure monster unit ids (59000..59004) have no hero stat table in the
+    client config, so their stats are a documented estimate derived from the
+    stage monster_level (estimated=True in metadata).
+    """
+    if not isinstance(stage_cfg, dict):
+        return {}
+    mi = list(stage_cfg.get("monster_info") or [])
+    mlv = max(1, _int(stage_cfg.get("monster_level"), 1))
+    out: dict = {}
+    for i in range(0, len(mi) - 3, 4):
+        pos = _int(mi[i]) or (i // 4 + 1)
+        hero_raw = _int(mi[i + 1]); sol_raw = _int(mi[i + 2]); sol_num = _int(mi[i + 3])
+        if hero_raw <= 0:
+            continue
+        hid = hero_raw // 100
+        lv = hero_raw % 100 or mlv
+        lv = max(1, min(MAX_HERO_LEVEL, lv))
+        pos = min(5, max(1, pos))
+        if str(hid) in BE.get_config().heroes:
+            fake = {"heroes": {str(hid): {"id": hid, "lev": lv, "star": 0,
+                                          "training_lev": 0, "elv": 0}}}
+            ent = unit_from_hero(fake, hid, {})
+            if not ent:
+                continue
+            if sol_raw > 0 and sol_num > 0:
+                st = (abs(sol_raw // 100) // 10000) or 1
+                ent["soldier"]["cid"] = 12000 + (st if st in (1, 2, 3) else 1)
+                ent["soldier"]["num"] = max(1, min(10, sol_num))
+                ent["soldier"]["skills"] = [SOLDIER_SKILL.get(st, 100001)]
+            else:
+                ent.pop("soldier", None)
+            out[str(pos)] = ent
+        else:
+            # estimated monster unit (no hero stat table): scale with stage level
+            atk = 28 + 9 * lv
+            def_ = 26 + 5 * lv
+            hp = 900 + 750 * lv
+            out[str(pos)] = {
+                "hero": {"cid": hid, "atk": atk, "def": def_, "hp": hp,
+                         "atksp": 1000, "movesp": 1500, "skills": [100001]},
+                "_estimated_monster": True,
+            }
+    return out
+
+
+
+def intel_enemy_side(event_cfg: dict) -> dict:
+    """Estimated PvE enemy for a war-intel event from intel_config pve rows.
+
+    intel_config.pve gives [monster_level, power] brackets; the client does not
+    expose per-monster battle stats, so atk/def/hp are derived from
+    monster_level/power (documented estimate, marked estimated in metadata).
+    """
+    cfg = _load("intel_config.json")
+    pve = cfg.get("pve") or []
+    pl = max(1, _int((event_cfg or {}).get("power_level"), 1))
+    row = pve[min(pl - 1, len(pve) - 1)] if pve else {"monster_level": 5, "power": 75063}
+    mlv = max(1, _int(row.get("monster_level"), 5))
+    power = max(1000, _int(row.get("power"), 75063))
+    atk = 12 + 4 * mlv
+    def_ = 8 + 2 * mlv
+    hp = max(200, int(power / 120))
+    return {"1": {"hero": {"cid": 59002, "atk": atk, "def": def_, "hp": hp,
+                           "atksp": 1000, "movesp": 1500, "skills": [100001]}}}
+
+def stage_is_estimated(stage_cfg: dict) -> bool:
+    mi = list((stage_cfg or {}).get("monster_info") or [])
+    for i in range(0, len(mi) - 3, 4):
+        raw = _int(mi[i + 1])
+        if raw > 0 and str(raw // 100) not in BE.get_config().heroes:
+            return True
+    return False
+
+def side_with_counts(data: dict, hero_pairs, counts: dict, tech: dict | None = None) -> dict:
+    """Build flat side from hero pairs and total troop counts per army type.
+
+    hero_pairs: [[pos, hid], ...] or list of hids.
+    counts: {1: shield_total, 2: spear_total, 3: archer_total} or
+            {"shield_count":..,"spear_count":..,"archer_count":..,"capacity":..}.
+    Troops of a type are split evenly across heroes of that type (first
+    heroes get the remainder). Each soldier entry gets
+    num = min(10, count) spawned units and per-unit atk/def/hp scaled by
+    count / num so the total squad attributes equal count * per-soldier stats.
+    (Unit-group split is an estimated projection of persisted troop counts
+    onto the client battle_troops_info num field, max 10 from team_formation.)
+    """
+    cfg = BE.get_config()
+    if tech is None:
+        tech = _combat_bonuses(data)
+    if isinstance(counts, dict) and "shield_count" in counts:
+        ct = {1: _int(counts.get("shield_count")), 2: _int(counts.get("spear_count")),
+              3: _int(counts.get("archer_count"))}
+    else:
+        ct = {1: _int((counts or {}).get(1) if isinstance(counts, dict) else 0),
+              2: _int((counts or {}).get(2) if isinstance(counts, dict) else 0),
+              3: _int((counts or {}).get(3) if isinstance(counts, dict) else 0)}
+
+    pairs: list[tuple[int, int]] = []
+    arr = list(hero_pairs or [])
+    if arr and isinstance(arr[0], (list, tuple)):
+        for p in arr:
+            try:
+                pos = _int(p[0]); hid = _int(p[1])
+            except Exception:
+                continue
+            if hid > 0:
+                pairs.append((pos if pos > 0 else len(pairs) + 1, hid))
+    else:
+        for i, h in enumerate(arr[:5], 1):
+            hid = _int(h)
+            if hid > 0:
+                pairs.append((i, hid))
+    if not pairs:
+        return {}
+
+    # group slots by army type
+    by_type: dict[int, list[int]] = {1: [], 2: [], 3: []}
+    valid: list[tuple[int, int, int]] = []
+    for pos, hid in pairs:
+        hcfg = cfg.heroes.get(str(hid))
+        if not isinstance(hcfg, dict):
+            continue
+        lt = _int(hcfg.get("leader_type"), 1) or 1
+        if lt not in by_type:
+            lt = 1
+        by_type[lt].append(len(valid))
+        valid.append((pos, hid, lt))
+    # distribute counts among heroes of the matching army type
+    alloc: dict[int, int] = {}
+    leftover = 0
+    for t, idxs in by_type.items():
+        cnt = ct.get(t, 0)
+        if not idxs:
+            leftover += cnt
+            continue
+        shares = _split_counts(cnt, len(idxs))
+        for idx, c in zip(idxs, shares):
+            alloc[idx] = c
+    # Troops of a type with no matching hero in the formation are folded into
+    # the first hero slot so the full allocated army still takes the field
+    # (battle_troops_info allows only one soldier type per hero slot).
+    if leftover > 0 and valid:
+        alloc[0] = alloc.get(0, 0) + leftover
+
+    out: dict = {}
+    for idx, (pos, hid, lt) in enumerate(valid):
+        info = hero_battle_info(data, hid, tech)
+        if not info:
+            continue
+        ent = {"hero": copy.deepcopy(info["hero"])}
+        cnt = alloc.get(idx, 0)
+        if cnt > 0:
+            base_sol = info["soldier"]
+            num = max(1, min(10, cnt))
+            scale = float(cnt) / float(num)
+            sol = copy.deepcopy(base_sol)
+            sol["cid"] = 12000 + lt
+            sol["num"] = num
+            sol["atk"] = max(1, math.floor(sol["atk"] * scale + 1e-9))
+            sol["def"] = max(1, math.floor(sol["def"] * scale + 1e-9))
+            sol["hp"] = max(1, math.floor(sol["hp"] * scale + 1e-9))
+            sol["skills"] = [SOLDIER_SKILL.get(lt, 100001)]
+            ent["soldier"] = sol
+        out[str(pos)] = ent
+    return out
+
+
+def robot_side_slg(robot: dict) -> dict:
+    """Build flat side from arena_slg_config robot hero_groups/soldier_groups."""
+    if not isinstance(robot, dict):
+        return {}
+    hg = robot.get("hero_groups") or []
+    sg = robot.get("soldier_groups") or []
+    heroes: dict = {}
+    pairs: list[list[int]] = []
+    for i, g in enumerate(hg):
+        if not isinstance(g, (list, tuple)) or len(g) < 3:
+            continue
+        hid = _int(g[0])
+        if hid <= 0:
+            continue
+        star = _int(g[1]); lv = max(1, min(MAX_HERO_LEVEL, _int(g[2], 1) or 1))
+        heroes[str(hid)] = {"id": hid, "lev": lv, "star": star, "training_lev": 0, "elv": 0}
+        pairs.append([i + 1, hid])
+    if not pairs:
+        return {}
+    counts = {1: 0, 2: 0, 3: 0}
+    for g in sg:
+        if not isinstance(g, (list, tuple)) or len(g) < 3:
+            continue
+        sid = _int(g[0]); cnt = _int(g[2])
+        t = (abs(sid) // 10000) or 0
+        if t in counts:
+            counts[t] += max(0, cnt)
+    fake = {"heroes": heroes}
+    tech = tech_from_buff_pairs(robot.get("buff_pairs") or [])
+    return side_with_counts(fake, pairs, counts, tech)
+
+def side_from_specs(specs, tech: dict | None = None) -> dict:
+    """Build a flat side from synthetic hero specs.
+
+    specs: list of (hid, lv, star) or dicts {hid, lv, star, training_lev?}.
+    Used for arena/robot defenders whose persisted state stores only
+    [hero_id, star, level] triples (no gear/tech in robot data).
+    """
+    out: dict = {}
+    for slot, sp in enumerate(specs or [], 1):
+        if slot > 5:
+            break
+        if isinstance(sp, dict):
+            hid = _int(sp.get("hid") or sp.get("id"))
+            lv = max(1, min(MAX_HERO_LEVEL, _int(sp.get("lv") or sp.get("lev"), 1) or 1))
+            star = max(0, min(MAX_STAR_LV, _int(sp.get("star"))))
+            tl = _int(sp.get("training_lev"))
+        else:
+            try:
+                hid = _int(sp[0]); lv = _int(sp[1], 1) or 1; star = _int(sp[2]); tl = 0
+            except Exception:
+                continue
+        if hid <= 0 or str(hid) not in BE.get_config().heroes:
+            continue
+        fake = {"heroes": {str(hid): {"id": hid, "lev": lv, "star": star,
+                                       "training_lev": tl, "elv": 0}}}
+        ent = unit_from_hero(fake, hid, tech if tech is not None else {})
+        if ent:
+            out[str(slot)] = ent
+    return out
+
+
+def side_from_show_info(show_info, tech: dict | None = None) -> dict:
+    """Arena robot config show_info [hero_id, star, level] triples -> side."""
+    specs = []
+    arr = list(show_info or [])
+    for i in range(0, len(arr) - 2, 3):
+        # show_info triples: [hero_id, star, level]
+        specs.append((arr[i], arr[i + 2], arr[i + 1]))  # (hid, lv, star)
+    return side_from_specs(specs, tech)
+
+
+def side_rating(side: dict) -> int:
+    """Deterministic side rating used to project power-only NPC targets."""
+    total = 0
+    for ent in (side or {}).values():
+        if not isinstance(ent, dict) or not ent.get("hero"):
+            continue
+        h = ent["hero"]
+        total += _int(h.get("atk")) * 3 + _int(h.get("def")) * 3 + _int(h.get("hp"))
+        s = ent.get("soldier")
+        if isinstance(s, dict):
+            n = _int(s.get("num"))
+            total += n * (_int(s.get("atk")) * 2 + _int(s.get("def")) * 2 + _int(s.get("hp")))
+    return int(total)
+
+
+def strongest_heroes(data: dict, limit: int = 5) -> list[int]:
+    cfg = BE.get_config()
+    tech = _combat_bonuses(data)
+    rows = []
+    for k, h in (data.get("heroes") or {}).items():
+        if not isinstance(h, dict):
+            continue
+        hid = _int(h.get("id") or k)
+        if str(hid) not in cfg.heroes:
+            continue
+        info = hero_battle_info(data, hid, tech)
+        if not info:
+            continue
+        hh = info["hero"]; ss = info["soldier"]
+        rating = hh["atk"] * 3 + hh["def"] * 3 + hh["hp"] + _int(ss.get("num")) * (
+            ss["atk"] * 2 + ss["def"] * 2 + ss["hp"])
+        rows.append((rating, _int(h.get("lev"), 1), _int(h.get("star")), hid))
+    rows.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
+    return [r[3] for r in rows[:limit]]
+
+
+def enemy_side_from_rating(rating: int, count: int = 3, cid: int = 59002,
+                           skills: list[int] | None = None, start_pos: int = 1) -> dict:
+    """Build a flat enemy side whose side_rating equals `rating` (estimated).
+
+    For NPC/building targets where server config only stores a scalar power,
+    the engine still resolves the battle from concrete unit stats: rating is
+    split across `count` units with atk = def = r/9, hp = r/3 per unit (so
+    3*atk + 3*def + hp = r)."""
+    n = max(1, min(5, _int(count, 3)))
+    per = max(9, _int(rating) // n)
+    x = max(1, per // 9)
+    hp = max(1, per - 6 * x)
+    out: dict = {}
+    for i in range(n):
+        pos = start_pos + i
+        if pos > 5:
+            break
+        out[str(pos)] = {"hero": {
+            "cid": _int(cid, 59002), "atk": x, "def": x, "hp": hp,
+            "atksp": 1000, "movesp": 1500,
+            "skills": list(skills) if skills else [100001],
+        }}
+    return out
+
+
+
+def mirror_enemy_side(template_side: dict, enemy_rating: int) -> dict:
+    """Scale a copy of the player's formation to a target side_rating.
+
+    Power-only NPC targets have no persisted formation in the client tables;
+    mirroring the player's unit layout avoids single-unit stat distortion and
+    lets the original engine resolve the fight from concrete scaled stats."""
+    base_r = max(1, side_rating(template_side))
+    scale = max(0.02, float(enemy_rating) / float(base_r))
+    out: dict = {}
+    for slot, ent in (template_side or {}).items():
+        if not isinstance(ent, dict) or not ent.get("hero"):
+            continue
+        h = dict(ent["hero"])
+        h["atk"] = max(1, int(round(_int(h.get("atk")) * scale)))
+        h["def"] = max(1, int(round(_int(h.get("def")) * scale)))
+        h["hp"] = max(1, int(round(_int(h.get("hp")) * scale)))
+        ne = {"hero": h}
+        s = ent.get("soldier")
+        if isinstance(s, dict):
+            ns = dict(s)
+            ns["atk"] = max(1, int(round(_int(ns.get("atk")) * scale)))
+            ns["def"] = max(1, int(round(_int(ns.get("def")) * scale)))
+            ns["hp"] = max(1, int(round(_int(ns.get("hp")) * scale)))
+            ne["soldier"] = ns
+        out[str(slot)] = ne
+    return out
+
+def side_from_soldier_list(data: dict, hero_pairs, soldier_list, tech: dict | None = None) -> dict:
+    """Build flat side from hero pairs and a soldier list [{id,count}] / {sid:count}."""
+    counts = {1: 0, 2: 0, 3: 0}
+    if isinstance(soldier_list, dict):
+        items = []
+        for k, v in soldier_list.items():
+            if isinstance(v, dict):
+                sid = _int(v.get("id") if v.get("id") is not None else k)
+                cnt = _int(v.get("count"))
+            else:
+                sid = _int(k); cnt = _int(v)
+            items.append((sid, cnt))
+    else:
+        items = []
+        for it in (soldier_list or []):
+            if isinstance(it, dict):
+                items.append((_int(it.get("id")), _int(it.get("count"))))
+            elif isinstance(it, (list, tuple)) and len(it) >= 2:
+                items.append((_int(it[0]), _int(it[1])))
+    for sid, cnt in items:
+        if cnt <= 0 or sid <= 0:
+            continue
+        t = (sid // 10000) or 1
+        if t in counts:
+            counts[t] += cnt
+    return side_with_counts(data, hero_pairs, counts, tech)
+
+
+def duel_with_power(data: dict, hero_ids, enemy_power: int, player_power: int | None = None,
+                    seed: int = 1, battle_type: int = 2, limit_time: int = 120000,
+                    battle_id: int = 0, soldiers=None, tech: dict | None = None,
+                    enemy_count: int = 3, enemy_cid: int = 59002,
+                    enemy_skills: list[int] | None = None) -> dict | None:
+    """Engine duel between the player's real lineup and a power-projected NPC.
+
+    If player_power > 0, enemy side_rating = player_side_rating * enemy_power /
+    player_power (preserves the configured power ratio). Otherwise enemy_power
+    is treated directly as a side_rating budget.
+    """
+    if tech is None:
+        tech = _combat_bonuses(data)
+    if soldiers is not None:
+        atk_side = side_from_soldier_list(data, hero_ids, soldiers, tech)
+    else:
+        atk_side = build_side(data, hero_ids, tech)
+    if not atk_side:
+        return None
+    if player_power and int(player_power) > 0:
+        # 0.92 projection factor: equal configured power slightly favors the
+        # player (power >= threshold rule); larger enemy power wins.
+        enemy_rating = max(9, int(round(side_rating(atk_side) * float(enemy_power)
+                                         / float(player_power) * 0.92)))
+    else:
+        enemy_rating = max(9, _int(enemy_power))
+    def_side = mirror_enemy_side(atk_side, enemy_rating)
+    flat = make_battle(atk_side, def_side, seed=seed, battle_type=battle_type,
+                       limit_time=limit_time, battle_id=battle_id)
+    eres = simulate(flat)
+    return {
+        "win": bool(eres["is_victory"]), "result": eres,
+        "flat": flat, "wire": to_wire(flat),
+        "enemy_rating": enemy_rating, "atk_rating": side_rating(atk_side),
+        "engine": "original_v1.35.46", "enemy_projected": True,
+    }
+
+def team_power(data: dict, hero_ids, tech: dict | None = None) -> int:
+    """Simple deterministic team rating from real built hero+soldier stats.
+
+    hero_power = atk*3 + def*3 + hp + soldier_num*(satk*2 + sdef*2 + shp)
+    (estimated ordering metric only; battle outcomes come from the engine)."""
+    if tech is None:
+        tech = _combat_bonuses(data)
+    total = 0
+    for hid in (hero_ids or []):
+        info = hero_battle_info(data, _int(hid), tech)
+        if not info:
+            continue
+        h, s = info["hero"], info["soldier"]
+        total += h["atk"] * 3 + h["def"] * 3 + h["hp"]
+        total += _int(s.get("num")) * (s["atk"] * 2 + s["def"] * 2 + s["hp"])
+    return int(total)

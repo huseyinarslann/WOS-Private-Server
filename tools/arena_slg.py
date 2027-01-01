@@ -1289,7 +1289,36 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
                             ("shield_count", "spear_count", "archer_count"))
         else:
             return {"code": E_COND, "reason": "bad_opponent_type"}
-        win = atk_power >= def_power
+        # --- original client battle engine (v1.35.46 logic port) ---
+        import battle_stats as _bs
+        rid = _int(a.get("next_report"), 781001)
+        atk_side = _bs.side_with_counts(st.data, atk_form.get("hero_ids"),
+                                        atk_form.get("soldier_setting"))
+        if otype == 1:
+            def_side = _bs.robot_side_slg(robot)
+        else:
+            def_side = _bs.side_with_counts(st.data, (def_form or {}).get("hero_ids"),
+                                            (def_form or {}).get("soldier_setting"))
+        engine_used = bool(atk_side and def_side)
+        engine_meta = None
+        battle_wire = None
+        if engine_used:
+            flat = _bs.make_battle(
+                atk_side, def_side, seed=rid, battle_type=5,
+                limit_time=120000, battle_id=rid,
+                version=int((st.data.get("misc") or {}).get("client_version") or 1))
+            eres = _bs.simulate(flat)
+            win = bool(eres["is_victory"])
+            battle_wire = _bs.to_wire(flat)
+            engine_meta = {
+                "engine": "original_v1.35.46", "seed": rid,
+                "time": int(eres.get("battle_time") or 0),
+                "frames": int(eres.get("frames") or 0),
+                "timeout": bool(eres.get("is_timeout")),
+                "end_data": eres.get("end_data") or [],
+            }
+        else:
+            win = atk_power >= def_power
         my_old = _int(a.get("score"), _int(sysc.get("default_score"), 1000))
         delta = _elo_delta(my_old, opp_score, win)
         my_new = max(0, my_old + delta)
@@ -1317,7 +1346,6 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
         pairs = row.get("victory_award" if win else "lose_award") or []
         granted = _arena.grant_pairs(st, pairs, "arena_slg_fight_%s" % ("win" if win else "lose"), rng)
         # report
-        rid = _int(a.get("next_report"), 781001)
         a["next_report"] = rid + 1
         revenged = False
         req_rid = _int(req.get("report_id"))
@@ -1350,6 +1378,15 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
         limit = max(1, _int(sysc.get("report_count_limit"), 50))
         if len(reports) > limit:
             del reports[:-limit]
+        battles = a.setdefault("battles", {})
+        battles[str(rid)] = {
+            "id": rid, "battle_data": battle_wire, "win": bool(win),
+            "engine": engine_meta, "atk_power": int(atk_power),
+            "def_power": int(def_power),
+        }
+        keep_ids = {str(_int(r.get("id"))) for r in reports if isinstance(r, dict)}
+        for stale in [k for k in battles if k not in keep_ids]:
+            battles.pop(stale, None)
         st.save()
         st.audit("arena_slg_fight", category="arena_slg",
                  before={"score": my_old, "rank": rank_old,
@@ -1365,7 +1402,7 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
                          "arena_type": _int(a.get("arena_type")),
                          "cross_groupid": _int(a.get("cross_groupid")),
                          "rewards": granted.get("rewards"),
-                         "revenge": revenged})
+                         "revenge": revenged, "battle": engine_meta})
         base_copy = base_out(a)
         report_copy = copy.deepcopy(report)
         fight_result = {

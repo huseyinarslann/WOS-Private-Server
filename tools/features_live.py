@@ -3059,72 +3059,149 @@ def tick(srv, conn, now: int | None = None):
                     except Exception:  # noqa: BLE001
                         pass
                 elif mtype in (2, 3, 20, 25, 100, 101):
-                    st.add_res(101, 5)
-                    st.add_res(102, 200)
-                    st.add_res(103, 200)
-                    st.note_resource_reason(101, "world_battle")
-                    st.note_resource_reason(102, "world_battle")
-                    st.note_resource_reason(103, "world_battle")
-                    m["battleresult"] = 1
-                    wound_pairs = _natural_battle_wounds(st, m, now)
-                    if wound_pairs:
-                        march_events.append(("wounded", mid, wound_pairs))
-                    if mtype == 3:
+                    # --- original client battle engine for world marches ---
+                    wb_win = True
+                    wb_meta = None
+                    if st.data.get("natural_start"):
                         try:
-                            import daily as _daily
-                            daily_updates.extend(_daily.add_progress(st, "defeat_polar_terror", 1, now))
-                            _daily.add_progress(st, "defeat_beast", 1, now)
+                            import battle_stats as _bs
+                            sq = m.get("squad_list") or {}
+                            hlist = []
+                            for hh in (sq.get("hero_id") or []):
+                                if isinstance(hh, dict):
+                                    hk = int(hh.get("k") or 0); hv = int(hh.get("v") or 0)
+                                    if hv > 0:
+                                        hlist.append([hk if hk > 0 else len(hlist) + 1, hv])
+                            slist = []
+                            for ss in (sq.get("soldier") or []):
+                                if isinstance(ss, dict):
+                                    sid = int(ss.get("id") or 0); cnt = int(ss.get("count") or 0)
+                                    if sid > 0 and cnt > 0:
+                                        slist.append({"id": sid, "count": cnt})
+                            atk_side = _bs.side_from_soldier_list(st.data, hlist, slist) if hlist else {}
+                            if atk_side:
+                                arating = max(1, _bs.side_rating(atk_side))
+                                if mtype in (3, 101):
+                                    mid_m = int(m.get("_monster_id") or 7100001)
+                                    mlv = mid_m - 7100000 if 7100001 <= mid_m <= 7100029 else 10
+                                    mlv = max(1, min(29, mlv))
+                                    enemy_rating = 700 * mlv * mlv
+                                elif mtype in (2, 100):
+                                    tlv = 30
+                                    try:
+                                        tobj = _find_world_obj(srv, ex, ey, 1) or {}
+                                        for vv in tobj.values():
+                                            if isinstance(vv, dict) and vv.get("lv") is not None:
+                                                tlv = int(vv.get("lv") or 30); break
+                                    except Exception:  # noqa: BLE001
+                                        tlv = 30
+                                    enemy_rating = max(100, int(arating * (0.45 + 0.03 * tlv)))
+                                elif mtype == 20:
+                                    enemy_rating = max(100, int(arating * 0.75))
+                                elif mtype in (25,):
+                                    enemy_rating = max(100, int(arating * 2.0))
+                                else:
+                                    enemy_rating = max(100, int(arating * 0.9))
+                                seed_wb = 960000 + ((int(mid) * 131 + mtype * 7) % 100000)
+                                flat_wb = _bs.make_battle(
+                                    atk_side, _bs.mirror_enemy_side(atk_side, enemy_rating),
+                                    seed=seed_wb, battle_type=2, limit_time=120000,
+                                    battle_id=int(mid))
+                                er_wb = _bs.simulate(flat_wb)
+                                wb_win = bool(er_wb["is_victory"])
+                                wb_meta = {
+                                    "engine": "original_v1.35.46", "seed": seed_wb,
+                                    "win": bool(wb_win),
+                                    "time": int(er_wb.get("battle_time") or 0),
+                                    "frames": int(er_wb.get("frames") or 0),
+                                    "timeout": bool(er_wb.get("is_timeout")),
+                                    "end_data": er_wb.get("end_data") or [],
+                                    "atk_rating": arating, "enemy_rating": int(enemy_rating),
+                                    "enemy_projected": True,
+                                }
+                        except Exception as _e:  # noqa: BLE001
+                            wb_meta = None
+                    m["_battle"] = wb_meta
+                    if not wb_win:
+                        m["battleresult"] = 2
+                        wound_pairs = _natural_battle_wounds(st, m, now)
+                        if wound_pairs:
+                            march_events.append(("wounded", mid, wound_pairs))
+                        if mtype in (2, 3, 20, 21, 100):
+                            march_events.append(("battle_mail", mid, {"x": ex, "y": ey, "type": mtype}))
+                        try:
+                            st.audit("world_battle_lost", category="world",
+                                     before={"march_id": int(mid), "type": int(mtype)},
+                                     after={"win": False}, detail={"battle": wb_meta})
+                        except Exception:  # noqa: BLE001
+                            pass
+                    else:
+                        st.add_res(101, 5)
+                        st.add_res(102, 200)
+                        st.add_res(103, 200)
+                        st.note_resource_reason(101, "world_battle")
+                        st.note_resource_reason(102, "world_battle")
+                        st.note_resource_reason(103, "world_battle")
+                        m["battleresult"] = 1
+                        wound_pairs = _natural_battle_wounds(st, m, now)
+                        if wound_pairs:
+                            march_events.append(("wounded", mid, wound_pairs))
+                        if mtype == 3:
+                            try:
+                                import daily as _daily
+                                daily_updates.extend(_daily.add_progress(st, "defeat_polar_terror", 1, now))
+                                _daily.add_progress(st, "defeat_beast", 1, now)
+                            except Exception:  # noqa: BLE001
+                                pass
+                            try:
+                                import firecrystal_week as _fcw
+                                fcweek_updates.extend(_fcw.on_daily_progress(
+                                    st, "defeat_polar_terror", 1, now))
+                            except Exception as _e:  # noqa: BLE001
+                                try:
+                                    srv.log("[firecrystal_week] polar hook failed: %r" % (_e,))
+                                except Exception:  # noqa: BLE001
+                                    pass
+                            try:
+                                import slg3_league as _slg3
+                                _slg3.on_hook(st, "defeat_polar_terror", 1, now)
+                            except Exception as _e:  # noqa: BLE001
+                                try:
+                                    srv.log("[slg3_league] polar hook failed: %r" % (_e,))
+                                except Exception:  # noqa: BLE001
+                                    pass
+                        try:
+                            import mobilization as _mob
+                            _mob.on_monster_kill(st, mtype, now)
                         except Exception:  # noqa: BLE001
                             pass
                         try:
-                            import firecrystal_week as _fcw
-                            fcweek_updates.extend(_fcw.on_daily_progress(
-                                st, "defeat_polar_terror", 1, now))
-                        except Exception as _e:  # noqa: BLE001
-                            try:
-                                srv.log("[firecrystal_week] polar hook failed: %r" % (_e,))
-                            except Exception:  # noqa: BLE001
-                                pass
-                        try:
-                            import slg3_league as _slg3
-                            _slg3.on_hook(st, "defeat_polar_terror", 1, now)
-                        except Exception as _e:  # noqa: BLE001
-                            try:
-                                srv.log("[slg3_league] polar hook failed: %r" % (_e,))
-                            except Exception:  # noqa: BLE001
-                                pass
-                    try:
-                        import mobilization as _mob
-                        _mob.on_monster_kill(st, mtype, now)
-                    except Exception:  # noqa: BLE001
-                        pass
-                    try:
-                        import frozen_soil as _fs
-                        _fs.on_monster_kill(st, mtype, now)
-                    except Exception:  # noqa: BLE001
-                        pass
-                    march_events.append(("resource", mid, [
-                        {"id": 102, "count": 200}, {"id": 103, "count": 200},
-                        {"id": 101, "count": 5}]))
-                    if mtype == 20:
-                        cap = _capture_capital(st, now)
-                        march_events.append(("capital_capture", mid, cap))
-                    if mtype == 21:
-                        tid = int(m.get("_tower_id") or 0)
-                        if tid:
-                            tws = w.setdefault("towers", {})
-                            tw = dict(tws.get(str(tid)) or {})
-                            tw.update({"state": 0, "aid": live_state.MOCK_AID,
-                                       "uid": MOCK_UID, "abbr": "MCKL",
-                                       "name": "MockLegion", "nick": st.data.get("nickname", "Dave"),
-                                       "flag": 1, "flag_bg": 2, "endtime": now + 3600})
-                            tws[str(tid)] = tw
-                            march_events.append(("tower_capture", mid, {"tower_id": tid, "x": ex, "y": ey}))
-                    if mtype == 3:
-                        march_events.append(("monster_anim", mid, {"x": ex, "y": ey, "win": True, "ts": now}))
-                        w.setdefault("monster_respawns", []).append({"x": ex, "y": ey, "at": now + 12})
-                    if mtype in (2, 3, 20, 21, 100):
-                        march_events.append(("battle_mail", mid, {"x": ex, "y": ey, "type": mtype}))
+                            import frozen_soil as _fs
+                            _fs.on_monster_kill(st, mtype, now)
+                        except Exception:  # noqa: BLE001
+                            pass
+                        march_events.append(("resource", mid, [
+                            {"id": 102, "count": 200}, {"id": 103, "count": 200},
+                            {"id": 101, "count": 5}]))
+                        if mtype == 20:
+                            cap = _capture_capital(st, now)
+                            march_events.append(("capital_capture", mid, cap))
+                        if mtype == 21:
+                            tid = int(m.get("_tower_id") or 0)
+                            if tid:
+                                tws = w.setdefault("towers", {})
+                                tw = dict(tws.get(str(tid)) or {})
+                                tw.update({"state": 0, "aid": live_state.MOCK_AID,
+                                           "uid": MOCK_UID, "abbr": "MCKL",
+                                           "name": "MockLegion", "nick": st.data.get("nickname", "Dave"),
+                                           "flag": 1, "flag_bg": 2, "endtime": now + 3600})
+                                tws[str(tid)] = tw
+                                march_events.append(("tower_capture", mid, {"tower_id": tid, "x": ex, "y": ey}))
+                        if mtype == 3:
+                            march_events.append(("monster_anim", mid, {"x": ex, "y": ey, "win": True, "ts": now}))
+                            w.setdefault("monster_respawns", []).append({"x": ex, "y": ey, "at": now + 12})
+                        if mtype in (2, 3, 20, 21, 100):
+                            march_events.append(("battle_mail", mid, {"x": ex, "y": ey, "type": mtype}))
                 elif mtype == 4:
                     pass
                 if mtype == 4:

@@ -1282,6 +1282,49 @@ def _city_power(b: dict, uid: int) -> int:
     return p if p > 0 else 1
 
 
+def _brawl_engine_duel(st, b: dict, m: dict, enemy_power: int, player_power: int,
+                        seed_salt: int = 0):
+    """Original battle engine duel from a brawl march's real squad."""
+    try:
+        import battle_stats as _bs
+        sq = m.get("squad_list") or {}
+        heroes = []
+        for h in sq.get("hero_id") or []:
+            if isinstance(h, dict):
+                k = _int(h.get("k")); v = _int(h.get("v"))
+                if v > 0:
+                    heroes.append([k if k > 0 else len(heroes) + 1, v])
+        soldiers = []
+        for s in sq.get("soldier") or []:
+            if isinstance(s, dict):
+                sid = _int(s.get("id")); cnt = _int(s.get("count"))
+                if sid > 0 and cnt > 0:
+                    soldiers.append({"id": sid, "count": cnt})
+        if not heroes:
+            return None
+        seed = 920000 + ((_int(m.get("id")) * 131 + _int(seed_salt)) % 100000)
+        duel = _bs.duel_with_power(st.data, heroes, _int(enemy_power), max(1, _int(player_power)),
+                                   seed=seed, battle_type=2, limit_time=120000,
+                                   battle_id=_int(m.get("id")), soldiers=soldiers or None,
+                                   enemy_count=3)
+        if duel is None:
+            return None
+        er = duel["result"]
+        meta = {
+            "engine": duel["engine"], "seed": seed, "win": bool(duel["win"]),
+            "time": int(er.get("battle_time") or 0),
+            "frames": int(er.get("frames") or 0),
+            "timeout": bool(er.get("is_timeout")),
+            "end_data": er.get("end_data") or [],
+            "atk_rating": duel["atk_rating"], "enemy_rating": duel["enemy_rating"],
+            "enemy_projected": True,
+        }
+        m["_battle"] = meta
+        return meta
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _apply_building_attack_locked(st, b: dict, uid: int, m: dict,
                                   bid: int, t: int, res: dict,
                                   self_attack: bool = False) -> None:
@@ -1303,7 +1346,16 @@ def _apply_building_attack_locked(st, b: dict, uid: int, m: dict,
         rng = _rng("bldbattle", b["match_serial"], bid, int(uid), cur_uid, t)
         atk_pow = _city_power(b, uid)
         def_pow = _city_power(b, cur_uid) * 1.15
-        if atk_pow * rng.uniform(0.85, 1.15) < def_pow:
+        _meta = None
+        if self_attack:
+            _meta = _brawl_engine_duel(st, b, m, def_pow, atk_pow, _int(bid) * 7 + _int(cur_uid))
+            if _meta is not None:
+                atk_pow = max(1, _int(m.get("_squad_cnt")) * 0 + atk_pow)
+        if _meta is not None:
+            lost = not bool(_meta["win"])
+        else:
+            lost = atk_pow * rng.uniform(0.85, 1.15) < def_pow
+        if lost:
             if self_attack:
                 wound = max(1, int(cnt * rng.uniform(0.04, 0.09)))
                 _wound_self_locked(b, min(350, wound), res, m.get("_sid"))
@@ -1443,6 +1495,9 @@ def _apply_self_city_attack_locked(st, b: dict, m: dict, t: int,
     atk = base
     dff = max(1, _int(target.get("power"), base))
     win = atk * rng.uniform(0.85, 1.15) >= dff
+    _meta = _brawl_engine_duel(st, b, m, dff, atk, _int(target.get("uid")))
+    if _meta is not None:
+        win = bool(_meta["win"])
     kills = rng.randint(250, 600) if win else rng.randint(60, 180)
     _add_score(b, b["self_uid"], "kill", kills, t)
     cnt = _int(m.get("_squad_cnt"), 1000)

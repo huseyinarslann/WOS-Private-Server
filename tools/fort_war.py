@@ -648,11 +648,35 @@ def _simulate_battle_locked(st, fw: dict, data: dict, fid: int, b: dict,
     power = _int(live_state.compute_power(data))
     npc_power = _monster_power(_int(fw.get("group_id"), 1), fid)
     npc_eff = int(npc_power * SOLO_NPC_SCALE)
+    battle_meta = None
     if owned_before:
         # already our fort; no Phaethon NPC to defeat (defense win)
         win = True
     else:
         win = power >= npc_eff and npc_eff > 0
+        # --- original client battle engine: strongest lineup vs projected NPC ---
+        try:
+            import battle_stats as _bs
+            _team = _bs.strongest_heroes(data)
+            _seed = 700000 + _int(fid) * 1000 + _int(fw.get("season"), 1) * 37 + _int(fw.get("phase"), 1)
+            _duel = _bs.duel_with_power(data, _team, npc_eff, power, seed=_seed,
+                                        battle_type=2, limit_time=120000,
+                                        battle_id=_int(fid), enemy_count=3)
+            if _duel is not None:
+                win = bool(_duel["win"])
+                _er = _duel["result"]
+                battle_meta = {
+                    "engine": _duel["engine"], "seed": _seed, "win": bool(win),
+                    "time": int(_er.get("battle_time") or 0),
+                    "frames": int(_er.get("frames") or 0),
+                    "timeout": bool(_er.get("is_timeout")),
+                    "end_data": _er.get("end_data") or [],
+                    "atk_rating": _duel["atk_rating"],
+                    "enemy_rating": _duel["enemy_rating"],
+                    "enemy_projected": True,
+                }
+        except Exception:  # noqa: BLE001
+            battle_meta = None
     # if no alliance snapshot (should not happen for applied), skip
     period = _period(fw)
     b["simulated"] = True
@@ -661,6 +685,8 @@ def _simulate_battle_locked(st, fw: dict, data: dict, fid: int, b: dict,
     b["npc_power"] = npc_power
     b["npc_effective"] = npc_eff
     b["player_power"] = power
+    if battle_meta is not None:
+        b["battle"] = battle_meta
     b["resolved_ts"] = int(now)
     fw["member_joined"].setdefault(str(fid), {})[str(uid)] = True
     player = str(data.get("nickname") or "Governor")

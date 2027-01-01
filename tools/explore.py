@@ -149,6 +149,51 @@ def h_begin_adventure_pve(srv, conn, req):
             a["hang_start_time"] = now
         st.save()
         hang = int(a.get("hang_start_time") or now)
+    # --- original battle engine: build real player vs stage monster battle ---
+    import battle_stats as _bs
+    fhd = req.get("fight_heros_data") or {}
+    raw_team = fhd.get("fight_heros") if isinstance(fhd, dict) else None
+    if isinstance(raw_team, dict):
+        raw_team = list(raw_team.values())
+    team = []
+    for h in (raw_team or []):
+        try:
+            hi = int(h if not isinstance(h, dict) else (h.get("v") or h.get("id") or 0))
+        except Exception:
+            hi = 0
+        if hi > 0:
+            team.append(hi)
+    if not team:
+        hs = []
+        for k, h in (st.data.get("heroes") or {}).items():
+            if isinstance(h, dict):
+                hs.append((int(h.get("lev") or 0), int(h.get("star") or 0), int(h.get("id") or k)))
+        hs.sort(key=lambda x: (-x[0], -x[1], x[2]))
+        team = [x[2] for x in hs[:5]]
+    atk_side = _bs.build_side(st.data, team)
+    def_side = _bs.stage_enemy_side(scfg)
+    if atk_side and def_side:
+        seed = cp * 1009 + 7
+        flat = _bs.make_battle(atk_side, def_side, seed=seed, battle_type=1,
+                               limit_time=120000, battle_id=cp, version=1)
+        eres = _bs.simulate(flat)
+        wire = _bs.to_wire(flat)
+        meta = {
+            "checkpoint": cp, "seed": seed, "win": bool(eres["is_victory"]),
+            "timeout": bool(eres.get("is_timeout")),
+            "time": int(eres.get("battle_time") or 0),
+            "frames": int(eres.get("frames") or 0),
+            "end_data": eres.get("end_data") or [],
+            "engine": "original_v1.35.46",
+            "monster_estimated": _bs.stage_is_estimated(scfg),
+            "heroes": team,
+        }
+        with st.lock:
+            a = adv(st.data)
+            a["pending_battle"] = {"checkpoint": cp, "battle_data": wire, "result": meta}
+            st.save()
+        return ok(code=0, battle_troops_info=wire, is_fast=False,
+                  hang_start_time=hang, clear_reward=[])
     return ok(code=0, battle_troops_info=features_live._battle_data(seed=cp * 1009 + 7, version=1),
               is_fast=False, hang_start_time=hang, clear_reward=[])
 
@@ -171,6 +216,18 @@ def h_end_adventure_pve(srv, conn, req):
             # already cleared: battle is still won but no reward is paid twice
             return ok(code=0, is_win=True, hang_start_time=int(a.get("hang_start_time") or now),
                       clear_reward=[])
+        pending = a.get("pending_battle")
+        battle_meta = None
+        if isinstance(pending, dict) and int(pending.get("checkpoint") or 0) == cp:
+            battle_meta = dict(pending.get("result") or {})
+            a.pop("pending_battle", None)
+        if battle_meta is not None and not battle_meta.get("win"):
+            st.save()
+            st.audit("exploration_battle_lost", category="exploration",
+                     before={"pass_checkpoint": passed}, after={"pass_checkpoint": passed},
+                     detail={"checkpoint": cp, "battle": battle_meta})
+            return ok(code=0, is_win=False,
+                      hang_start_time=int(a.get("hang_start_time") or now), clear_reward=[])
         items = grant_items(st, scfg.get("clear_reward") or [], "exploration_clear")
         a["pass_checkpoint"] = cp
         if not a.get("hang_start_time"):
@@ -179,7 +236,7 @@ def h_end_adventure_pve(srv, conn, req):
         st.save()
         st.audit("exploration_clear", category="exploration",
                  before={"pass_checkpoint": passed}, after={"pass_checkpoint": cp},
-                 detail={"reward": items})
+                 detail={"reward": items, "battle": battle_meta})
         hang = int(a.get("hang_start_time") or now)
         reslist = live_state.resource_list(st.data)
         bplist = live_state.backpack_list(st.data)

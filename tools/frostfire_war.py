@@ -1695,6 +1695,54 @@ def _start_collect_locked(st, fw: dict, wz: dict, data: dict, m: dict, target: d
     _ev_march_self_update(fw, wz, m)
 
 
+def _engine_frostfire_duel(data: dict, m: dict, my_power: int, target_power: int,
+                            seed_base: int) -> tuple[bool, dict | None]:
+    """Resolve a Frostfire march battle with the original client engine.
+
+    Uses the march's real hero/soldier formation vs a power-projected NPC
+    side (config only stores recommendPower / soldier count)."""
+    try:
+        import battle_stats as _bs
+        form = m.get("formation") or {}
+        heroes = []
+        for h in form.get("hero_id") or []:
+            if isinstance(h, dict):
+                k = _int(h.get("k")); v = _int(h.get("v"))
+            else:
+                continue
+            if v > 0:
+                heroes.append([k if k > 0 else len(heroes) + 1, v])
+        soldiers = []
+        for s in form.get("soldier") or []:
+            if isinstance(s, dict):
+                sid = _int(s.get("id") if s.get("id") is not None else s.get("k"))
+                cnt = _int(s.get("count") if s.get("count") is not None else s.get("v"))
+                if sid > 0 and cnt > 0:
+                    soldiers.append({"id": sid, "count": cnt})
+        if not heroes:
+            return True, None
+        seed = 880000 + (_int(seed_base) % 100000)
+        duel = _bs.duel_with_power(data, heroes, _int(target_power), max(1, _int(my_power)),
+                                   seed=seed, battle_type=2, limit_time=120000,
+                                   battle_id=_int(m.get("id")), soldiers=soldiers,
+                                   enemy_count=3)
+        if duel is None:
+            return my_power >= target_power > 0, None
+        er = duel["result"]
+        meta = {
+            "engine": duel["engine"], "seed": seed, "win": bool(duel["win"]),
+            "time": int(er.get("battle_time") or 0),
+            "frames": int(er.get("frames") or 0),
+            "timeout": bool(er.get("is_timeout")),
+            "end_data": er.get("end_data") or [],
+            "atk_rating": duel["atk_rating"], "enemy_rating": duel["enemy_rating"],
+            "enemy_projected": True,
+        }
+        return bool(duel["win"]), meta
+    except Exception:  # noqa: BLE001
+        return my_power >= target_power > 0, None
+
+
 def _resolve_arrival_locked(st, fw: dict, wz: dict, data: dict, m: dict, t: int) -> None:
     t = _int(t)
     mtype = _int(m.get("type"))
@@ -1727,7 +1775,8 @@ def _resolve_arrival_locked(st, fw: dict, wz: dict, data: dict, m: dict, t: int)
         mc = _monster(_int(mon.get("id"))) or {}
         target_power = _int(mc.get("recommendPower"))
         my_power = _formation_power(data, fw, wz, m, t)
-        win = my_power >= target_power > 0
+        win, battle_meta = _engine_frostfire_duel(data, m, my_power, target_power,
+                                                  _int(mon.get("id")) * 131 + _int(m.get("id")))
         mon["win"] = bool(win)
         mon["time"] = t
         mon["atk_point"] = _pt(origin["x"], origin["y"])
@@ -1752,14 +1801,16 @@ def _resolve_arrival_locked(st, fw: dict, wz: dict, data: dict, m: dict, t: int)
                      after={"win": True, "march": _int(m.get("id")),
                             "monster": _int(mon.get("id")), "xp": xp,
                             "skill_point": _int(fw.get("skill_point"))},
-                     detail={"power": my_power, "target_power": target_power})
+                     detail={"power": my_power, "target_power": target_power,
+                             "battle": battle_meta})
         else:
             _injure_heroes(fw, wz, data, m, t)
             _occ_skill_reward(fw, wz, m, False, t)
             st.audit("frostfire_war_patrol_battle", category="event", before={},
                      after={"win": False, "march": _int(m.get("id")),
                             "monster": _int(mon.get("id")), "xp": 0},
-                     detail={"power": my_power, "target_power": target_power})
+                     detail={"power": my_power, "target_power": target_power,
+                             "battle": battle_meta})
         _start_return_locked(fw, wz, m, t)
         _ev_march_self_update(fw, wz, m)
         return
@@ -1781,7 +1832,8 @@ def _resolve_arrival_locked(st, fw: dict, wz: dict, data: dict, m: dict, t: int)
             mc = _monster(mid) or {}
             target_power = _int(mc.get("recommendPower"))
             my_power = _formation_power(data, fw, wz, m, t)
-            win = my_power >= target_power > 0
+            win, battle_meta = _engine_frostfire_duel(data, m, my_power, target_power,
+                                                      _int(mid) * 137 + _int(m.get("id")))
             v["win"] = bool(win)
             v["time"] = t
             v["atk_point"] = _pt(origin["x"], origin["y"])
@@ -1795,7 +1847,8 @@ def _resolve_arrival_locked(st, fw: dict, wz: dict, data: dict, m: dict, t: int)
                 st.audit("frostfire_war_vein_battle", category="event", before={},
                          after={"win": False, "march": _int(m.get("id")),
                                 "vein": key, "guard": mid, "xp": 0},
-                         detail={"power": my_power, "target_power": target_power})
+                         detail={"power": my_power, "target_power": target_power,
+                                 "battle": battle_meta})
                 _start_return_locked(fw, wz, m, t)
                 _ev_march_self_update(fw, wz, m)
                 return
@@ -1806,7 +1859,8 @@ def _resolve_arrival_locked(st, fw: dict, wz: dict, data: dict, m: dict, t: int)
                      after={"win": True, "march": _int(m.get("id")), "vein": key,
                             "guard": mid, "xp": 0,
                             "drops": [{"point": d["point"], "count": d["count"]} for d in drops]},
-                     detail={"power": my_power, "target_power": target_power})
+                     detail={"power": my_power, "target_power": target_power,
+                             "battle": battle_meta})
             _start_collect_locked(st, fw, wz, data, m, v, _int(v.get("id")), t, False)
             return
         # unguarded, free vein -> occupy and start collecting

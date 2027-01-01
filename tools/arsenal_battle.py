@@ -560,15 +560,42 @@ def _arrive_march(mod, st, sw: dict, m: dict, now: int, pushes: list) -> None:
         return
     if aid == ea or (aid <= 0 and _int(b.get("control_aid"), 0) == 0):
         win = True
+        battle_meta = None
         if aid == ea:
             win = bool(m.get("mass")) or _int(m.get("power"), MARCH_POWER) >= _int(b.get("def_power"), 0)
+            if not m.get("mass"):
+                # --- original client battle engine vs projected enemy garrison ---
+                try:
+                    import battle_stats as _bs
+                    _team = _bs.strongest_heroes(st.data)
+                    _seed = 940000 + (_int(b.get("id")) * 131 + _int(mid) * 7) % 100000
+                    _duel = _bs.duel_with_power(st.data, _team, _int(b.get("def_power"), 0),
+                                                max(1, _int(m.get("power"), MARCH_POWER)),
+                                                seed=_seed, battle_type=2, limit_time=120000,
+                                                battle_id=_int(mid), enemy_count=3)
+                    if _duel is not None:
+                        win = bool(_duel["win"])
+                        _er = _duel["result"]
+                        battle_meta = {
+                            "engine": _duel["engine"], "seed": _seed, "win": bool(win),
+                            "time": int(_er.get("battle_time") or 0),
+                            "frames": int(_er.get("frames") or 0),
+                            "timeout": bool(_er.get("is_timeout")),
+                            "end_data": _er.get("end_data") or [],
+                            "atk_rating": _duel["atk_rating"],
+                            "enemy_rating": _duel["enemy_rating"],
+                            "enemy_projected": True,
+                        }
+                except Exception:  # noqa: BLE001
+                    battle_meta = None
         if not win:
             m["state"] = ST_RETURNING
             m["endtime"] = int(now) + max(1, _int(m.get("travel"), 1))
             st.audit("%s_building_battle_lost" % pref, category="activities",
                      before={"building": b["id"], "aid": aid},
                      after={"building": b["id"], "aid": aid, "result": "lose"},
-                     detail={"march_id": mid, "def_power": _int(b.get("def_power")), "ts": int(now)})
+                     detail={"march_id": mid, "def_power": _int(b.get("def_power")),
+                             "battle": battle_meta, "ts": int(now)})
             pushes.append(("notify_world_march_update", {"march": m, "kid": live_state.WORLD_KID}))
             return
         m["state"] = ST_WORKING
@@ -582,7 +609,8 @@ def _arrive_march(mod, st, sw: dict, m: dict, now: int, pushes: list) -> None:
             st.audit("%s_building_battle_won" % pref, category="activities",
                      before={"building": b["id"], "aid": ea},
                      after={"building": b["id"], "aid": 0, "result": "win"},
-                     detail={"march_id": mid, "mass": bool(m.get("mass")), "ts": int(now),
+                     detail={"march_id": mid, "mass": bool(m.get("mass")),
+                             "battle": battle_meta, "ts": int(now),
                              "estimated": True})
         ctrl = _control_secs(mod, sw, _int(b.get("type")))
         b["control_aid"] = mod.MOCK_AID

@@ -2172,6 +2172,34 @@ def h_plunder_fight(srv, conn, req):
         tpower = _int(e.get("power"))
         win = apower >= max(1, tpower)
         rid = _int(s.get("next_record_id"), 1)
+        battle_meta = None
+        # --- original client battle engine: real lineup vs projected escort guard ---
+        try:
+            import battle_stats as _bs
+            _arr = [0, 0, 0, 0, 0]
+            for _pos, _hid in hero_pairs[:5]:
+                if 1 <= _pos <= 5:
+                    _arr[_pos - 1] = _hid
+            _ids = [h for h in _arr if h > 0]
+            _seed = 900000 + (rid % 100000)
+            _duel = _bs.duel_with_power(st.data, _arr, max(1, tpower), max(1, apower),
+                                        seed=_seed, battle_type=2, limit_time=120000,
+                                        battle_id=rid, enemy_count=3)
+            if _duel is not None:
+                win = bool(_duel["win"])
+                _er = _duel["result"]
+                battle_meta = {
+                    "engine": _duel["engine"], "seed": _seed, "win": bool(win),
+                    "time": int(_er.get("battle_time") or 0),
+                    "frames": int(_er.get("frames") or 0),
+                    "timeout": bool(_er.get("is_timeout")),
+                    "end_data": _er.get("end_data") or [],
+                    "atk_rating": _duel["atk_rating"],
+                    "enemy_rating": _duel["enemy_rating"],
+                    "enemy_projected": True,
+                }
+        except Exception:  # noqa: BLE001
+            battle_meta = None
         s["next_record_id"] = rid + 1
         stolen_b: list[dict] = []
         stolen_r: list[dict] = []
@@ -2276,7 +2304,7 @@ def h_plunder_fight(srv, conn, req):
                          "target_power": tpower, "stolen_basis": stolen_b,
                          "stolen_random": stolen_r, "granted": grant_out,
                          "heroes": [{"k": p, "v": hid} for p, hid in hero_pairs],
-                         "estimated": True})
+                         "battle": battle_meta, "estimated": True})
         resp_items = {"plundered_basis_items": stolen_b,
                       "plundered_random_items": stolen_r, "expert_items": {}}
         pl_count_resp = pl_count
