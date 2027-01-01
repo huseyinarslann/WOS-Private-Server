@@ -95,6 +95,7 @@ import target_integral  # noqa: E402,F401  (Target Integral / Development 2-day 
 import thanksgiving_sign  # noqa: E402,F401  (Thanksgiving Seven Days / CommonSevenDays sign-in 2905001..2905004)
 import festival_turntable  # noqa: E402,F401  (Festival Turntable 2951001..2951008, activity_type 2951)
 import pitch_pot  # noqa: E402,F401  (Pitch Pot / Pot of Fortune 2436001/2436003, activity_type 2436)
+import slot_matrix  # noqa: E402,F401  (Slot Matrix 2966002/2966004, activity_type 2966)
 import daily_activity  # noqa: E402,F401  (Vision of Dawn / Daily Task Activity 2414001/2414002)
 import puzzle  # noqa: E402,F401  (Tundra Album / Puzzle: permanent collection feature)
 import fort_war  # noqa: E402,F401  (Fortress / Fort War PivotFight 8-week season)
@@ -708,6 +709,15 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
     except Exception as _e:  # noqa: BLE001
         print("[pitch_pot init] failed: %r" % (_e,), flush=True)
         pitch_pot_pushes = []
+    # Slot Matrix (activity_type 2966, 2966002/2966004):
+    # read-only notify_slot_matrix_info during the estimated 7-day window
+    # (server cycle days 8..14; day-1..7 accounts stay on baseline).
+    slot_matrix_pushes = []
+    try:
+        slot_matrix_pushes = slot_matrix.init_pushes(state, now)
+    except Exception as _e:  # noqa: BLE001
+        print("[slot_matrix init] failed: %r" % (_e,), flush=True)
+        slot_matrix_pushes = []
     # Vision of Dawn / Daily Task Activity (2414001 early / 2414002 FC age):
     # read-only notify_daily_task_activity_info during the estimated 3-day
     # window (server days 2..4 of each 28-day cycle; fresh day-1 accounts stay
@@ -859,6 +869,7 @@ def make_init_pushes(now: int, state=None) -> list[tuple[str, dict]]:
         *thanksgiving_sign_pushes,
         *festival_turntable_pushes,
         *pitch_pot_pushes,
+        *slot_matrix_pushes,
         *daily_activity_pushes,
         *puzzle_pushes,
         *fort_pushes,
@@ -1773,6 +1784,11 @@ class MockServer:
                 pitch_pot.tick(self, conn, now)
             except Exception as e:  # noqa: BLE001
                 self.log("[pitch_pot tick] failed: %r" % (e,))
+
+            try:
+                slot_matrix.tick(self, conn, now)
+            except Exception as e:  # noqa: BLE001
+                self.log("[slot_matrix tick] failed: %r" % (e,))
 
             try:
                 daily_activity.tick(self, conn, now)
