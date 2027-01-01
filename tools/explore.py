@@ -176,6 +176,7 @@ def h_begin_adventure_pve(srv, conn, req):
         seed = cp * 1009 + 7
         flat = _bs.make_battle(atk_side, def_side, seed=seed, battle_type=1,
                                limit_time=120000, battle_id=cp, version=1)
+        _bs.attach_expert_effect_map(flat, st.data)
         eres = _bs.simulate(flat)
         wire = _bs.to_wire(flat)
         meta = {

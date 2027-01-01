@@ -3107,6 +3107,7 @@ def tick(srv, conn, now: int | None = None):
                                     atk_side, _bs.mirror_enemy_side(atk_side, enemy_rating),
                                     seed=seed_wb, battle_type=2, limit_time=120000,
                                     battle_id=int(mid))
+                                _bs.attach_expert_effect_map(flat_wb, st.data)
                                 er_wb = _bs.simulate(flat_wb)
                                 wb_win = bool(er_wb["is_victory"])
                                 wb_meta = {

@@ -127,9 +127,14 @@ Documented limits (kept honest, not faked):
     and opponents are the same config robots.
   * regular explore arena cross-server mode (arena_type 2, explore rank
     types 3/4 settlement) is a separate subsystem and not changed here.
-  * battle_report statistics/skill_change_infos/battle_buff/ext_soldier_skills
-    are empty (skill-cast statistics and skill casualty-modifier logs are not
-    tracked by the engine port yet).
+  * battle_report statistics/battle_buff are filled from the engine run:
+    statistics = per-side skill cast count + direct judge damage/heal value
+    (stat_type 1); battle_buff = buffs actually applied to each side's
+    soldier groups (soldier_type -> buff id/level).  skill_change_infos
+    (casualty conversion skills) and ext_soldier_skills (soldier star/refine
+    skills; no such state is tracked) stay empty.  battle_troops_info wire
+    carries me_expert_effect_map from active state experts (extended proto
+    fields; expression info stays empty - no expression state).
   * legacy non-natural fixtures delegate to the previous handlers unchanged.
 """
 from __future__ import annotations
@@ -1485,6 +1490,7 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
                 atk_side, def_side, seed=rid, battle_type=5,
                 limit_time=120000, battle_id=rid,
                 version=int((st.data.get("misc") or {}).get("client_version") or 1))
+            _bs.attach_expert_effect_map(flat, st.data)
             eres = _bs.simulate(flat, with_units=True)
             win = bool(eres["is_victory"])
             battle_wire = _bs.to_wire(flat)

@@ -1448,6 +1448,10 @@ class UnitBuffManager:
 
     def AddCommonBuff(self, buff):
         self._allBuffs.append(buff)
+        try:
+            self.BLMain.record_buff(buff)
+        except Exception:
+            pass
         if buff.GetTriggerType() == D.BTRIG_ALWAYS_CHECK:
             self.CheckBuffExecute(buff)
         bt = buff.buffType
@@ -2165,11 +2169,15 @@ class Judge:
                               tgt=target.unitIndex, judge=self._judgeIndex, delta=delta,
                               isCommonAttack=1 if self._skillIsCommonAttack else 0)
             ret = target.ChangeHp(delta, self._judgeIndex, self._judgeCount, is_damage, self._skillIsCommonAttack, unit)
+            if ret is not None and ret != 0 and self._skill is not None:
+                self.BLMain.record_skill_value(self._skill, -ret if ret < 0 else ret)
             if ret and ret < 0:
                 has, scale = self._sourceUnitBuffManager.GetSuckBloodInfo()
                 if has:
                     heal = _ceil(fmul(-ret, scale))
-                    unit.ChangeHp(heal, None, None, False, False, unit)
+                    hret = unit.ChangeHp(heal, None, None, False, False, unit)
+                    if self._skill is not None and hret is not None and hret > 0:
+                        self.BLMain.record_skill_value(self._skill, hret)
         else:
             target.ChangeHp(None, self._judgeIndex, self._judgeCount, False, self._skillIsCommonAttack, unit)
         if self._buffAddCount < self._buffAddCountLimit and self._buffs:
@@ -2222,7 +2230,9 @@ class Judge:
     def CheckSpecialChangeValue(self, target) -> bool:
         if self._specialChangeValue is not None:
             v = self._specialChangeValue
-            target.ChangeHp(v, self._judgeIndex, self._judgeCount, v < 0, self._skillIsCommonAttack, self._sourceUnit)
+            ret = target.ChangeHp(v, self._judgeIndex, self._judgeCount, v < 0, self._skillIsCommonAttack, self._sourceUnit)
+            if ret is not None and ret != 0 and self._skill is not None:
+                self.BLMain.record_skill_value(self._skill, -ret if ret < 0 else ret)
             return True
         return False
 
@@ -4571,6 +4581,8 @@ class BattleMain:
         self.trace = None
         self.events = []
         self.kill_log = []
+        self.skill_stats = {}
+        self.buff_stats = {}
 
     def event(self, name, **fields):
         if self.trace is not None:
@@ -4627,8 +4639,56 @@ class BattleMain:
 
     # message hooks (client notifications are visual; logic listeners are
     # handled directly in Unit/Buff code)
+    def record_skill_cast(self, skill):
+        if skill is None:
+            return
+        try:
+            unit = skill._unit
+            sid = int(skill._skillId or 0)
+            if unit is None or sid <= 0:
+                return
+            side = "enemy" if unit.isEnemy else "me"
+            d = self.skill_stats.setdefault(side, {}).setdefault(sid, {"count": 0, "value": 0})
+            d["count"] += 1
+        except Exception:
+            pass
+
+    def record_skill_value(self, skill, delta):
+        if skill is None or not delta:
+            return
+        try:
+            unit = skill._unit
+            sid = int(skill._skillId or 0)
+            if unit is None or sid <= 0:
+                return
+            side = "enemy" if unit.isEnemy else "me"
+            d = self.skill_stats.setdefault(side, {}).setdefault(sid, {"count": 0, "value": 0})
+            d["value"] += int(delta)
+        except Exception:
+            pass
+
+    def record_buff(self, buff):
+        try:
+            unit = buff._unit
+            if unit is None or unit.isHero:
+                return
+            cid = int(unit.unitId or 0)
+            st = cid - 12000 if 12001 <= cid <= 12003 else 0
+            if st not in (1, 2, 3):
+                return
+            bid = int(buff._id or 0)
+            if bid <= 0:
+                return
+            lv = int(getattr(buff, "buffLevel", 0) or 0)
+            side = "enemy" if unit.isEnemy else "me"
+            d = self.buff_stats.setdefault(side, {}).setdefault(st, {})
+            if bid not in d or int(d[bid]) < lv:
+                d[bid] = lv
+        except Exception:
+            pass
+
     def msg_skill_cast(self, skill):
-        pass
+        self.record_skill_cast(skill)
 
     def msg_buff_execute(self, buff):
         pass
@@ -4657,6 +4717,8 @@ class BattleMain:
         self.is_auto_fight = True
         self.end_data = None
         self.kill_log = []
+        self.skill_stats = {}
+        self.buff_stats = {}
         self.battle_type = int(battle.get("battle_type") or 0)
         self.battle_id = int(battle.get("id") or 0)
         self.version = int(battle.get("version") or 0)
@@ -4731,6 +4793,13 @@ def run_battle(battle: dict, cfg: BattleConfig | None = None, with_units: bool =
         "seed": main.seed,
         "end_data": [{"index": int(e["index"]), "hp": int(e["hp"])} for e in (end or [])],
         "kill_events": [[int(k), int(v)] for k, v in (getattr(main, "kill_log", None) or [])],
+        "skill_stats": {side: {int(sid): {"count": int(v.get("count") or 0),
+                                         "value": int(v.get("value") or 0)}
+                               for sid, v in (d or {}).items()}
+                        for side, d in (getattr(main, "skill_stats", None) or {}).items()},
+        "buff_stats": {side: {int(st): {int(b): int(lv) for b, lv in (bd or {}).items()}
+                              for st, bd in (d or {}).items()}
+                       for side, d in (getattr(main, "buff_stats", None) or {}).items()},
     }
     if with_units:
         units = []

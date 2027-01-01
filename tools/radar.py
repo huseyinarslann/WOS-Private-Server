@@ -682,6 +682,7 @@ def h_intel_start(srv, conn, req):
         seed = event_id * 1009 + eid
         flat = _bs.make_battle(atk_side, def_side, seed=seed, battle_type=1,
                                limit_time=120000, battle_id=eid, version=1)
+        _bs.attach_expert_effect_map(flat, st.data)
         eres = _bs.simulate(flat)
         wire = _bs.to_wire(flat)
         meta = {

@@ -409,6 +409,10 @@ def to_wire(flat: dict) -> dict:
             if ent.get("soldier"):
                 tr["soldier"] = copy.deepcopy(ent["soldier"])
             wire[side][str(pid)] = {"pid": pid, "unin_troops": tr}
+    for extra in ("me_expert_effect_map", "enemy_expert_effect_map",
+                  "me_expression_info", "enemy_expression_info"):
+        if flat.get(extra):
+            wire[extra] = copy.deepcopy(flat[extra])
     return wire
 
 
@@ -440,6 +444,10 @@ def wire_to_flat(wire: dict) -> dict:
                 ent = copy.deepcopy(v)
             if ent.get("hero"):
                 flat[side][str(pid)] = ent
+    for extra in ("me_expert_effect_map", "enemy_expert_effect_map",
+                  "me_expression_info", "enemy_expression_info"):
+        if wire.get(extra):
+            flat[extra] = copy.deepcopy(wire[extra])
     return flat
 
 
@@ -962,7 +970,8 @@ def duel_with_power(data: dict, hero_ids, enemy_power: int, player_power: int | 
                     battle_id: int = 0, soldiers=None, tech: dict | None = None,
                     enemy_count: int = 3, enemy_cid: int = 59002,
                     enemy_skills: list[int] | None = None,
-                    with_units: bool = False) -> dict | None:
+                    with_units: bool = False,
+                    expert_effect_map: list | None = None) -> dict | None:
     """Engine duel between the player's real lineup and a power-projected NPC.
 
     If player_power > 0, enemy side_rating = player_side_rating * enemy_power /
@@ -990,6 +999,13 @@ def duel_with_power(data: dict, hero_ids, enemy_power: int, player_power: int | 
     def_side = mirror_enemy_side(atk_side, enemy_rating)
     flat = make_battle(atk_side, def_side, seed=seed, battle_type=battle_type,
                        limit_time=limit_time, battle_id=battle_id)
+    if expert_effect_map is None:
+        try:
+            expert_effect_map = expert_effect_map_from_state(data)
+        except Exception:  # noqa: BLE001
+            expert_effect_map = None
+    if expert_effect_map:
+        flat["me_expert_effect_map"] = copy.deepcopy(expert_effect_map)
     eres = simulate(flat, with_units=with_units)
     return {
         "win": bool(eres["is_victory"]), "result": eres,
@@ -1094,6 +1110,45 @@ def hero_recon_info(data: dict, hid: int, idx: int = 0) -> dict | None:
     return out
 
 
+def expert_effect_map_from_state(data: dict) -> list[dict]:
+    """Active state experts -> proto team_effect_map list for the extended
+    battle_troops_info expert effect fields.
+
+    Real state experts (level > 0) and their learned skills (lv > 0) are
+    grouped under effect_type 1; the client table does not define the
+    effect_type categories, so the single group is an estimated grouping."""
+    out = []
+    for k, e in (data.get("experts") or {}).items():
+        if str(k) == "system" or not isinstance(e, dict):
+            continue
+        if _int(e.get("level")) <= 0:
+            continue
+        skills = []
+        for skid, sk in (e.get("skills") or {}).items():
+            if isinstance(sk, dict) and _int(sk.get("lv")) > 0:
+                skills.append({"id": _int(sk.get("id") or skid),
+                               "info": {"lv": _int(sk.get("lv"))}})
+        if not skills:
+            continue
+        skills.sort(key=lambda s: s["id"])
+        out.append({"expert_id": _int(e.get("id") or k), "skills": skills})
+    out.sort(key=lambda x: x["expert_id"])
+    if not out:
+        return []
+    return [{"effect_type": 1, "effect_map": out}]
+
+
+def attach_expert_effect_map(flat: dict, data: dict) -> dict:
+    """Set flat["me_expert_effect_map"] from active state experts (if any)."""
+    try:
+        em = expert_effect_map_from_state(data)
+        if em:
+            flat["me_expert_effect_map"] = em
+    except Exception:  # noqa: BLE001
+        pass
+    return flat
+
+
 def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
                          flat: dict, result: dict, atk_meta: dict, def_meta: dict,
                          point: dict | None = None) -> dict:
@@ -1161,6 +1216,40 @@ def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
 
     atk_rows = collect("me", 1, atk_meta)
     def_rows = collect("enemy", 6, def_meta)
+    skill_stats = result.get("skill_stats") or {}
+    buff_stats = result.get("buff_stats") or {}
+
+    def _statistics_for(flat_key):
+        d = skill_stats.get(flat_key) or {}
+        rows_s = []
+        for sid_k in sorted(d.keys(), key=lambda x: _int(x)):
+            v = d[sid_k] or {}
+            cnt = _int(v.get("count"))
+            val = _int(v.get("value"))
+            if cnt <= 0 and val <= 0:
+                continue
+            rows_s.append({"skillid": _int(sid_k),
+                           "stat": {"count": cnt, "value": val}})
+        if not rows_s:
+            return []
+        return [{"stat_type": 1, "map": rows_s}]
+
+    def _battle_buff_for(flat_key):
+        d = buff_stats.get(flat_key) or {}
+        out_b = []
+        for st_k in sorted(d.keys(), key=lambda x: _int(x)):
+            st = _int(st_k)
+            if st not in (1, 2, 3):
+                continue
+            bl = []
+            for bid_k, lv in (d[st_k] or {}).items():
+                bid = _int(bid_k)
+                if bid > 0:
+                    bl.append({"id": bid, "lv": _int(lv)})
+            bl.sort(key=lambda b: b["id"])
+            if bl:
+                out_b.append({"soldier_type": st, "buffs": bl})
+        return out_b
     team_side = {}
     team_weights = {}
     for r in atk_rows:
@@ -1183,7 +1272,7 @@ def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
             continue  # hero victim: hero defeat is not a troop kill
         kills_by_team[kt] = kills_by_team.get(kt, 0) + int(w)
 
-    def build_side(rows, meta):
+    def build_side(rows, meta, flat_key):
         groups: dict[int, dict] = {}
         member_loss_power = 0
         for r in rows:
@@ -1247,18 +1336,24 @@ def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
             "expert_list": meta.get("experts") or [],
             "ext_soldier_skills": meta.get("ext_soldier_skills") or [],
         }
+        stats_out = _statistics_for(flat_key)
+        if not stats_out:
+            stats_out = meta.get("statistics") or []
+        buffs_out = _battle_buff_for(flat_key)
+        if not buffs_out:
+            buffs_out = meta.get("battle_buff") or []
         side = {
             "formations": [member],
             "buff": meta.get("buff") or [],
             "buff_provider_idx": _int(meta.get("buff_provider_idx"), 1) or 1,
-            "statistics": meta.get("statistics") or [],
-            "skill_change_infos": [],
-            "battle_buff": [],
+            "statistics": stats_out,
+            "skill_change_infos": meta.get("skill_change_infos") or [],
+            "battle_buff": buffs_out,
         }
         return side, ov
 
-    atk_side, atk_ov = build_side(atk_rows, atk_meta)
-    def_side, def_ov = build_side(def_rows, def_meta)
+    atk_side, atk_ov = build_side(atk_rows, atk_meta, "me")
+    def_side, def_ov = build_side(def_rows, def_meta, "enemy")
     return {
         "overview": {
             "result": 1 if atk_won else 2,

@@ -1190,6 +1190,7 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
                 atk_side, def_side, seed=rid, battle_type=2,
                 limit_time=int(sysc.get("battle_time_limit") or 90000),
                 battle_id=rid, version=int(req.get("version") or 1))
+            _bs.attach_expert_effect_map(flat, st.data)
             eres = _bs.simulate(flat)
             win = bool(eres["is_victory"])
             battle_wire = _bs.to_wire(flat)
