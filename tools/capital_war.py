@@ -397,6 +397,7 @@ def sync_player_office(st, cw=None, now=None) -> int:
     """Sync base_info office/appoint_time/buff_office fields from cw state."""
     cw = cw if cw is not None else _cw(st)
     now = now or _now()
+    prev_office = _int(st.data.get("office"))
     if _active_pres(st, cw, now):
         office = 1
         appoint_time = _int(cw.get("term_start_ts") or cw.get("elected_ts") or now)
@@ -423,6 +424,12 @@ def sync_player_office(st, cw=None, now=None) -> int:
         st.data["buff_office"] = bid if 1 <= bid <= 7 else 1
     else:
         st.data["buff_office"] = 0
+    if office == 1 and prev_office != 1:
+        try:
+            import puzzle as _puzzle
+            _puzzle.on_event(st, "president", 1, now)
+        except Exception:  # noqa: BLE001
+            pass
     return office
 
 

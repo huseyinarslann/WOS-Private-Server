@@ -1554,6 +1554,11 @@ def _finish_collect_locked(st, fw: dict, wz: dict, data: dict, m: dict, t: int,
                 _ev_obj_update(fw, _burst_payload(b))
     if accrued > 0:
         _add_tag(fw, wz, TAG_COLLECT, accrued)
+        try:
+            import puzzle as _puzzle
+            _puzzle.on_event(st, "frostfire_orichalcum", accrued, t)
+        except Exception:  # noqa: BLE001
+            pass
     m["collect_banked"] = _int(m.get("collect_banked")) + accrued
     m["collect_total"] = 0
     if isinstance(m.get("collect"), dict):
@@ -2029,6 +2034,11 @@ def _finalize_locked(st, fw: dict, wz: dict, data: dict, t: int,
             accrued = _working_accrued(m, end)
             if accrued > 0:
                 _add_tag(fw, wz, TAG_COLLECT, accrued)
+                try:
+                    import puzzle as _puzzle
+                    _puzzle.on_event(st, "frostfire_orichalcum", accrued, end)
+                except Exception:  # noqa: BLE001
+                    pass
                 m["collect_banked"] = _int(m.get("collect_banked")) + accrued
             m["collect_total"] = 0
             if isinstance(m.get("collect"), dict):

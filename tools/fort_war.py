@@ -737,6 +737,11 @@ def _simulate_battle_locked(st, fw: dict, data: dict, fid: int, b: dict,
                 "npc_power": npc_power, "npc_effective": npc_eff,
                 "solo_npc_scale": SOLO_NPC_SCALE, "rewards": reward_desc,
                 "war_record_type": rec_type, "reward_record_type": rec_type})
+    try:
+        import puzzle as _puzzle
+        _puzzle.on_event(st, "fortress_fight", 1, now)
+    except Exception:  # noqa: BLE001
+        pass
     return grant
 
 

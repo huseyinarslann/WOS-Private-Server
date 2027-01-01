@@ -682,6 +682,12 @@ def h_sign_up(srv, conn, req):
         st.audit("arsenal_league_sign_up", category="activities",
                  before={"signup": prev}, after={"signup": sw["signup"]},
                  detail={"indexes": idxs, "legion": legion, "season": sw["season"], "ts": now})
+        if prev is None:
+            try:
+                import puzzle as _puzzle
+                _puzzle.on_event(st, "arsenal_selected", 1, now)
+            except Exception:  # noqa: BLE001
+                pass
     return ok(code=0)
 
 
@@ -1010,6 +1016,11 @@ def h_guess_winner(srv, conn, req):
                  before={"item": item, "have": have, "bet": prev},
                  after={"have": have - num, "bet": bets[key], "pools": pools},
                  detail={"num": num, "side": side, "match_id": match_id, "group_id": gid, "ts": now})
+        try:
+            import puzzle as _puzzle
+            _puzzle.on_event(st, "match_stake", num, now)
+        except Exception:  # noqa: BLE001
+            pass
         attend = sum(1 for v in bets.values() if isinstance(v, dict))
         pushes = [("notify_backpack_update", {"type": "del", "data": [{"id": item, "count": num}]})]
         info = {"match_id": match_id, "attend_num": attend,
@@ -1166,6 +1177,11 @@ def h_guess_champion(srv, conn, req):
                  after={"have": have - num, "bet": entry},
                  detail={"num": num, "round": ridx, "multiplier": mult,
                          "legion_id": legion_id, "aid": aid, "group_id": gid, "ts": now})
+        try:
+            import puzzle as _puzzle
+            _puzzle.on_event(st, "champion_stake", num, now)
+        except Exception:  # noqa: BLE001
+            pass
         pushes = [("notify_backpack_update", {"type": "del", "data": [{"id": item, "count": num}]})]
         info = {"legion": {"legion_id": legion_id, "aid": aid, "kid": 1},
                 "total_num": new_total, "is_lost": False, "kid": 1}

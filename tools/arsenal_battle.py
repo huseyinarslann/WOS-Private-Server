@@ -666,6 +666,12 @@ def accrue(mod, st, sw: dict, now: int, info: dict | None = None, out: list | No
                 sc = sw.setdefault("battle_score", {"1": 0, "2": 0})
                 sc["1"] = _int(sc.get("1")) + bonus[0]
                 sw["personal_score"] = _int(sw.get("personal_score")) + bonus[1]
+                if _int(bonus[1]) > 0:
+                    try:
+                        import puzzle as _puzzle
+                        _puzzle.on_event(st, "arsenal_points", _int(bonus[1]), now)
+                    except Exception:  # noqa: BLE001
+                        pass
             b["scores"] = [{"aid": mod.MOCK_AID, "score": 0}]
             changed = True
             st.audit("%s_building_captured" % pref, category="activities",
@@ -726,7 +732,14 @@ def accrue(mod, st, sw: dict, now: int, info: dict | None = None, out: list | No
                     p_rate = _int(psp[1])
                 else:
                     p_rate = per_rate
-                sw["personal_score"] = _int(sw.get("personal_score")) + p_rate * secs
+                ps_delta = p_rate * secs
+                sw["personal_score"] = _int(sw.get("personal_score")) + ps_delta
+                if ps_delta > 0:
+                    try:
+                        import puzzle as _puzzle
+                        _puzzle.on_event(st, "arsenal_points", ps_delta, now)
+                    except Exception:  # noqa: BLE001
+                        pass
                 sb = b.setdefault("scores", [])
                 row = next((x for x in sb if _int(x.get("aid")) == mod.MOCK_AID), None)
                 if row is None:

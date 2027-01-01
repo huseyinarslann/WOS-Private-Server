@@ -1337,6 +1337,11 @@ def _claim_truck_locked(st, s: dict, truck: dict, now: int, reason: str,
              detail={"serial_no": _int(s.get("serial_no")), "stage": stage,
                      "assist_uid": _int(truck.get("assist_uid")),
                      "plundered": rec["plundered_basis_items"] + rec["plundered_random_items"]})
+    try:
+        import puzzle as _puzzle
+        _puzzle.on_event(st, "truck_escort", 1, now)
+    except Exception:  # noqa: BLE001
+        pass
     return {"record": rec, "granted": out, "out": out, "basis": basis,
             "random": rnd, "new_truck": new_truck, "formation_info": form_info}
 

@@ -591,6 +591,12 @@ def use_skill(st, skill_ids, now: int | None = None) -> dict:
                             "cooldown": int(sc.get("cooling_time") or 0),
                             "last_time": int(sc.get("last_time") or 0),
                             "skill_type": int(sc.get("skill_type") or 0)})
+        if applied:
+            try:
+                import puzzle as _puzzle
+                _puzzle.on_event(st, "pet_skill_use", len(applied), now)
+            except Exception:  # noqa: BLE001
+                pass
         st.save()
         st.audit("pet_use_skill", category="pet", before={"skills": before},
                  after={"skills": {str(x["skill_id"]): {"use_time": x["use_time"], "use_skill_lv": x["use_skill_lv"]} for x in applied}},

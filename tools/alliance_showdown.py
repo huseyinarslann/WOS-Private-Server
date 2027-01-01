@@ -736,6 +736,13 @@ def _finish_season(st, s: dict, data: dict, now: int) -> list:
              after={"stars": stars_after, "dan": dan_after, "rank": rank},
              detail={"points": summary["points"], "delta": delta, "reward": out,
                      "dan_rewards": dan_rewards, "standings": rows})
+    final = (s.get("rounds") or {}).get("5") or {}
+    if s.get("applied") and _int(final.get("result")) == 1:
+        try:
+            import puzzle as _puzzle
+            _puzzle.on_event(st, "championship_win", 1, now)
+        except Exception:  # noqa: BLE001
+            pass
     return pushes
 
 
