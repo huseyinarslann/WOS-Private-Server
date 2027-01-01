@@ -147,6 +147,9 @@ CHEAT_REQ_NAMES = (
 _PREV = {n: features.HANDLERS.get(n) for n in COOK_REQ_NAMES + MENU_REQ_NAMES + CHEAT_REQ_NAMES}
 _RNG = random.Random()
 _CFG: dict | None = None
+# Other modules (e.g. thanksgiving_bp Gourmet Rally) register callbacks here to
+# observe successful menu submit_dishes: hook(st, pushes, now, gain_p, menu_id).
+SUBMIT_HOOKS: list = []
 
 
 # ---------------------------------------------------------------------------
@@ -1689,6 +1692,11 @@ def _submit_dishes_fn(st, cur, now, req, pushes, act_ctx=None):
                      "count": count, "day": day, "group": group, "percent": pct, "urgent": urgent,
                      "person_points": gain_p, "alliance_points": gain_a if alliance_ok else 0,
                      "alliance_ok": bool(alliance_ok)})
+    for _hook in SUBMIT_HOOKS:
+        try:
+            _hook(st, pushes, now, gain_p, aid)
+        except Exception as _e:  # noqa: BLE001
+            print("[feast_prep] submit hook failed: %r" % (_e,), flush=True)
     return ok(person_integral=gain_p, alliance_integral=gain_a if alliance_ok else 0,
               total_integral=_int(m.get("integral")), time=int(now)), True
 
