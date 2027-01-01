@@ -675,3 +675,74 @@ dosyasının ilk bölümüne bakın.
   tip164 + mağaza 2702010 + pass 2904009 + hediye paketleri ödeme sağlayıcısı
   olmadığından doğal açılmaz; etkinlik sonu mail metni açıklayıcı; grace
   sırasında UTC gün dönümü görev sıfırlamaz.
+- **Three Tiles / Christmas Fantasia & Marvelous Fantasia (bölüm 64, 01.01.2027):**
+  `three_tiles.py` + `three_tiles_config.json` + `gen_three_tiles_config.py`:
+  activity_type 2911; 2911001 Christmas Fantasia (recover 214 Marvelous Bell,
+  rank grubu 1, reward_mail 10166), 2911002/2911003 Marvelous Fantasia
+  (recover 215 Marvelous Cocoa, rank grubu 2, reward_mail 10191); prefab
+  [259200, 0] = 3 gün, calendar_show_rule 2, öncelik 993/996, ikon 310/123/374;
+  recover_attr_conf 214/215 BuildMeta max 10 / cd 7200 / recover 1, başlangıç
+  6 (resource_conf açıklaması: 6 ile başla, 2 saatte +1, max 10). 63 küresel
+  seviye = 3 aktivite × 21 (1..21 / 22..42 / 43..63; 20 standart + final
+  "The Grand Challenge" name_type=1); 20 deste / 156 katman satırı (deste 1
+  2×9=18; deste 20 14 katman 196 + countable [7,7] → 210), 23 kart
+  (christmas_icon_icecube_*), cards_group adetleri 3'ün katı, free_items
+  (sv6 refresh, sv7 remove, sv8+ üçü), challenge_cost [214/215, 1], ödüller
+  (sv1 620154/5/6×1; sv2 101×10+200102×10+100092×10; ...; sv16..21
+  101×100+200103×3+100092×10), previous/next (20→16, 21→21; 41→37, 42→42;
+  62→58, 63→63). 24 ilerleme ödülü (3×8; eşik 1/3/5/10/15/16/18/20; 15
+  special 306505+500220×2), 16 sıra ödülü (2 grup × 8 kademe 1/2/3/4-5/6-10/
+  11-25/26-50/51-200; rank1 500220×20, 117×600, 101×5000, 200103×10,
+  200303×10), 21 hediye satırı (3×7 gün/Fırın kademesi; LockCondition tip 1
+  Stove≥v, 25 StoveLevelRange, 70 NotInTheScene; gruplar 300093..300113).
+  Aktif 5 görev (106..110 → 1314006..1314010, kategori 18): 1314006 tip172
+  challenge×1 → 100003×2+200302×5; 1314007/8/9 tip171 90/180/360 taş →
+  100003×3+200302×10 / 100003×5+200302×20 / 100004×1+117×20; 1314010 tip173
+  item×5 → 500240×1+117×30. 18 eşya/kaynak adı, 63 `threetiles_*` metni,
+  22 özel hata (12001..12022) + 3503, 8 istek (15781..15788) + 5 notify
+  (15810..15814, `notify_three_tiles_quest_upadte` yazımı). Küresel
+  `rank_data {key,value}`: list_data sıralı dizi (indeks=rank, key=uid,
+  value=[progress, ts]); auto-map wire: pass_level/received_progress_reward
+  [{k,v}], task_info quests/finishs, use_free_items, reward_card,
+  level_data [{layer,data:[{key,id}]}] (boş katmanlar dahil 1..N),
+  select_data/back_data düz dizi. Mekanik: click_gray (level yok 12005,
+  anahtar yok 12021, üst katman 3×3 komşuluk engeli 12010, select max 7
+  12017, 5 hatalı tık 12018; aynı id 3'lü otomatik eliminasyon, görev 171
+  +3); item 620154 Remove/Shift (back_pos (5,17),(7,17),(9,17), 4 katman
+  limiti 12020, boş select 12013), 620155 Withdraw (12014), 620156
+  Reconstruct (tahtayı yerinde karıştırır, select/index korunur, back
+  temizlenir, `notify_three_tiles_level_info` push; boş tahta 12015);
+  ücretsiz kota önce, sonra backpack 1 item (yoksa 12011), use_free_items
+  her kullanımda +1, görev 173 +1. Start: recover 214/215×1 (resources
+  aynası + recover update; yetersizse 12022), görev 172 +1, sunucu
+  tarafında çözülebilir tahta üretimi (üst katmandan alta sıralı, katman içi
+  ve üçlü bloklar karıştırılır). Çözüm: seviye ödülü `experts._grant_pairs`,
+  progress +1 (cap 998), pass_level, settlement result1 (reward_card üçlü
+  sayıları, clear_card_nums, next_challenge_level); Grand Challenge
+  yönlendirmesi estimated (20/41/62 ilk geçişte final 21/42/63'e, sonra
+  config 16/37/58; final kendine). over_level result2 (iade yok); ilerleme
+  ödülü 12004/12003/12002; görev 3503; rank info tek gerçek oyuncu
+  (progress≥1 → rank 1 + [{key:uid,value:[progress,ts]}]; progress 0 →
+  self_rank -1). Etkinlik sonu/new_cycle: açık seviye result3 + giriş
+  iadesi (ret_item 214/215×1); alınmamış milestone + tamamlanmış alınmamış
+  görev ödülleri tek mail (10166/10191, life 604800, subType 166/191),
+  rank 1 maili (10167, subType 167), içerik threetiles_desc_09/14; history
+  + `three_tiles_expire` audit; recover etkinlik dışında da yenilenir, yeni
+  döngüde 6 altındaysa 6'ya tamamlanır. init_pushes read-only
+  `notify_three_tiles_info`; `notify_recover_resource_init` mevcut 214/215
+  kayıtlarını taşır; legacy delegasyon (8 istek, cleanup 3×3503).
+  Schedule estimated: 28 gün döngü offset 17 (gün 18..20), varyant
+  `cycle_index % 3` (2911001, 2911002, 2911003). Yeni test 81 PASS; 54/54
+  natural test PASS (mevcut testlerde değişiklik yok); smoke 2089/2089
+  legacy+natural (12001..12022 allowlist); test_daily 38, daily_hooks 15,
+  new_player_start 51, furniture 41 PASS. Canlı 30101 PID 16324
+  (01.01.2027 15:22 local restart), state sha256 `82c96fc1790c` değişmedi,
+  gün2/Fırın10 three_tiles ve recover 214/215 yok; state kopyası gün18:
+  read-only info 2911001/serial1/challenge1/gifts [300095,300093,300094],
+  tick state + recover214=6 + resources214=6 + audit'ler, start level1
+  2 katman/18 taş (token 6→5), 18 tıklık çözüm → settlement result1
+  progress1 next2 + 620154/5/6×1. Sınırlar: takvim, tahta üretimi, Grand
+  Challenge yönlendirmesi, reward_card yorumu ve yerel rank estimated;
+  hediye paketleri 300093..300113 ödeme gerektirir (yalnız gift_group_arr);
+  `three_tiles_1` eski dosya kullanılmıyor; gerçek Android UI doğrulaması
+  bekliyor.
