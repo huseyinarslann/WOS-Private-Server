@@ -14,8 +14,11 @@ State data["supremacy_war"]:
 
 Real rules:
   * enter: battle phase only (else 3503); exit: leaves war
-  * march: battle + in_war; endpoint 1..1023; world_march stored (travel =
-    max(1, min(60, manhattan // 20)) s); recall deletes + notify_world_march_del
+  * march: battle + in_war; endpoint 1..1023 (natural-start: 0..1023 so every
+    client fixed_obj coordinate incl. 0 is reachable); world_march stored
+    (travel = max(1, min(60, manhattan // 20)) s); natural-start marches keep
+    the decoded formation_build snapshot (hero_id/soldier); recall deletes +
+    notify_world_march_del
   * move_city: prep phase only (audit supremacy_war_move_city)
   * use_alliance_skill {skill_id}: skill in config; per-alliance cooldown
     cooling_time; cost use_cost [510, N] paid from resource 510 -> 51 if short;
@@ -28,6 +31,15 @@ Real rules:
   * everything else (task_reward, gifts, guess, feast, prepare boxes, shop
     free gift, president reward, occupy/embassy actions...): 3503 instead of
     the old free-reward mocks; state reads return real state / empty lists.
+  * natural-start spire contests (battle round completion): rival alliance
+    contest rolls are resolved with the original battle engine (battletype
+    801 Supremacy_War_Guard) between a projected rival member army and the
+    player's real garrison formation stored on the occupying march (heroes +
+    owned idle troops); engine result decides hold/contest, real casualties
+    feed wounded/revive, full battle_report + battle wire stored under
+    supremacy_war.battle_reports, audit supremacy_war_spire_battle; natural
+    control_list exposes those battles as map_cell rows.  Legacy fixtures
+    (no natural_start) keep the original hash contest accounting.
 """
 from __future__ import annotations
 
@@ -527,6 +539,337 @@ def _contest_roll(sw: dict, round_no: int, spire_idx: int,
     return 0
 
 
+def _natural_engine(st) -> bool:
+    """Original battle engine spire contests are enabled on natural-start
+    worlds (legacy fixtures keep the hash-only contest model unchanged)."""
+    return bool(st is not None and isinstance(getattr(st, "data", None), dict)
+                and st.data.get("natural_start"))
+
+
+def _normalize_pairs(raw) -> list:
+    """Decode pair_int_int request data (pysproto map/list) -> [[k, v], ...]."""
+    items = []
+    if isinstance(raw, dict):
+        for k, val in raw.items():
+            if isinstance(val, dict):
+                kk = _int(val.get("k", k), _int(k))
+                vv = _int(val.get("v"), 0)
+            else:
+                kk = _int(k)
+                vv = _int(val)
+            items.append((kk, vv))
+    elif isinstance(raw, list):
+        for i, val in enumerate(raw, 1):
+            if isinstance(val, dict):
+                items.append((_int(val.get("k", i), i), _int(val.get("v"), 0)))
+            elif isinstance(val, (list, tuple)) and len(val) >= 2:
+                items.append((_int(val[0]), _int(val[1])))
+    items.sort()
+    return [[int(k), int(v)] for k, v in items]
+
+
+def _parse_march_formation(req) -> dict:
+    """formation_build from req_supremacy_war_march -> stored march snapshot.
+
+    Proto: hero_id *pair_int_int (position -> hero id) and soldier
+    *pair_int_int (soldier id -> count)."""
+    fb = (req or {}).get("formation") if isinstance(req, dict) else None
+    if not isinstance(fb, dict):
+        return {"hero_ids": [], "soldiers": []}
+    raw_h = fb.get("hero_id", fb.get("hero_ids"))
+    raw_s = fb.get("soldier", fb.get("soldiers"))
+    pairs = [[pos, hid] for pos, hid in _normalize_pairs(raw_h)
+             if pos > 0 and hid > 0][:10]
+    sold = [[sid, cnt] for sid, cnt in _normalize_pairs(raw_s)
+            if sid > 0 and cnt > 0][:30]
+    return {"hero_ids": pairs, "soldiers": sold}
+
+
+def _idle_troop_counts(data: dict) -> dict:
+    """Owned idle soldiers summed per army type (1 shield / 2 spear / 3 archer)."""
+    counts = {1: 0, 2: 0, 3: 0}
+    idle = ((data.get("soldiers") or {}).get("idle") or {})
+    for sid_s, c in idle.items():
+        try:
+            sid = _int(sid_s)
+        except Exception:  # noqa: BLE001
+            continue
+        t = sid // 10000
+        if t in counts and _int(c) > 0:
+            counts[t] += _int(c)
+    return counts
+
+
+def _garrison_formation(st, m: dict | None) -> dict:
+    """Resolve the player's spire garrison from the occupying march snapshot.
+
+    Uses the real formation stored on req_supremacy_war_march (recruited
+    heroes only, positions 1..5 unique; requested soldier counts capped at the
+    real idle troop pool per army type).  When no valid formation was stored
+    (legacy/empty request) it falls back to the player's strongest real heroes
+    plus all owned idle troops.  Troops are not reserved/deducted in this
+    Supremacy model; the battle snapshot is computed from owned idle counts."""
+    data = st.data
+    owned = _idle_troop_counts(data)
+    recruited = set()
+    for k, h in (data.get("heroes") or {}).items():
+        if isinstance(h, dict):
+            recruited.add(_int(h.get("id") or k))
+    fb = m.get("formation") if isinstance(m, dict) else None
+    fb = fb if isinstance(fb, dict) else {}
+    pairs = []
+    seen_pos = set()
+    seen_hid = set()
+    for p in fb.get("hero_ids") or []:
+        try:
+            pos, hid = _int(p[0]), _int(p[1])
+        except Exception:  # noqa: BLE001
+            continue
+        if (1 <= pos <= 5 and hid > 0 and hid in recruited
+                and pos not in seen_pos and hid not in seen_hid):
+            pairs.append([pos, hid])
+            seen_pos.add(pos)
+            seen_hid.add(hid)
+    pairs.sort()
+    if not pairs:
+        import battle_stats as _bs
+        try:
+            heroes = _bs.strongest_heroes(data)
+        except Exception:  # noqa: BLE001
+            heroes = []
+        pairs = [[i, hid] for i, hid in enumerate(heroes[:5], 1)]
+    req_counts = {1: 0, 2: 0, 3: 0}
+    has_soldier = False
+    for s in fb.get("soldiers") or []:
+        try:
+            sid, cnt = _int(s[0]), _int(s[1])
+        except Exception:  # noqa: BLE001
+            continue
+        t = (sid // 10000) if sid > 0 else 0
+        if t in req_counts and cnt > 0:
+            req_counts[t] += cnt
+            has_soldier = True
+    if has_soldier:
+        counts = {t: min(req_counts[t], owned.get(t, 0)) for t in (1, 2, 3)}
+    else:
+        counts = dict(owned)
+    return {"hero_ids": pairs, "counts": counts, "owned": owned,
+            "has_soldier_request": bool(has_soldier)}
+
+
+def _player_garrison_side(st, m: dict | None):
+    """Build the real player garrison flat side + slot alloc + formation."""
+    import battle_stats as _bs
+    form = _garrison_formation(st, m)
+    if not form["hero_ids"]:
+        return None, [], form
+    side, alloc = _bs.side_with_counts_alloc(
+        st.data, form["hero_ids"], form["counts"])
+    if not side:
+        return None, [], form
+    return side, alloc, form
+
+
+def _projected_report_meta(aid: int, side: dict, alloc: list, power: int) -> dict:
+    """Report meta for a power-projected rival alliance attacker."""
+    try:
+        import arena_slg as _aslg
+        sids = {str(t): {"id": _aslg._default_soldier_id(t), "star": 0}
+                for t in (1, 2, 3)}
+    except Exception:  # noqa: BLE001
+        sids = {str(t): {"id": 10000 * t + 100, "star": 0} for t in (1, 2, 3)}
+    slots = {}
+    for a in alloc or []:
+        slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
+                                           "army": _int(a.get("army")),
+                                           "count": _int(a.get("count"))}
+    return {
+        "player": {"uid": 0, "lv": 30, "nickName": "", "image": 0,
+                   "abbr": "", "power": _int(power), "custom_image": "",
+                   "skin_map": [], "kid": 0},
+        "member_id": _int(aid),
+        "heroes": [],
+        "experts": [],
+        "equipment_info": [],
+        "ext_soldier_skills": [],
+        "buff": [],
+        "slots": slots,
+        "soldier_ids": sids,
+    }
+
+
+def _resolve_spire_contest(st, sw: dict, now: int, round_no: int, spire_idx: int,
+                           occ: dict | None, by_aid: int, bp5: int, bp6: int):
+    """Resolve one rival spire contest as a real original-engine battle.
+
+    Attacker (me in the engine flat) = rival alliance projected member army:
+    rival member power (existing _rival_alliances projection: alliance power /
+    members) relative to the player's real account power scales the player's
+    real combat side rating (mirrored layout via projected_army_side).
+    Defender (enemy in the engine flat) = real player garrison from the
+    occupying march's stored formation (real recruited heroes + owned idle
+    troops).  Returns None when the player has no real battle-capable side so
+    the caller keeps the legacy contest accounting.
+
+    Outcome held = attacker lost (engine is_victory False).  Player troop
+    casualties come from the engine report (def dead+wound+minor_wound);
+    skill 5 city defense (bp5) scales kept points and wounds, skill 6 revive
+    (bp6) revives a share of the wounds.  Full battle_report payload + battle
+    wire are persisted in sw["battle_reports"][report_key] and an audit row
+    supremacy_war_spire_battle is written.  battletype 801 =
+    MailDefine.BattleType.Supremacy_War_Guard (spire/guard building)."""
+    import battle_stats as _bs
+    # find occupying march by occ.march_id (fall back to empty formation)
+    mid = _int((occ or {}).get("march_id"))
+    m = (sw.get("marches") or {}).get(str(mid)) if mid else None
+    player_side, player_alloc, form = _player_garrison_side(st, m if isinstance(m, dict) else None)
+    if not player_side:
+        return None
+    season = _int(sw.get("season"), 1)
+    seed = 801000000 + (_h(season, round_no, spire_idx, by_aid, "spire_battle") % 99000000)
+    bid = 810000000 + (_h(season, round_no, spire_idx, by_aid, "spire_battle_id") % 90000000)
+    report_key = "%d_%d_%d_%d" % (season, round_no, spire_idx, by_aid)
+    player_rating = max(1, _bs.side_rating(player_side))
+    row = next((r for r in _rival_alliances(sw) if _int(r.get("aid")) == _int(by_aid)), None)
+    rival_power = _int((row or {}).get("power"), 2000000)
+    rival_members = max(1, _int((row or {}).get("members"), 30))
+    member_power = max(1, rival_power // rival_members)
+    try:
+        account_power = max(1, int(live_state.compute_power(st.data)))
+    except Exception:  # noqa: BLE001
+        account_power = player_rating
+    ratio = max(0.05, min(20.0, float(member_power) / float(account_power)))
+    target_rating = max(1, int(round(player_rating * ratio)))
+    rival_side = _bs.projected_army_side(
+        target_rating, units=max(1, min(5, len(player_side))),
+        soldier_num=10, hero_cid=59002)
+    rival_alloc = _bs.alloc_from_side(st.data, rival_side)
+    rival_meta = _projected_report_meta(by_aid, rival_side, rival_alloc, member_power)
+    import arena_slg as _aslg
+    player_meta = _aslg._player_report_meta(
+        st, {"hero_ids": form["hero_ids"]}, player_alloc, player_rating)
+    version = _int((st.data.get("misc") or {}).get("client_version"), 1) or 1
+    flat = _bs.make_battle(
+        rival_side, player_side, seed=seed, battle_type=801,
+        limit_time=120000, battle_id=bid, version=version)
+    try:
+        em = _bs.expert_effect_map_from_state(st.data)
+        if em:
+            flat["enemy_expert_effect_map"] = em
+    except Exception:  # noqa: BLE001
+        pass
+    eres = _bs.simulate(flat, with_units=True)
+    rival_won = bool(eres.get("is_victory"))
+    held = not rival_won
+    point = {"x": _int((occ or {}).get("x")), "y": _int((occ or {}).get("y"))}
+    payload = _bs.build_report_payload(
+        battletype=801, seed=seed, kid=int(live_state.WORLD_KID),
+        atk_won=rival_won, flat=flat, result=eres,
+        atk_meta=rival_meta, def_meta=player_meta, point=point)
+    def_ov = ((payload.get("overview") or {}).get("def") or {})
+    cas = {"dead": _int(def_ov.get("dead_count")),
+           "wound": _int(def_ov.get("wound_count")),
+           "minor_wound": _int(def_ov.get("minor_wound_count"))}
+    cas_total = cas["dead"] + cas["wound"] + cas["minor_wound"]
+    w = cas_total * (10000 - min(10000, max(0, _int(bp5)))) // 10000
+    revived = (w * min(10000, max(0, _int(bp6))) // 10000) if _int(bp6) > 0 else 0
+    w_left = w - revived
+    kept_bp = 10000 if held else min(10000, max(0, _int(bp5)))
+    reports = sw.get("battle_reports")
+    if not isinstance(reports, dict):
+        reports = {}
+        sw["battle_reports"] = reports
+    battle_wire = None
+    try:
+        battle_wire = _bs.to_wire(flat)
+    except Exception:  # noqa: BLE001
+        battle_wire = None
+    entry = {
+        "key": report_key, "battle_id": bid, "seed": seed, "battletype": 801,
+        "season": season, "round": round_no, "spire": spire_idx,
+        "by_aid": _int(by_aid), "ts": int(now), "held": held,
+        "rival_won": rival_won, "report_payload": payload,
+        "battle_wire": battle_wire,
+        "meta": {
+            "engine": "original_v1.35.46",
+            "time": _int(eres.get("battle_time")),
+            "frames": _int(eres.get("frames")),
+            "kill_events": len(eres.get("kill_events") or []),
+            "player_rating": player_rating,
+            "account_power": account_power,
+            "rival_member_power": member_power,
+            "rival_target_rating": target_rating,
+            "player_formation": {"hero_ids": form["hero_ids"],
+                                 "counts": form["counts"],
+                                 "owned_idle": form["owned"]},
+            "player_casualties": cas,
+            "wounded": w_left, "revived": revived, "kept_bp": kept_bp,
+        },
+    }
+    reports[report_key] = entry
+    if len(reports) > 60:
+        for k in sorted(reports, key=lambda kk: _int((reports.get(kk) or {}).get("ts")))[:len(reports) - 60]:
+            reports.pop(k, None)
+    if st is not None and getattr(st, "db", None) is not None:
+        try:
+            st.audit("supremacy_war_spire_battle", category="supremacy",
+                     before={"held": True, "wounded": _int(sw.get("wounded"), 0)},
+                     after={"held": held, "wounded_delta": w_left, "revived": revived,
+                            "kept_bp": kept_bp},
+                     detail={"season": season, "round": round_no, "spire": spire_idx,
+                             "by_aid": _int(by_aid), "battle_id": bid, "seed": seed,
+                             "battletype": 801, "engine": "original_v1.35.46",
+                             "rival_won": rival_won, "held": held,
+                             "battle_time": _int(eres.get("battle_time")),
+                             "frames": _int(eres.get("frames")),
+                             "kill_events": len(eres.get("kill_events") or []),
+                             "casualties": cas, "wounded": w_left, "revived": revived,
+                             "player_rating": player_rating,
+                             "rival_member_power": member_power,
+                             "rival_target_rating": target_rating,
+                             "report_key": report_key, "ts": int(now)})
+        except Exception:  # noqa: BLE001
+            pass
+    return {
+        "held": held, "rival_won": rival_won, "kept_bp": kept_bp,
+        "wounded": w_left, "revived": revived, "casualties": cas,
+        "battle_id": bid, "seed": seed, "report_key": report_key,
+        "battle_time": _int(eres.get("battle_time")),
+        "frames": _int(eres.get("frames")),
+        "kill_events": len(eres.get("kill_events") or []),
+        "player_rating": player_rating,
+        "rival_member_power": member_power,
+        "rival_target_rating": target_rating,
+    }
+
+
+def _control_battle_cells(st, sw: dict) -> list:
+    """Natural control_list rows: real Supremacy guard battle history as
+    proto map_cell entries (atk = rival alliance, def = player, res 1 = atk
+    won / 2 = def won, time = resolution ts)."""
+    reports = sw.get("battle_reports") if isinstance(sw.get("battle_reports"), dict) else {}
+    data = st.data if isinstance(st.data, dict) else {}
+    my_abbr = str(((data.get("alliance") or {}).get("abbr")) or "")
+    my_name = str(data.get("nickname") or "")
+    rows = []
+    items = sorted((b for b in reports.values() if isinstance(b, dict)),
+                   key=lambda b: (_int(b.get("ts")), _int(b.get("battle_id"))))
+    for b in items[-50:]:
+        rival_won = bool(b.get("rival_won"))
+        rows.append({
+            "idx": _int(b.get("battle_id")),
+            "cell": {
+                "atk": {"abbr": "", "name": "", "monster_id": 0,
+                        "aid": _int(b.get("by_aid")), "kid": 0},
+                "def": {"abbr": my_abbr, "name": my_name, "monster_id": 0,
+                        "aid": MOCK_AID, "kid": int(live_state.WORLD_KID)},
+                "res": 1 if rival_won else 2,
+                "time": _int(b.get("ts")),
+            },
+        })
+    return rows
+
+
 def _battle_sim(st, sw: dict, now: int) -> int:
     """Process completed spire rounds.
 
@@ -560,6 +903,7 @@ def _battle_sim(st, sw: dict, now: int) -> int:
     awarded = 0
     log = sim.setdefault("round_log", [])
     new_entries = []
+    use_engine = _natural_engine(st)
     for r in range(prev_done + 1, done + 1):
         spires = [i for i in SPIRE_IDXS if i in by_idx]
         has_cap = CAPITAL_IDX in by_idx
@@ -567,12 +911,50 @@ def _battle_sim(st, sw: dict, now: int) -> int:
         contests = []
         for idx in spires:
             by_aid = _contest_roll(sw, r, idx, contest_bp)
-            pts = SPIRE_POINTS
+            base_pts = SPIRE_POINTS
             if dbp > 0:
-                pts = pts * (10000 + dbp) // 10000
+                base_pts = base_pts * (10000 + dbp) // 10000
+            pts = base_pts
             if by_aid:
+                out = None
+                if use_engine:
+                    try:
+                        out = _resolve_spire_contest(st, sw, now, r, idx,
+                                                     by_idx.get(idx) or {}, by_aid,
+                                                     bp5, bp6)
+                    except Exception as e:  # noqa: BLE001
+                        try:
+                            print("[supremacy] spire battle failed: %r" % (e,), flush=True)
+                        except Exception:  # noqa: BLE001
+                            pass
+                        out = None
+                if out is not None:
+                    kept_bp = out["kept_bp"]
+                    pts = base_pts * kept_bp // 10000
+                    w_left = out["wounded"]
+                    revived = out["revived"]
+                    if w_left > 0:
+                        sw["wounded"] = _int(sw.get("wounded"), 0) + w_left
+                    if revived > 0:
+                        sim["revived_wounded"] = _int(sim.get("revived_wounded"), 0) + revived
+                    ce = {"round": r, "spire": idx, "by_aid": by_aid, "kept_bp": kept_bp,
+                          "points": pts, "base_points": SPIRE_POINTS, "wounded": w_left,
+                          "revived": revived, "engine": "original_v1.35.46",
+                          "held": bool(out["held"]), "rival_won": bool(out["rival_won"]),
+                          "battle_id": out["battle_id"], "seed": out["seed"],
+                          "battletype": 801, "battle_time": out["battle_time"],
+                          "frames": out["frames"], "kill_events": out["kill_events"],
+                          "casualties": dict(out["casualties"]),
+                          "report_key": out["report_key"],
+                          "player_rating": out["player_rating"],
+                          "rival_member_power": out["rival_member_power"],
+                          "rival_target_rating": out["rival_target_rating"]}
+                    contests.append(ce)
+                    contest_log.append(ce)
+                    rounds_pts += pts
+                    continue
                 kept_bp = min(10000, bp5)
-                pts = pts * kept_bp // 10000
+                pts = base_pts * kept_bp // 10000
                 w = CONTEST_WOUNDED * (10000 - min(10000, bp5)) // 10000
                 revived = (w * min(10000, bp6) // 10000) if bp6 > 0 else 0
                 w_left = w - revived
@@ -893,6 +1275,55 @@ def _release_occupied(sw: dict, mid: int) -> None:
 
 def _march_detail(st, m: dict) -> dict:
     a = st.data.get("alliance") if isinstance(st.data.get("alliance"), dict) else {}
+    if _natural_engine(st):
+        data = st.data if isinstance(st.data, dict) else {}
+        form = _garrison_formation(st, m)
+        heroes = data.get("heroes") or {}
+        hero_map = []
+        for pos, hid in form["hero_ids"]:
+            hd = heroes.get(str(hid))
+            if not isinstance(hd, dict):
+                continue
+            hero_map.append({
+                "pos": _int(pos),
+                "hero": {"id": _int(hid), "lev": max(1, _int(hd.get("lev"), 1)),
+                         "star": _int(hd.get("star")), "skills": [],
+                         "elv": _int(hd.get("elv")),
+                         "training_lev": _int(hd.get("training_lev"))},
+            })
+        req_sid = {}
+        fb = m.get("formation") if isinstance(m, dict) else None
+        for s in (fb.get("soldiers") if isinstance(fb, dict) else []) or []:
+            try:
+                sid, cnt = _int(s[0]), _int(s[1])
+            except Exception:  # noqa: BLE001
+                continue
+            t = sid // 10000 if sid > 0 else 0
+            if t in (1, 2, 3) and cnt > 0 and int(sid) > int(req_sid.get(t, 0)):
+                req_sid[t] = int(sid)
+        soldier_map = []
+        for t in (1, 2, 3):
+            cnt = _int((form.get("counts") or {}).get(t))
+            if cnt > 0:
+                soldier_map.append({"id": int(req_sid.get(t, 10000 * t + 100)),
+                                    "star": 0, "count": cnt})
+        power = 0
+        try:
+            import battle_stats as _bs
+            side, _alloc = _bs.side_with_counts_alloc(
+                data, form["hero_ids"], form["counts"])
+            if side:
+                power = _int(_bs.side_rating(side))
+        except Exception:  # noqa: BLE001
+            power = 0
+        return {"owner": _int(m.get("owner"), MOCK_UID), "id": _int(m.get("id")),
+                "hero_map": hero_map, "soldier_map": soldier_map,
+                "state": _int(m.get("state"), 1),
+                "endtime": _int(m.get("endtime")), "starttime": _int(m.get("starttime")),
+                "nickName": str(data.get("nickname") or "Chief"),
+                "abbr": str(a.get("abbr") or ""),
+                "aid": _int(a.get("aid"), MOCK_AID), "persons_max": 10,
+                "power": power, "troop_limit": 1000, "mass_soldier_max_num": 1000}
     return {"owner": _int(m.get("owner"), MOCK_UID), "id": _int(m.get("id")),
             "hero_map": [], "soldier_map": [], "state": _int(m.get("state"), 1),
             "endtime": _int(m.get("endtime")), "starttime": _int(m.get("starttime")),
@@ -966,7 +1397,8 @@ def h_march(srv, conn, req):
         ep = {"x": _int(ep.get("x")), "y": _int(ep.get("y"))}
     except Exception:  # noqa: BLE001
         return ok(code=E_COND)
-    if not (1 <= ep["x"] <= 1023 and 1 <= ep["y"] <= 1023):
+    lo = 0 if _natural_engine(st) else 1
+    if not (lo <= ep["x"] <= 1023 and lo <= ep["y"] <= 1023):
         return ok(code=E_COND)
     mtype = _int(req.get("type"), 1)
     if mtype <= 0:
@@ -989,6 +1421,8 @@ def h_march(srv, conn, req):
             m["endtime"] = now + travel
             m["speed_skill_bp"] = sbp
         m["travel"] = travel
+        if _natural_engine(st):
+            m["formation"] = _parse_march_formation(req)
         obj = _fixed_obj_at(ep["x"], ep["y"])
         if obj is not None:
             m["occupy_obj"] = _int(obj.get("index"))
@@ -2020,9 +2454,12 @@ def h_control_list(srv, conn, req):
     with st.lock:
         sw = _state(st)
         _process_marches(st, sw, now)
-        rows = [{"type": _int(o.get("type")), "x": _int(o.get("x")), "y": _int(o.get("y")),
-                 "index": _int(o.get("index")), "march_id": _int(o.get("march_id"))}
-                for o in (sw.get("occupied") or {}).values()]
+        if _natural_engine(st):
+            rows = _control_battle_cells(st, sw)
+        else:
+            rows = [{"type": _int(o.get("type")), "x": _int(o.get("x")), "y": _int(o.get("y")),
+                     "index": _int(o.get("index")), "march_id": _int(o.get("march_id"))}
+                    for o in (sw.get("occupied") or {}).values()]
         clock = _battle_clock(sw, now)
         sim = _sim(sw)
         extra = {"battle_time": _int(clock["t"]), "round": _int(clock["round"]),
