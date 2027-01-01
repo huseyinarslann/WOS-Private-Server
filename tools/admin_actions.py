@@ -6,6 +6,9 @@ memory and saves over the file on every request):
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py furnace-max
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py full-village [soldiers_per_type]
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py account-max [core|all]
+    tools\\python\\python.exe -X utf8 tools\\admin_actions.py world-bots [count] [force]
+    tools\\python\\python.exe -X utf8 tools\\admin_actions.py teleport-items
+    tools\\python\\python.exe -X utf8 tools\\admin_actions.py capital-war-start [seconds] [capture_finish_sec]
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py avatar <figure_id>
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py capital-war-fight [seconds]
     tools\\python\\python.exe -X utf8 tools\\admin_actions.py capital-war-protected [seconds]
@@ -224,6 +227,31 @@ def main(argv):
         import account_max
         packs = not (len(argv) > 1 and argv[1] == "core")
         summary = account_max.apply_account_max(st, packs=packs)
+        print(json.dumps(summary, ensure_ascii=False, indent=1))
+    elif cmd == "world-bots":
+        import world_cities
+        count = int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 56
+        force = "force" in [str(x).lower() for x in argv[1:]]
+        summary = world_cities.ensure_bot_cities(st, count=count, force=force)
+        print(json.dumps(summary, ensure_ascii=False, indent=1))
+    elif cmd == "teleport-items":
+        with st.lock:
+            bag = st.data.setdefault("backpack", {})
+            before = {k: int(bag.get(k) or 0) for k in ("610101", "610102", "610103", "610104")}
+            for iid in ("610101", "610102", "610103", "610104"):
+                bag[iid] = max(int(bag.get(iid) or 0), 1_000_000_000)
+            st.save()
+            st.audit("account_max_teleport_items", category="world",
+                     before=before,
+                     after={k: int(bag.get(k) or 0) for k in ("610101", "610102", "610103", "610104")},
+                     detail={"items": [610101, 610102, 610103, 610104],
+                             "reason": "world move/random/gohome/wormhole teleport items"})
+        print("teleport items ->", {k: bag[k] for k in ("610101", "610102", "610103", "610104")})
+    elif cmd == "capital-war-start":
+        import capital_war
+        dur = int(argv[1]) if len(argv) > 1 else 18000
+        finish = int(argv[2]) if len(argv) > 2 else 120
+        summary = capital_war.start_admin_war(st, duration=dur, capture_finish_sec=finish)
         print(json.dumps(summary, ensure_ascii=False, indent=1))
     elif cmd == "avatar" and len(argv) >= 2:
         avatar(st, int(argv[1]))

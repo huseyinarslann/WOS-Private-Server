@@ -234,16 +234,21 @@ def seed_natural_idle(data: dict) -> None:
 
 
 def natural_requests_open(data: dict, now: int | None = None) -> bool:
-    """Natural Capital War requests are allowed only after the activity opens
-    and a real phase (warning/prepare/fight/protected/cross) is active."""
+    """Natural Capital War requests are allowed after the activity opens and a
+    real phase is active.  An admin-opened war (``capital_war.admin_open``)
+    starts a genuine fight window before server day 53 for max-era accounts."""
     if not data.get("natural_start"):
         return True
     now = _now() if now is None else int(now)
+    cw = data.get("capital_war") or {}
+    state = _int(cw.get("state"), 0)
+    if cw.get("admin_open"):
+        if state == 3:
+            return bool(int(cw.get("endtime") or 0) > now)
+        return state in (1, 2, 4, 5)
     tl = natural_timeline(data, now)
     if now < tl["open_ts"]:
         return False
-    cw = data.get("capital_war") or {}
-    state = _int(cw.get("state"), 0)
     if state == 3:
         # fight requests are only valid inside a real battle window
         return bool(tl["in_war"])
@@ -260,6 +265,8 @@ def sync_natural_state(st, now: int | None = None) -> list:
     now = _now() if now is None else int(now)
     data = st.data
     if not data.get("natural_start"):
+        return []
+    if (data.get("capital_war") or {}).get("admin_open"):
         return []
     tl = natural_timeline(data, now)
     if not tl["in_war"] or tl["round_start"] is None:
@@ -312,7 +319,75 @@ def sync_natural_state(st, now: int | None = None) -> list:
     ]
 
 
+def start_admin_war(st, duration: int = 18000, now: int | None = None,
+                    capture_finish_sec: int = 120) -> dict:
+    """Open a genuine Sunfire Castle fight window for a max-era natural account.
+
+    The war follows the real state machine (state 3 fight -> occupant captured
+    by an attack march -> timer expires -> state 4 protected, holder's leader
+    becomes president with office 1).  ``admin_open`` lets natural Capital War
+    requests through before server day 53; ``hold_without_retake`` disables the
+    180s enemy counterattack so the capture can carry the presidency.  After
+    the first capture the remaining timer is shortened to
+    ``capture_finish_sec`` seconds so the term starts promptly.
+    """
+    now = _now() if now is None else int(now)
+    duration = max(60, min(7 * 86400, int(duration or 18000)))
+    with st.lock:
+        cw = _cw(st)
+        cw.update({
+            "state": 3, "show_state": 3,
+            "endtime": now + duration, "show_endtime": now + duration,
+            "term_start_ts": now, "term_end_ts": now + duration,
+            "is_winner": False, "is_first": False,
+            "goal_points": 0, "goal_points_by_uid": {},
+            "occupant": dict(live_state.ENEMY_OCCUPANT), "occupied_at": now,
+            "war_log": [], "president_uid": 0, "president_name": "",
+            "elected_uid": 0, "elect_endtime": 0,
+            "admin_open": True, "hold_without_retake": True,
+            "admin_capture_finish_sec": max(10, int(capture_finish_sec or 120)),
+            "natural_war_round_ts": 0, "natural_war_round": -1,
+            "appointments": {}, "applications": {}, "bids": {},
+            "orders": {}, "candidates": {}, "auto_agree_map": {},
+            "buffs": {}, "war_bans": {}, "schedule_tasks": {},
+            "skills": {}, "skills_used": {}, "skill_records": [],
+            "gifts": {"sent": {}, "uids": []}, "gift_records": [],
+            "appoint_records": [], "last_office_ts": {},
+            "modify_name_count": 0, "modify_name_ts": 0,
+            "manifesto_like_id": 0, "buff_office": 0, "buff_ts": 0,
+        })
+        cw.setdefault("manifesto", "")
+        cw.setdefault("term", 1)
+        sync_player_office(st, cw, now)
+        st.save()
+        st.audit("capital_war_admin_start", category="capital_war",
+                 before={"alliance": bool(st.data.get("alliance"))},
+                 after={"state": 3, "endtime": cw["endtime"],
+                        "occupant": cw["occupant"], "duration": duration},
+                 detail={"source": "admin_actions capital-war-start",
+                         "capture_finish_sec": cw["admin_capture_finish_sec"],
+                         "hold_without_retake": True,
+                         "president_finalize": "at endtime when our alliance holds the castle"})
+        return {"state": 3, "endtime": int(cw["endtime"]),
+                "occupant": dict(cw["occupant"]),
+                "capture_finish_sec": int(cw["admin_capture_finish_sec"]),
+                "duration": duration}
+
+
 _CW_DEFAULTS = {
+    "kingdom_name": "MockKingdom",
+    "kingdom_flag": 1,
+    "manifesto": "",
+    "manifesto_ts": 0,
+    "auto_agree": False,
+    "auto_agree_opts": {"only_native": False, "lv_limit": 0},
+    "history": [],
+    "migrant_president_uid": 0,
+    "my_office": 0,
+    "receive_reward_ts": 0,
+    "president_uid": 0,
+    "president_name": "",
+    "elected_uid": 0,
     "appointments": {},
     "applications": {},
     "bids": {},

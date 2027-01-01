@@ -304,13 +304,20 @@ def h_create(srv, conn, req):
         manifesto = str(req.get("manifesto") or "")
         if len(manifesto) > MAX_MANIFESTO:
             return ok(code=E_STRING_LENGTH)
+        # Client create dialogs may omit flag/flag_bg/language (proto default 0)
+        # and some game builds start flag ids at 1.  Treat missing/zero as the
+        # default choice; reject only genuinely unknown non-zero ids.
         flag = _int(req.get("flag"))
         flag_bg = _int(req.get("flag_bg"))
+        if flag <= 0:
+            flag = 1
+        if flag_bg <= 0:
+            flag_bg = 1
         if not _flag_ok(flag) or not _flag_bg_ok(flag_bg):
             return ok(code=E_FLAG_ERROR)
-        lang = _int(req.get("language"), lim["default_language"])
-        if not _language_ok(lang):
-            return ok(code=E_STRING_CODE)
+        lang = _int(req.get("language"))
+        if lang <= 0 or not _language_ok(lang):
+            lang = _int(lim["default_language"], 1) or 1
         public = bool(req.get("public", True))
         free = furnace >= lim["free_create_min_level"]
         cost = 0 if free else int(lim["create_cost"])

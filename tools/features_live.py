@@ -1542,6 +1542,15 @@ def _capture_capital(st, now: int) -> dict:
         cw["occupant"] = live_state.our_occupant(st.data)
         cw["occupied_at"] = now
         cw["goal_points"] = int(cw.get("goal_points") or 0) + 5000
+        cw.setdefault("goal_points_by_uid", {})[str(MOCK_UID)] = (
+            int((cw.get("goal_points_by_uid") or {}).get(str(MOCK_UID)) or 0) + 5000)
+        # Admin-opened war: after the castle is captured, finish the fight
+        # shortly after so the holder becomes president without waiting 5h.
+        if cw.get("admin_open") and int(cw.get("admin_capture_finish_sec") or 0) > 0:
+            end = int(now) + int(cw["admin_capture_finish_sec"])
+            cw["endtime"] = end
+            cw["show_endtime"] = end
+            cw["term_end_ts"] = end
         cw.setdefault("war_log", []).append({
             "ts": now, "aid": int(cw["occupant"]["aid"]), "uid": MOCK_UID,
             "nick": cw["occupant"].get("nick", "Dave"), "event": "occupy",
@@ -1896,6 +1905,17 @@ def world_march_create(srv, conn, req):
             tuid = int(tpayload.get("uid") or 0)
             if target_type != 1 or tuid <= 0 or tuid == MOCK_UID:
                 return ok(code=3503)
+        if mtype == 20:
+            # Sunfire Castle attack: only during an active fight window, by an
+            # alliance member, and only while an enemy alliance holds it.
+            cw = st.data.get("capital_war") or {}
+            if int(cw.get("state") or 0) != 3 or int(cw.get("endtime") or 0) <= now:
+                return ok(code=3503)
+            if st.alliance() is None:
+                return ok(code=3503)
+            occ = live_state.capital_occupant(st.data)
+            if int(occ.get("aid") or 0) == int(live_state.MOCK_AID):
+                return ok(code=3503)
     travel = 5
     # Alliance science "march_move_speed" boost shortens march travel time.
     # Base travel is the server's flat 5s model; the buff value/10000 is the
@@ -1930,7 +1950,7 @@ def world_march_create(srv, conn, req):
             "_phase": "going", "_target_obj_id": target_obj_id,
             "_travel": travel,
         }
-        if mtype in (2, 100) and isinstance(tpayload, dict) and tpayload:
+        if mtype in (1, 2, 100) and isinstance(tpayload, dict) and tpayload:
             march["_target_city"] = dict(tpayload)
         extra = req.get("extra") or {}
         if mtype == 4:
@@ -3014,7 +3034,10 @@ def tick(srv, conn, now: int | None = None):
                 elif mtype == 4:
                     march_events.append(("resource_mark", mid, {"x": ex, "y": ey, "march_id": int(m["id"])}))
                 elif mtype in (1, 8):
-                    march_events.append(("scout_mail", mid, {"x": ex, "y": ey, "kind": mtype}))
+                    tc = m.get("_target_city") if isinstance(m.get("_target_city"), dict) else {}
+                    march_events.append(("scout_mail", mid, {
+                        "x": ex, "y": ey, "kind": mtype,
+                        "target_uid": int(tc.get("uid") or 0)}))
             elif state == 3 and int(m.get("_work_end") or m.get("endtime") or 0) <= now:
                 ex, ey = int(m["endpoint"]["x"]), int(m["endpoint"]["y"])
                 if mtype == 1001:
@@ -3082,7 +3105,24 @@ def tick(srv, conn, now: int | None = None):
                         m["battleresult"] = 2
                         m["_battle"] = {"engine": "original_v1.35.46", "win": False,
                                         "error": "city_battle_exception"}
-                elif mtype in (2, 3, 20, 25, 100, 101):
+                elif mtype == 20 and st.data.get("natural_start"):
+                    # Sunfire Castle (Capital War): real attacker formation vs
+                    # the current occupant's real profile (Ragnar when enemy-held).
+                    try:
+                        import world_battle as _wb
+                        wres = _wb.resolve_city_march(srv, st, m, now, march_events, capital=True)
+                        if wres and wres.get("win"):
+                            cap = _capture_capital(st, now)
+                            march_events.append(("capital_capture", mid, cap))
+                    except Exception as _e:  # noqa: BLE001
+                        try:
+                            srv.log("[world_battle] capital battle failed: %r" % (_e,))
+                        except Exception:  # noqa: BLE001
+                            pass
+                        m["battleresult"] = 2
+                        m["_battle"] = {"engine": "original_v1.35.46", "win": False,
+                                        "error": "capital_battle_exception"}
+                elif mtype in (2, 3, 25, 100, 101):
                     # --- original client battle engine for world marches ---
                     wb_win = True
                     wb_meta = None
@@ -3261,7 +3301,7 @@ def tick(srv, conn, now: int | None = None):
             war_end = _finalize_capital_war(st, now)
             march_events.append(("capital_end", 0, war_end))
             cw = st.data.get("capital_war") or {}
-        if int(cw.get("state", -1)) == 3:
+        if int(cw.get("state", -1)) == 3 and not cw.get("hold_without_retake"):
             occ = live_state.capital_occupant(st.data)
             elapsed = now - int(cw.get("occupied_at") or now)
             if (int(occ.get("aid") or 0) == live_state.MOCK_AID
@@ -3373,11 +3413,24 @@ def tick(srv, conn, now: int | None = None):
                 pass
         elif kind == "scout_mail":
             import features as _feat
-            mid_mail = _feat.add_mail(srv, title="Gözetleme Raporu",
-                                      content="X:%d Y:%d bölgesi gözetlendi. Detaylar ektedir." % (payload["x"], payload["y"]),
-                                      rewards=[])
-            mtail = srv.state.data["mail"]["mails"][-1]
-            _push(srv, conn, "notify_new_mail_syn", {"mail_cover_info": _feat._mail_cover(mtail)})
+            scout_cover = None
+            try:
+                import world_cities as _wc
+                sout = _wc.build_scout_mail(srv, st, payload)
+                scout_cover = (sout or {}).get("cover")
+            except Exception as _e:  # noqa: BLE001
+                try:
+                    srv.log("[world_cities] scout mail failed: %r" % (_e,))
+                except Exception:
+                    pass
+                scout_cover = None
+            if not scout_cover:
+                _feat.add_mail(srv, title="Gözetleme Raporu",
+                               content="X:%d Y:%d bölgesi gözetlendi. Detaylar ektedir." % (payload["x"], payload["y"]),
+                               rewards=[])
+                mtail = srv.state.data["mail"]["mails"][-1]
+                scout_cover = _feat._mail_cover(mtail)
+            _push(srv, conn, "notify_new_mail_syn", {"mail_cover_info": scout_cover})
             try:
                 import features_gameplay as _fg
                 _push(srv, conn, "notify_mail_type_info_syn", {"infolist": _fg.mail_type_infos(st.data)})

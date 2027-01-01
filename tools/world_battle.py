@@ -144,6 +144,53 @@ def _build_def_meta(st, tinfo: dict, alloc, rating: int) -> dict:
     }
 
 
+def _build_def_meta_bot(bot: dict, bot_state: dict, alloc, rating: int) -> dict:
+    """Persisted real bot profile -> defender report/recon meta."""
+    import arena_slg as _aslg
+    import world_cities as WC
+    uid = _int(bot.get("uid"))
+    heroes = []
+    for pos, hid in WC.bot_hero_pairs(bot):
+        info = BS.hero_recon_info(bot_state, hid, idx=pos)
+        if info:
+            heroes.append(info)
+    heroes.sort(key=lambda h: h["idx"])
+    by_type: dict[int, dict[int, int]] = {}
+    for it in WC.bot_soldier_list(bot):
+        sid, cnt = _int(it.get("id")), _int(it.get("count"))
+        if sid > 0 and cnt > 0:
+            by_type.setdefault(_army_of_soldier(sid), {})
+            by_type[_army_of_soldier(sid)][sid] = by_type[_army_of_soldier(sid)].get(sid, 0) + cnt
+    sids = {}
+    for t in (1, 2, 3):
+        bucket = by_type.get(t) or {}
+        sid = sorted(bucket.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if bucket else BS.default_soldier_id(t)
+        sids[str(t)] = {"id": sid}
+    sids = BS.player_soldier_meta(bot_state, sids)
+    slots = {}
+    for a in alloc or []:
+        slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
+                                           "army": _int(a.get("army")),
+                                           "count": _int(a.get("count"))}
+    return {
+        "player": {
+            "uid": uid, "lv": max(1, _int(bot.get("furnace_lv") or bot.get("lv"), 30)),
+            "nickName": str(bot.get("nick") or bot.get("nickName") or ""),
+            "image": _int(bot.get("image"), 1001), "abbr": str(bot.get("abbr") or ""),
+            "power": _int(bot.get("power") or rating), "custom_image": "", "skin_map": [],
+            "aid": _int(bot.get("aid")), "kid": _int(bot.get("kid"), live_state.WORLD_KID),
+        },
+        "member_id": uid,
+        "heroes": heroes,
+        "experts": [],
+        "equipment_info": _aslg._lords_equipment_report(bot_state),
+        "ext_soldier_skills": BS.ext_soldier_skills_from_state(bot_state, sids),
+        "buff": [],
+        "slots": slots,
+        "soldier_ids": sids,
+    }
+
+
 def _weighted_alloc(weights: list[int], total: int) -> list[int]:
     ws = [max(0, _int(w)) for w in (weights or [])]
     tot = sum(ws)
@@ -277,25 +324,58 @@ def _add_battle_mail_locked(srv, st, payload: dict, target_uid: int,
 
 
 def resolve_city_march(srv, st, m: dict, now: int, march_events: list,
-                       target: dict | None = None) -> dict | None:
-    """Resolve one completed atk_city march (state 3 -> battle); returns info."""
+                       target: dict | None = None, capital: bool = False) -> dict | None:
+    """Resolve one completed atk_city / atk_capital march (state 3 -> battle).
+
+    City targets: if the target uid is one of the persisted bot profiles in
+    state.world.bot_cities, the defender side + report meta + casualties come
+    from that real profile (enemy_projected=False).  Unknown targets retain the
+    legacy level-projected defender fallback.
+    Capital target: occupant alliance's leader profile (RagnarLegion Ragnar
+    when the castle is enemy-held) is used as the real defender.
+    """
+    import world_cities as WC
     data = st.data
-    tinfo = m.get("_target_city")
-    if not isinstance(tinfo, dict) or _int(tinfo.get("uid")) <= 0:
-        tinfo = {}
-        if isinstance(target, dict):
-            tinfo = dict(target)
-            for v in target.values():
-                if isinstance(v, dict):
-                    tinfo = dict(v)
-                    break
-    target_uid = _int(tinfo.get("uid"))
+    kind = "atk_capital" if capital else "atk_city"
+    if capital:
+        occ = live_state.capital_occupant(data)
+        target_uid = _int(occ.get("uid"))
+        tinfo = {
+            "uid": target_uid, "aid": _int(occ.get("aid")),
+            "abbr": str(occ.get("abbr") or ""), "nickName": str(occ.get("nick") or ""),
+            "nick": str(occ.get("nick") or ""), "lv": 80,
+            "kid": live_state.WORLD_KID, "image": 1014, "capital": True,
+        }
+        bot = WC.find_bot(data, target_uid)
+        if bot:
+            tinfo.update({"lv": _int(bot.get("furnace_lv") or bot.get("lv"), 80),
+                          "nickName": str(bot.get("nick") or tinfo["nickName"]),
+                          "nick": str(bot.get("nick") or tinfo["nick"]),
+                          "abbr": str(bot.get("abbr") or tinfo["abbr"]),
+                          "aid": _int(bot.get("aid")), "image": _int(bot.get("image"), 1014)})
+    else:
+        tinfo = m.get("_target_city")
+        if not isinstance(tinfo, dict) or _int(tinfo.get("uid")) <= 0:
+            tinfo = {}
+            if isinstance(target, dict):
+                tinfo = dict(target)
+                for v in target.values():
+                    if isinstance(v, dict):
+                        tinfo = dict(v)
+                        break
+        target_uid = _int(tinfo.get("uid"))
+        bot = WC.find_bot(data, target_uid)
+        if bot:
+            tinfo.update({"lv": _int(bot.get("furnace_lv") or bot.get("lv"), 30),
+                          "nickName": str(bot.get("nick") or tinfo.get("nickName") or ""),
+                          "aid": _int(bot.get("aid")), "abbr": str(bot.get("abbr") or ""),
+                          "image": _int(bot.get("image"), 1001)})
     if target_uid <= 0 or target_uid == live_state.MOCK_UID:
-        # no valid other-Chief city target (validation normally blocks this)
+        # no valid other-Chief target (validation normally blocks this)
         m["battleresult"] = 2
         m["_battle"] = {"engine": "original_v1.35.46", "win": False,
-                        "error": "no_valid_city_target"}
-        return {"win": False, "report_id": 0, "reason": "no_valid_city_target"}
+                        "error": "no_valid_target"}
+        return {"win": False, "report_id": 0, "reason": "no_valid_target"}
 
     hlist, slist = _squad_pairs(m)
     if not hlist or not slist:
@@ -310,13 +390,29 @@ def resolve_city_march(srv, st, m: dict, now: int, march_events: list,
                         "error": "attacker_side_empty"}
         return {"win": False, "report_id": 0, "reason": "attacker_side_empty"}
     arating = max(1, BS.side_rating(atk_side))
-    tlv = max(1, min(80, _int(tinfo.get("lv"), 30) or 30))
-    enemy_rating = max(100, int(arating * (0.45 + 0.03 * tlv)))
-    def_side = BS.projected_army_side(enemy_rating, units=3, soldier_num=10,
-                                      hero_cid=59002)
-    def_alloc = BS.alloc_from_side(data, def_side)
+    enemy_projected = True
+    defender_profile = "projected"
+    bot_state = None
+    if bot is not None:
+        bot_state = WC.bot_battle_state(bot)
+        def_side, def_alloc = BS.side_from_soldier_list_alloc(
+            bot_state, WC.bot_hero_pairs(bot), WC.bot_soldier_list(bot))
+        if def_side:
+            enemy_rating = max(1, BS.side_rating(def_side))
+            enemy_projected = False
+            defender_profile = "bot_profile"
+        else:
+            bot = None
+    if bot is None or enemy_projected:
+        tlv = max(1, min(80, _int(tinfo.get("lv"), 30) or 30))
+        enemy_rating = max(100, int(arating * (0.45 + 0.03 * tlv)))
+        def_side = BS.projected_army_side(enemy_rating, units=3, soldier_num=10,
+                                          hero_cid=59002)
+        def_alloc = BS.alloc_from_side(data, def_side)
     atk_meta = _build_atk_meta(st, hlist, slist, atk_alloc, arating)
-    def_meta = _build_def_meta(st, tinfo, def_alloc, enemy_rating)
+    def_meta = (_build_def_meta_bot(bot, bot_state, def_alloc, enemy_rating)
+                if defender_profile == "bot_profile"
+                else _build_def_meta(st, tinfo, def_alloc, enemy_rating))
     mid_b = _int(m.get("id"))
     seed = 960000 + ((mid_b * 131 + CITY_BATTLE_TYPE * 7) % 100000)
     version = _int((data.get("misc") or {}).get("client_version"), 1) or 1
@@ -340,6 +436,8 @@ def resolve_city_march(srv, st, m: dict, now: int, march_events: list,
     except Exception:  # noqa: BLE001
         battle_wire = None
     cas = apply_attacker_casualties(st, m, payload, now, mid_b)
+    bot_cas = (WC.apply_bot_casualties(st, bot, payload, now)
+               if defender_profile == "bot_profile" and bot is not None else None)
     report_id = mid_b
     w = data.setdefault("world", {})
     reports = w.get("battle_reports")
@@ -373,14 +471,16 @@ def resolve_city_march(srv, st, m: dict, now: int, march_events: list,
         "timeout": bool(eres.get("is_timeout")),
         "end_data": eres.get("end_data") or [],
         "atk_rating": arating, "enemy_rating": enemy_rating,
-        "enemy_projected": True, "battletype": CITY_BATTLE_TYPE,
+        "enemy_projected": bool(enemy_projected), "battletype": CITY_BATTLE_TYPE,
+        "defender_profile": defender_profile, "bot_uid": _int(bot.get("uid")) if bot else 0,
+        "bot_casualties": bot_cas, "target_kind": kind,
         "report_id": report_id,
         "skill_bp": {str(k): int(v) for k, v in active.items()},
         "skill_change_infos": sci,
         "detail_skill_change_infos": detail_sci,
     }
     entry = {
-        "id": report_id, "battle_id": mid_b, "kind": "atk_city",
+        "id": report_id, "battle_id": mid_b, "kind": kind,
         "battletype": CITY_BATTLE_TYPE, "seed": seed, "win": win, "ts": int(now),
         "report_payload": payload, "battle_wire": battle_wire,
         "target": dict(tinfo), "casualties": {
@@ -397,8 +497,11 @@ def resolve_city_march(srv, st, m: dict, now: int, march_events: list,
     mail_id, cover = _add_battle_mail_locked(srv, st, payload, target_uid, now)
     m["battleresult"] = 1 if win else 2
     m["_battle"] = engine_meta
-    m["_city_battle"] = {"report_id": report_id, "mail_id": mail_id, "win": win,
-                         "skill_change_infos": sci, "casualties": entry["casualties"]}
+    battle_info = {"report_id": report_id, "mail_id": mail_id, "win": win,
+                   "skill_change_infos": sci, "casualties": entry["casualties"],
+                   "defender_profile": defender_profile,
+                   "enemy_projected": bool(enemy_projected)}
+    m["_capital_battle" if capital else "_city_battle"] = battle_info
     if cas["wounded_pairs"]:
         march_events.append(("wounded", mid_b, cas["wounded_pairs"]))
     march_events.append(("battle_mail_city", mid_b,
@@ -425,17 +528,25 @@ def resolve_city_march(srv, st, m: dict, now: int, march_events: list,
         except Exception:  # noqa: BLE001
             pass
     try:
-        st.audit("world_battle_city", category="world",
+        st.audit("world_battle_capital" if capital else "world_battle_city", category="world",
                  before={"march_id": mid_b, "type": _int(m.get("type")),
                          "target_uid": target_uid, "wounded": 0},
                  after={"win": win, "battleresult": m["battleresult"],
                         "report_id": report_id, "mail_id": mail_id,
+                        "defender_profile": defender_profile,
+                        "enemy_projected": bool(enemy_projected),
+                        "bot_uid": _int(bot.get("uid")) if bot else 0,
+                        "bot_casualties": bot_cas,
                         "casualties": {"dead": cas["dead"], "wound": cas["wound"],
                                        "minor_wound": cas["minor_wound"]}},
                  detail={"seed": seed, "battletype": CITY_BATTLE_TYPE,
                          "engine": "original_v1.35.46",
-                         "enemy_projected": True, "atk_rating": arating,
-                         "enemy_rating": enemy_rating,
+                         "target_kind": kind,
+                         "enemy_projected": bool(enemy_projected),
+                         "defender_profile": defender_profile,
+                         "defender_bot_uid": _int(bot.get("uid")) if bot else 0,
+                         "bot_casualties": bot_cas,
+                         "atk_rating": arating, "enemy_rating": enemy_rating,
                          "target_city": {k: tinfo.get(k) for k in
                                          ("uid", "aid", "abbr", "nickName", "lv", "kid")},
                          "target_point": point,
@@ -449,4 +560,6 @@ def resolve_city_march(srv, st, m: dict, now: int, march_events: list,
     except Exception:  # noqa: BLE001
         pass
     return {"win": win, "report_id": report_id, "payload": payload,
-            "engine_meta": engine_meta, "casualties": cas, "mail_id": mail_id}
+            "engine_meta": engine_meta, "casualties": cas, "mail_id": mail_id,
+            "defender_profile": defender_profile, "enemy_projected": bool(enemy_projected),
+            "bot_casualties": bot_cas}

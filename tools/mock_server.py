@@ -134,6 +134,7 @@ import base_war  # noqa: E402,F401  (Base War / Castle Battle: natural-start eng
 import furniture  # noqa: E402,F401  (city furniture create/upgrade: real client config costs/caps)
 import alliance_core  # noqa: E402,F401  (natural-start alliance create/join/manage: real config)
 import hero_recruit  # noqa: E402,F401  (natural-start hero unlock via real shard costs)
+import world_cities  # noqa: E402,F401  (real-profile bot cities + player profile lookups)
 import natural_cleanup  # noqa: E402,F401  (natural-start guards against legacy freebies/cheats)
 import online_reward  # noqa: E402
 online_reward.install(features.HANDLERS.get("req_receive_online_reward"))
@@ -1257,10 +1258,11 @@ def make_world_map_objs(kid: int = None, now: int | None = None, state=None) -> 
         except Exception:  # noqa: BLE001
             continue
         add(bx, by, 1, 1000 + bi, "map_city", {
-            "uid": buid, "lv": int(bot.get("lv") or 70),
-            "nickName": str(bot.get("nick") or ("Bot%d" % (bi + 1))),
+            "uid": buid, "lv": int(bot.get("lv") or bot.get("furnace_lv") or 70),
+            "nickName": str(bot.get("nick") or bot.get("nickName") or ("Chief%d" % (bi + 1))),
             "aid": int(bot.get("aid") or (30000 + bi)),
             "abbr": str(bot.get("abbr") or ("BOT%d" % (bi + 1))), "kid": kid,
+            "office": int(bot.get("office") or 0),
         })
 
     # resource nodes (gather points) with real world_map_resource ids
