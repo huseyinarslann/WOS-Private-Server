@@ -626,3 +626,52 @@ dosyasının ilk bölümüne bakın.
   kaynak/ödeme entegrasyonu yok (paket/mail/diğer etkinlik; testlerde
   fixture), token expiry dönüşümü config’te yok, broadcast yalnız yerel
   Millennial kayıtları, tip 270 yalnız seviye 2 Centennial turlarını sayar.
+- **Magic Potion / Slush Station / Spectral Ice Shack (bölüm 63, 01.01.2027):**
+  `magic_potion.py` + `magic_potion_config.json` + `gen_magic_potion_config.py`:
+  activity_type 2439, activity 2439001; prefab süresi [259200, 86400] = 3 gün
+  aktif + 1 gün Shaved Ice Stall görünümü, Fırın≥7, Vivid Jam 620516 (maliyet)
+  ve Vivid Voucher 620517 (ödül, ikisi de etkinlik sonunda kalır); 31 seviye
+  (1..30 normal, 31+ special_level=1), 6×31 seviye ödülü (1500/1800/2400/3000/
+  4500/5200/5200, 8..20→6300, 21..30→9000, 31→10000 ×çarpan), 6×13 tüketim
+  ödülü (eşik 50..1000; grup 1 600022×30, 200104×4, 600047×3, 510000×30...;
+  grup 449 100081×400'e kadar), 6 grup [1,70,155,225,323,449], 6 warzone,
+  6 renk (red/pink/yellow/green/blue/purple), 3 konuşma + 33 avatar, 4 günlük
+  görev (1319644 tip160 av×1→Jam10, 1319645 tip120 bağış×5→Jam10, 1319646
+  tip158 birlik gücü 30000→Jam15, 1319647 tip164 ödeme×1→Jam25 hook yok),
+  2 mail (10367 günlük sıfırlama / 10368 etkinlik sonu, life 1209600,
+  subType 367/368), 7 eşya adı, 70 metin, 7 proto (21031 start / 21032 submit
+  / 21033 task_reward / 21034 process_reward / 21035 give_up + notify init
+  21031 / task_update 21032), hatalar 41051..41064 + 7401/7410/3503.
+  Mekanik: normal seviye start mul=1 ve resume; yeni seviyede N farklı renk
+  init_data + farklı permütasyon hedef (N: 1..7→3, 8..20→4, 21..30→5, 31+→6
+  estimated); submit seq 1..N permütasyonu, kilitli doğru slot korunur,
+  yanlış işaretlenmiş renk tekrarı 41054, maliyet (N−kilitli)×level_mul
+  Vivid Jam (yetersizse 41064, değişiklik yok), process_val += maliyet,
+  result.position_data slot→[src,0/1], round_data auto-map ardışık round
+  id'leri; tüm doğru → level_reward[min(level,31)]×mul Voucher
+  (`experts._grant_pairs`, audit), 1..29→next_level otomatik başlar,
+  30→31 special (mul0, puzzle yok), special sonrası level_id+1/mul0 yeni
+  start bekler. Special çarpan [1,2,5] eşik [0,60,150] Vivid Jam (41064),
+  başladıktan sonra değişmez (41059), give_up (yalnız special 41063;
+  başlamamışsa 41052) stage/puzzle sıfırlar, Jam iadesi yok. Tüketim ödülü
+  41057/41056/41058. Hook: daily.add_progress defeat_polar_terror→160,
+  alliance_donate→120; features_live._finish_barrack_training→
+  on_troops_trained→158 (gerçek troop_power farkı); pending update tick/istek
+  ile push; tip164 ödeme yok. Günlük UTC sıfırlama (tick veya istek): tamamlanmış
+  alınmamış görevler tek mailde (10367), görevler sıfırlanır, yeni mail +
+  init push; etkinlik sonu expiry (end+600 sn) arşiv + kalan görevler 10368
+  maili + `magic_potion_expire` audit. init_pushes read-only; legacy
+  delegasyon. Schedule estimated: 28 gün döngü offset 11 (gün 12..14 aktif
+  + gün 15 görünüm, 600 sn grace), grup eşiği başlangıç gününe göre
+  [1,70,155,225,323,449]. Test 72 PASS; 53/53 natural test PASS; smoke
+  2089/2089 legacy+natural (41051..41064 + 7401 allowlist); test_daily 38,
+  daily_hooks 15, new_player_start 51, furniture 41 PASS. Canlı 30101
+  PID 13484 (01.01.2027 14:45 local restart), state sha256
+  `82c96fc1790c` değişmedi, gün2/Fırın10 magic_potion state/push yok; state
+  kopyası gün12: 88 init push (1 magic), read-only init 2439001 level1/mul0/
+  process0/grup1 + tick eşleşen state/`magic_potion_activity_start` audit;
+  fixture 1000 Jam ile start→3 renk, çözüm→level2/1500 Voucher/997 Jam/
+  process_val3. Sınırlar: puzzle/şişe sayıları ve takvim/grup estimated;
+  tip164 + mağaza 2702010 + pass 2904009 + hediye paketleri ödeme sağlayıcısı
+  olmadığından doğal açılmaz; etkinlik sonu mail metni açıklayıcı; grace
+  sırasında UTC gün dönümü görev sıfırlamaz.
