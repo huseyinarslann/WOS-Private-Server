@@ -594,3 +594,35 @@ dosyasının ilk bölümüne bakın.
   allowlist); canlı 30101 PID 15236, state sha256 `82c96fc1790c` değişmedi,
   gün2 pitch_pot state/push yok; state kopyasında gün22 read-only info+task
   info 2436001 + tick activity_start audit / resource 960+2 doğrulandı.
+- **Slot Matrix / Easter Egg Wonderland & Mysteries of Numbers (bölüm 62, 01.01.2027):**
+  `slot_matrix.py` + `slot_matrix_config.json` + `gen_slot_matrix_config.py`:
+  activity_type 2966; 2966002 Easter Egg Wonderland (draw 620283, token
+  620284, rate2 120bp) ve 2966004 Mysteries of Numbers (draw 620281, token
+  620299, rate2 180bp); prefab süresi [604800]=7 gün + 43200 sn bitiş
+  hatırlatması; 5x5 matris (1..50'den 25 sayı), 10 çizgi (satır 1..5,
+  sütun 7..11), 108 havuz/900 ağırlıklı satır (rate toplamı 100000, 3/5/2
+  etiket), 36 jackpot (3 çift), 132 ilerleme satırı (eşik 5..1000, idx
+  1..132), 16 günlük görev (tip 270 Centennial 1/2; tip 269 Paths
+  10/25/40/65/80/120; ödüller 500220/620284/620299/500240), 18 eşya adı.
+  30722 draw (times 1..5, 1 draw item, tekrarsız rastgele 1..50, matris
+  tamamlanınca erken durma + kutu iadesi; 40841/40845/40846), 30723
+  gain_times_reward (40843/40845), 30724 gain_jackpot (3 çizgi → 40842,
+  duplicate 40843), 30725 reset (jackpot ister 40844; seviye 1→2 200bp/yol
+  cap 2000bp, 2→3 120/180bp/yol cap 1200/1800bp, aksi ve seviye 3 → 1;
+  round +1), 30729 toplu task_reward, 30726/30727 broadcast watch, 30721/
+  30728/30730/30331 notify; hatalar 40841..40846 + 7410/7411. Çizgi/
+  jackpot/ilerleme/görev ödülleri `experts._grant_pairs` + audit; günlük
+  UTC görev sıfırlama; expiry arşiv + kalan draw item → 100095 1:1
+  (`item_recycle`); ilk tur deterministik RNG ile read-only login push’u
+  ile kalıcı state’i eşitler; legacy delegasyon. Schedule estimated: 28
+  gün döngü offset 7 (gün 8..14), varyant `cycle_index % 2` (2966002,
+  2966004), grup eşikleri [1,30,60,90,150,225] → 1..6/13..18. Yeni test
+  74 PASS; 52/52 natural test PASS (arena gün36/64 init 59→60 push
+  güncellendi); smoke 2089/2089 legacy+natural (7410/7411/40841..40846
+  allowlist); canlı 30101 PID 3600, state sha256 `82c96fc1790c` değişmedi,
+  gün2 slot_matrix state/push yok; state kopyasında gün8 read-only info
+  2966002 grup1/level1/round1 + tick eşleşen state + activity_start audit
+  doğrulandı. Sınırlar: 620283/620281 için bu etkinlik config’inde ücretsiz
+  kaynak/ödeme entegrasyonu yok (paket/mail/diğer etkinlik; testlerde
+  fixture), token expiry dönüşümü config’te yok, broadcast yalnız yerel
+  Millennial kayıtları, tip 270 yalnız seviye 2 Centennial turlarını sayar.
