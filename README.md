@@ -645,6 +645,85 @@ a SQLite record/audit layer.
   300093..300113 require payment and are only advertised via
   gift_group_arr; no payment provider; three_tiles_1 legacy layout file is
   unused/omitted; real Android device UI verification still pending.
+- **Matching Pairs / Snap Spree + Sweet Dreams Shop (section 65):**
+  `tools/matching_pairs.py` + `tools/matching_pairs_config.json` (generated
+  by `tools/gen_matching_pairs_config.py`, 86,447 bytes, sha256
+  `0486f0a411ce8f6c01c82cb6fe5d2d7b850fd9f0aca53adfce34b6af4a22ef2e`):
+  activity 2957002 "Snap Spree" (activity_type 2957, matching_pairs_ui_40,
+  desc "Send sparks flying with a color clash!", duration [604800, 600] =
+  7 days + 600 s grace, main_icon_id 527, calendar_show_reward [500240,
+  510000, 600025, 600024]) and 2702015 "Sweet Dreams Shop" (activity_type
+  2702, duration [691200, 0] = 8 days, ending_reminder_item 620308 /
+  [43200], calendar_show_reward [304647, 7152, 303575, 306594]).
+  matching_pairs_config: clear_points 15, match_points 2, lucky_points 2,
+  recycle_points 1, collection_target 50, auto_unlock 10, default_ticket 3,
+  default_num 9, coin 620308, ticket [620307, 1], combo_reward 8 tiers
+  5..850 Rose Badge, gift_free [620307x1, 100013x10, 100023x10, 100032x20,
+  100042x5], gift_group 300387..300393, gear_type 1..9.
+  matching_pairs_random: 117 rows = 111 normal + 6 Jackpot (rows 67/68/69
+  and 83/84/85; rows 70..85 duplicate the 54..69 block); normal points
+  9+P+2L, Jackpot 15+9+2L (42 all-lucky / 26 all-diff / 24 all-same);
+  probability P=0..8 [1996, 3572, 11613, 16523, 22425, 19386, 12678, 8814,
+  2993] (sum 100000), lucky 16 weights (sum 100000), super_lucky [5000,
+  25000, 70000]. Card rewards icon 1/2/3 = 620308x3000/1500/600; 14
+  extra_reward ticket tiers 5..720 (620307/620308/302987/600020/7152);
+  matching_pairs_interation 6 server-day rows 1..69 / 70..154 / 155..224 /
+  225..322 / 323..448 / 449+ -> drop_conf 801703..801708 (each weights sum
+  10000); tasks 1319769..72 type 273 Lucky 5/20/40/70 -> 620308x250 and
+  1319773..76 type 277 rounds 5/20/35/60 -> 500240x3 / 500220x3 / 500240x5
+  / 500220x5; 7 paid packs 300387..300393 (payment ids 100099..109999);
+  mails 10409/10410/10411 (1209600 s, subType 409/410/411) and 10116
+  (2592000 s, subType 116). Protocols 21266..21272 / 21274..21279, notifies
+  21266/21267/21268, cheats 14320/14324/14327..14329, ValueExchange
+  10801/10802/10826; errors 41501..41506 + 3503/51/8701. show_detail wire
+  auto-map is [{k: round, v: [types]}], card_flipped [{k: pos, v: icon}],
+  task_info quests/finishs. Mechanics: start costs 620307x1, samples a row
+  (estimated P -> L -> row), builds rounds from 69 canonical patterns
+  (66 (P,L) + 3 Jackpot; normal type 1 = Lucky, types 2..9 permuted and
+  rounds shuffled; estimated), increments ticket_consume/game_count/points,
+  daily lucky/rounds counters, grants combo 620308 coin, appends record +
+  audit; Jackpot sets card_flip (sequence [A,B,W,A,B,W,W], 7 flips finish,
+  41504/41503/41505/41502, card claim completes record, icon chosen with
+  super_lucky weights, estimated). box_claim opens floor(points/50) chests
+  from drop_id (41501 if < 50); consume_claim grants all tiers in
+  (claimed_consume, ticket_consume] (41506 if none); task_claim 3503
+  guards; task_watch/rsp push/ack protocol; free_reward once per UTC day;
+  guide_finish once (41505 repeat); record/summary/kingdom records (own
+  real Jackpot rows only, no fake players); UTC day rollover resets daily
+  counters and mails completed-unclaimed task rewards (10409); event
+  expiry at real_end_ts = end_ts + 600 archives and mails pending card +
+  chest rolls + unused vouchers -> 100095 (10410), unclaimed ticket tiers
+  (10411), unclaimed completed tasks (10409), keeps 620308 for the shop;
+  new_cycle archive on gap. Shop 2702015 chains to curious_shop/
+  frozen_exchange for other ids and non-natural accounts; 7 versions
+  201501..201507 (server days 1/50/70/155/225/323/449), 136 goods
+  (16/16/18/21/21/22/22; 14 daily limit_type 1 + 122 event limit_type 0;
+  21 limit_buy LockCondition 67/75), 10801 buy (8701 over limit, 51
+  insufficient, 3503 closed/unknown/limit_buy-owned), daily limit reset,
+  version change resets exchange_data + single notify_value_exchange_init,
+  shop close converts leftover 620308 to 100112 via mail 10116 (also
+  without shop state). Schedule estimated: 28-day cycle offset 18 ->
+  event cycle days 19..25 + 600 s grace, shop 19..26. Legacy non-natural
+  requests delegate to captured legacy handlers; natural cheats -> 3503.
+  Tests: test_natural_matching_pairs.py 106 checks PASS; 55/55
+  test_natural_*.py PASS (curious_shop ownership assertion updated for the
+  matching_pairs -> frozen_exchange -> curious_shop chain, 47 checks);
+  smoke 2089/2089 legacy + natural; test_daily 38, test_daily_hooks 15,
+  test_new_player_start 51, test_furniture 41 PASS. Live server restarted
+  01.01.2027 16:03 local as PID 13580 (backup
+  backups\20270101_matching_pairs\before_mock_state.*); live state hash
+  82c96fc1790c unchanged, day 2 / Furnace 10 has no matching_pairs or
+  matching_pairs_shop state; state-copy day-19 simulation: read-only
+  notify_matching_pairs_info 2957002 + notify_value_exchange_init 2702015,
+  tick created event + shop state (tickets 620307x3, audit activity_start/
+  initial_tickets/shop_start), free_reward + start row1 (P1/L0/10 points,
+  ticket 4->3, combo 620308x5), shop 20150101 buy with fixture coins,
+  REAL_END 10410 mail (100095x3) and SHOP_END 10116 mail (100112x405).
+  Limits: schedule, row sampling, pattern generation and card-icon
+  sequence are estimated; packs 300387..300393 need payment (advertised
+  only); special_show/recycle_points not modelled; kingdom records are
+  local real records only; limit_buy 67 HaveDressUp proxied by owned dress
+  item id; real Android device UI verification still pending.
 - **Furniture:** `req_create_furniture` / `req_upgrade_furniture` with real
   costs driven by `furnitureinfo` + `build<bid>` caps (215 furniture items,
   2195 levels).

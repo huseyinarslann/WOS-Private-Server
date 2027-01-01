@@ -746,3 +746,69 @@ dosyasının ilk bölümüne bakın.
   hediye paketleri 300093..300113 ödeme gerektirir (yalnız gift_group_arr);
   `three_tiles_1` eski dosya kullanılmıyor; gerçek Android UI doğrulaması
   bekliyor.
+- **Matching Pairs / Snap Spree + Sweet Dreams Shop (bölüm 65, 01.01.2027):**
+  `matching_pairs.py` + `matching_pairs_config.json` + `gen_matching_pairs_config.py`
+  (86.447 bayt, sha256 `0486f0a411ce…`): aktivite 2957002 Snap Spree (tip 2957,
+  `matching_pairs_ui_40`, süre [604800, 600] = 7 gün + 600 sn grace, icon 527,
+  `calendar_show_reward [500240, 510000, 600025, 600024]`) + mağaza 2702015
+  Sweet Dreams Shop (tip 2702, süre [691200, 0] = 8 gün, `ending_reminder_item
+  620308` / [43200], `calendar_show_reward [304647, 7152, 303575, 306594]`).
+  `matching_pairs_config`: clear_points 15, match_points 2, lucky_points 2,
+  recycle_points 1, collection_target 50, auto_unlock 10, default_ticket 3,
+  default_num 9, coin 620308, ticket [620307, 1], combo_reward 8 eşik 5..850
+  Rose Badge, gift_free [620307×1, 100013×10, 100023×10, 100032×20, 100042×5],
+  gift_group 300387..300393, gear_type 1..9. `matching_pairs_random`: 117
+  satır = 111 normal + 6 Jackpot (67/68/69 ve 83/84/85; 70..85 bloğu 54..69
+  kopyası); normal puan 9+P+2L, Jackpot 15+9+2L (42 all-lucky / 26 all-diff /
+  24 all-same); probability P=0..8 [1996, 3572, 11613, 16523, 22425, 19386,
+  12678, 8814, 2993], lucky 16 ağırlık, super_lucky [5000, 25000, 70000].
+  Kart ödülü icon 1/2/3 = 620308×3000/1500/600; 14 extra_reward tüketim
+  basamağı 5..720 (620307/620308/302987/600020/7152); matching_pairs_interation
+  6 sunucu-günü satırı 1..69 / 70..154 / 155..224 / 225..322 / 323..448 / 449+
+  → drop_conf 801703..801708 (ağırlık toplamı 10000); görevler 1319769..72 tip
+  273 Lucky 5/20/40/70 → 620308×250, 1319773..76 tip 277 rounds 5/20/35/60 →
+  500240×3 / 500220×3 / 500240×5 / 500220×5; 7 ücretli paket 300387..300393
+  (payment 100099..109999); mailler 10409/10410/10411 (1209600 sn, subType
+  409/410/411) ve 10116 (2592000 sn, subType 116). Proto 21266..21272 /
+  21274..21279, notify 21266/21267/21268, cheat 14320/14324/14327..14329,
+  ValueExchange 10801/10802/10826; hatalar 41501..41506 + 3503/51/8701.
+  `show_detail` wire auto-map `[{k: round, v: [tipler]}]`, `card_flipped
+  [{k: pos, v: icon}]`, `task_info` quests/finishs. Mekanik: start 620307×1,
+  satır çekilişi (estimated P → L → satır), 69 canonical pattern (66 (P,L) +
+  3 Jackpot; normal tip 1 Lucky, 2..9 permute + round karıştırma; estimated),
+  ticket_consume/game_count/points, günlük lucky/rounds sayaçları, kombo
+  620308, kayıt + audit; Jackpot `card_flip` (sekans [A,B,W,A,B,W,W], 7 flip
+  tamamlar; 41504/41503/41505/41502, kart claim kaydı tamamlar, ikon
+  super_lucky ağırlıklarıyla, estimated). box_claim floor(points/50) sandık
+  açar (puan<50 → 41501); consume_claim (claimed_consume, ticket_consume]
+  basamaklarını verir (yoksa 41506); task_claim 3503 guard'ları;
+  task_watch/rsp push/ack; free_reward UTC günü 1 kez; guide_finish 1 kez
+  (tekrar 41505); record/summary/kingdom (yalnız kendi gerçek Jackpot
+  kayıtları, sahte oyuncu yok); UTC gün dönümü günlük sayaç sıfırlama +
+  tamamlanmış alınmamış görevler 10409; etkinlik sonu (`real_end_ts = end_ts
+  + 600`) arşiv + bekleyen kart/açılmamış sandık/kullanılmayan bilet →
+  100095 (10410), alınmamış tüketim basamakları (10411), alınmamış
+  tamamlanmış görevler (10409), 620308 mağazaya kalır; `new_cycle` arşivi.
+  Mağaza 2702015 diğer id'lerde ve non-natural hesaplarda `curious_shop` →
+  `frozen_exchange` zincirine delege; 7 sürüm 201501..201507 (gün
+  1/50/70/155/225/323/449), 136 ürün (16/16/18/21/21/22/22; 14 günlük
+  limit_type 1 + 122 etkinlik limit_type 0; 21 limit_buy LockCondition
+  67/75), 10801 alım (8701 limit, 51 yetersiz, 3503 kapalı/bilinmeyen/
+  limit_buy sahipli), günlük limit reset, sürüm geçişi `exchange_data`
+  reset + tek `notify_value_exchange_init`, kapanışta kalan 620308 → 10116
+  ile `100112` (state'siz de). Schedule estimated: 28 gün döngü offset 18
+  (etkinlik gün 19..25 + 600 sn grace, mağaza 19..26). Legacy delegasyon;
+  doğal cheat → 3503. Yeni test 106 PASS; 55/55 natural test PASS
+  (`test_natural_curious_shop.py` zincir sahiplik asserti güncellendi, 47);
+  smoke 2089/2089 legacy+natural; test_daily 38, daily_hooks 15,
+  new_player_start 51, furniture 41 PASS. Canlı 30101 PID 13580 (01.01.2027
+  16:03 local restart), state sha256 `82c96fc1790c` değişmedi, gün2/Fırın10
+  matching state yok; state kopyası gün19: read-only info 2957002 +
+  value_exchange 2702015, tick event+shop state (620307×3 + audit'ler),
+  free_reward + start row1 (P1/L0/10 puan, bilet 4→3, 620308×5), mağaza
+  20150101 alımı (fixture coin), REAL_END 10410 (100095×3), SHOP_END 10116
+  (100112×405). Sınırlar: takvim, çekiliş, pattern ve kart sekansı
+  estimated; paketler 300387..300393 ödeme gerektirir (yalnız duyurulur);
+  special_show/recycle_points modellenmedi; kingdom kayıtları yerel gerçek
+  kayıtlar; limit_buy 67 HaveDressUp sahip olunan dress item id'siyle proxy;
+  gerçek Android UI doğrulaması bekliyor.
