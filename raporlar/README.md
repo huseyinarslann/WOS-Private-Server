@@ -511,3 +511,28 @@ dosyasının ilk bölümüne bakın.
   2702003 `frozen_exchange`'e delege; `test_natural_curious_shop.py` 47, 47/47
   natural test PASS, smoke 2088/2088 legacy+natural; canlı 30101 PID 18908,
   yedek `backups\20270101_curious_shop\`.
+- **Target Integral / Development 2 günlük etkinlikleri (bölüm 58, 01.01.2027):**
+  `target_integral.py` + `target_integral_config.json` +
+  `gen_target_integral_config.py`: activity_type 2400, 17 aktivite
+  (2400001..2400016 + 2400018; 2 gün `duration [172800,0]`; İngilizce dil
+  tablosundan çözülen adlar: Plan your City, Working Overtime, Power Up,
+  Defeat nearby beasts, Brothers in Arms, Develop new tech, War Preparation,
+  City Development, Grow your heroes, Stand of Arms, Armament Competition
+  2400011/2400012, Officer Project 2400013/2400014, alt 2400015/2400016/
+  2400018); `target_activity_conf` 37 `warzone_day` varyantı (1/50/113/176/
+  225/281/323/701; `conf_idx` raw index = `act_conf_id`), 218
+  `target_integral_reward` satırı (18 grup, `center_lv` Furnace tier,
+  `reward_conf_idx`), 65 görev, 144 rank satırı (18 stage × 8 bant); 10251
+  claim (8001/8002/8003/8004; `experts._grant_pairs` reason
+  `target_integral_reward`, audit `target_integral_claim`), 10252 rank (tek
+  hesap rank 1), 10281 info / 10282 prepared / 10283 preview / 10284
+  change_integral; puan `floor(kümülatif × reward / num)`; gerçek hook'lar
+  (`GameState.add_item` item/speedup, `_pay_cost`/`research._pay` refined FC,
+  `_finish_building_queue` building power, `_finish_due` tech power,
+  `_finish_barrack_training` troop power + train level/terfi farkı,
+  `daily.add_progress` beast/polar, lords_equipment gear/charm score); slot
+  sonunda arşiv + `rank_reward_limit` üstünde mail 10293 rank ödülü; 2 günlük
+  17'li rotasyon 34 günlük döngü ve 24s preview `estimated`; type 154 gerçek
+  PvP yok → 0, Mithril tüketen akış yok; doğal `req_building_queue_speed`
+  item/elmas tüketir; `test_natural_target_integral.py` 110, 48/48 natural
+  test PASS, smoke 2088/2088 legacy+natural; canlı 30101 PID 20292.
