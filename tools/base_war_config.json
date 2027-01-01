@@ -1,0 +1,2248 @@
+{
+ "meta": {
+  "source": "client v1.35.46 luachunks game_config_default_base_war_*",
+  "chunks": [
+   "base_war_build",
+   "base_war_config",
+   "base_war_guardian_c",
+   "base_war_status",
+   "base_war_status_c",
+   "base_war_dan",
+   "base_war_dan_c",
+   "base_war_dan_reward",
+   "base_war_dan_reward_c",
+   "base_war_init_dan",
+   "base_war_soldiers_fly_c"
+  ],
+  "skipped": {
+   "base_war_fight_points": "read-only metatable table (__index/__newindex); not a plain data table, no server formula extracted"
+  },
+  "estimated": {
+   "enemy_projected_defenders": "matched enemy alliance members' formations are not persisted; each base gets max(1, guardian_level) projected defenders (1..3), team rating = player's best 3-hero/capacity-capped real team rating * (0.10 + 0.25 * base.level) (see base_war.py)",
+   "kill_score": "computed from real engine enemy casualties (client fight_points table not extractable as plain data)",
+   "attack_times": "initial_attack_times 3 + recovered min(7, floor((now-begin)/7200)) from base_war_config"
+  }
+ },
+ "config": {
+  "player_castlelv": 25,
+  "hp_show_limit": 6,
+  "union_ranking": 20,
+  "guardian_num_limit": 1,
+  "troops_num_limit": 2,
+  "shop_token": 700032,
+  "reward_show_time": 3,
+  "personal_matching_fraction": 300000,
+  "mark_word_count_limit": 100,
+  "fight_cd": 5,
+  "set_guardian_req": 5,
+  "initial_attack_times": 3,
+  "npc_troop": 7600002,
+  "attack_times_recover": [
+   7200,
+   7
+  ],
+  "task_list": [
+   1319722,
+   1319723,
+   1319724,
+   1319725,
+   1319726,
+   1319727,
+   1319728
+  ],
+  "battlefield_layout_condition": [
+   225,
+   3
+  ],
+  "reward_show": [
+   7141,
+   510001
+  ]
+ },
+ "layout": {
+  "1": {
+   "base_count": 4,
+   "base_ids": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "2": {
+   "base_count": 6,
+   "base_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  }
+ },
+ "bases": [
+  {
+   "row": 1,
+   "layout_id": 1,
+   "serial_number": 1,
+   "level": 3,
+   "guardian_level": 3,
+   "troops_garrison_req": 30,
+   "pre_build": [
+    2,
+    3,
+    4
+   ],
+   "troop_property": [
+    3,
+    5
+   ],
+   "guardian_extra_property": [
+    3,
+    1
+   ],
+   "defender_star": 3,
+   "defender_max_hp": 5,
+   "guardian_extra_star": 3,
+   "guardian_extra_max_hp": 1,
+   "destroy_reward": [
+    [
+     100081,
+     6
+    ],
+    [
+     510027,
+     6
+    ],
+    [
+     200103,
+     6
+    ]
+   ],
+   "icons": {
+    "battle_log_icon_red": "basewar_battle_bg_607_003",
+    "battle_log_icon_blue": "basewar_battle_bg_607_006",
+    "build_reward_show_icon": "basewar_icon_604_003",
+    "guardian_icon": "basewar_battle_icon_604_003",
+    "icon_good_blue": "basewar_build_level03_blue",
+    "icon_good_red": "basewar_build_level03_red",
+    "icon_destroyed_blue": "basewar_build_destroyed_level03_blue",
+    "icon_destroyed_red": "basewar_build_destroyed_level03_red",
+    "small_icon": "basewar_battle_icon_008_003",
+    "small_icon_blue": "basewar_battle_icon_009_003"
+   }
+  },
+  {
+   "row": 2,
+   "layout_id": 1,
+   "serial_number": 2,
+   "level": 1,
+   "guardian_level": 1,
+   "troops_garrison_req": 30,
+   "pre_build": [],
+   "troop_property": [
+    1,
+    5
+   ],
+   "guardian_extra_property": [
+    1,
+    1
+   ],
+   "defender_star": 1,
+   "defender_max_hp": 5,
+   "guardian_extra_star": 1,
+   "guardian_extra_max_hp": 1,
+   "destroy_reward": [
+    [
+     100081,
+     2
+    ],
+    [
+     510027,
+     2
+    ],
+    [
+     200103,
+     2
+    ]
+   ],
+   "icons": {
+    "battle_log_icon_red": "basewar_battle_bg_607_001",
+    "battle_log_icon_blue": "basewar_battle_bg_607_004",
+    "build_reward_show_icon": "basewar_icon_604_001",
+    "guardian_icon": "basewar_battle_icon_604_001",
+    "icon_good_blue": "basewar_build_level01_blue",
+    "icon_good_red": "basewar_build_level01_red",
+    "icon_destroyed_blue": "basewar_build_destroyed_level01_blue",
+    "icon_destroyed_red": "basewar_build_destroyed_level01_red",
+    "small_icon": "basewar_battle_icon_008_001",
+    "small_icon_blue": "basewar_battle_icon_009_001"
+   }
+  },
+  {
+   "row": 3,
+   "layout_id": 1,
+   "serial_number": 3,
+   "level": 1,
+   "guardian_level": 1,
+   "troops_garrison_req": 30,
+   "pre_build": [],
+   "troop_property": [
+    1,
+    5
+   ],
+   "guardian_extra_property": [
+    1,
+    1
+   ],
+   "defender_star": 1,
+   "defender_max_hp": 5,
+   "guardian_extra_star": 1,
+   "guardian_extra_max_hp": 1,
+   "destroy_reward": [
+    [
+     100081,
+     2
+    ],
+    [
+     510027,
+     2
+    ],
+    [
+     200103,
+     2
+    ]
+   ],
+   "icons": {
+    "battle_log_icon_red": "basewar_battle_bg_607_001",
+    "battle_log_icon_blue": "basewar_battle_bg_607_004",
+    "build_reward_show_icon": "basewar_icon_604_001",
+    "guardian_icon": "basewar_battle_icon_604_001",
+    "icon_good_blue": "basewar_build_level01_blue",
+    "icon_good_red": "basewar_build_level01_red",
+    "icon_destroyed_blue": "basewar_build_destroyed_level01_blue",
+    "icon_destroyed_red": "basewar_build_destroyed_level01_red",
+    "small_icon": "basewar_battle_icon_008_001",
+    "small_icon_blue": "basewar_battle_icon_009_001"
+   }
+  },
+  {
+   "row": 4,
+   "layout_id": 1,
+   "serial_number": 4,
+   "level": 1,
+   "guardian_level": 1,
+   "troops_garrison_req": 30,
+   "pre_build": [],
+   "troop_property": [
+    1,
+    5
+   ],
+   "guardian_extra_property": [
+    1,
+    1
+   ],
+   "defender_star": 1,
+   "defender_max_hp": 5,
+   "guardian_extra_star": 1,
+   "guardian_extra_max_hp": 1,
+   "destroy_reward": [
+    [
+     100081,
+     2
+    ],
+    [
+     510027,
+     2
+    ],
+    [
+     200103,
+     2
+    ]
+   ],
+   "icons": {
+    "battle_log_icon_red": "basewar_battle_bg_607_001",
+    "battle_log_icon_blue": "basewar_battle_bg_607_004",
+    "build_reward_show_icon": "basewar_icon_604_001",
+    "guardian_icon": "basewar_battle_icon_604_001",
+    "icon_good_blue": "basewar_build_level01_blue",
+    "icon_good_red": "basewar_build_level01_red",
+    "icon_destroyed_blue": "basewar_build_destroyed_level01_blue",
+    "icon_destroyed_red": "basewar_build_destroyed_level01_red",
+    "small_icon": "basewar_battle_icon_008_001",
+    "small_icon_blue": "basewar_battle_icon_009_001"
+   }
+  },
+  {
+   "row": 5,
+   "layout_id": 2,
+   "serial_number": 1,
+   "level": 3,
+   "guardian_level": 3,
+   "troops_garrison_req": 20,
+   "pre_build": [
+    2,
+    3
+   ],
+   "troop_property": [
+    3,
+    5
+   ],
+   "guardian_extra_property": [
+    3,
+    1
+   ],
+   "defender_star": 3,
+   "defender_max_hp": 5,
+   "guardian_extra_star": 3,
+   "guardian_extra_max_hp": 1,
+   "destroy_reward": [
+    [
+     100081,
+     6
+    ],
+    [
+     510027,
+     6
+    ],
+    [
+     200103,
+     6
+    ]
+   ],
+   "icons": {
+    "battle_log_icon_red": "basewar_battle_bg_607_003",
+    "battle_log_icon_blue": "basewar_battle_bg_607_006",
+    "build_reward_show_icon": "basewar_icon_604_003",
+    "guardian_icon": "basewar_battle_icon_604_003",
+    "icon_good_blue": "basewar_build_level03_blue",
+    "icon_good_red": "basewar_build_level03_red",
+    "icon_destroyed_blue": "basewar_build_destroyed_level03_blue",
+    "icon_destroyed_red": "basewar_build_destroyed_level03_red",
+    "small_icon": "basewar_battle_icon_008_003",
+    "small_icon_blue": "basewar_battle_icon_009_003"
+   }
+  },
+  {
+   "row": 6,
+   "layout_id": 2,
+   "serial_number": 2,
+   "level": 2,
+   "guardian_level": 2,
+   "troops_garrison_req": 20,
+   "pre_build": [
+    4,
+    5,
+    3
+   ],
+   "troop_property": [
+    2,
+    5
+   ],
+   "guardian_extra_property": [
+    2,
+    1
+   ],
+   "defender_star": 2,
+   "defender_max_hp": 5,
+   "guardian_extra_star": 2,
+   "guardian_extra_max_hp": 1,
+   "destroy_reward": [
+    [
+     100081,
+     4
+    ],
+    [
+     510027,
+     4
+    ],
+    [
+     200103,
+     4
+    ]
+   ],
+   "icons": {
+    "battle_log_icon_red": "basewar_battle_bg_607_002",
+    "battle_log_icon_blue": "basewar_battle_bg_607_005",
+    "build_reward_show_icon": "basewar_icon_604_002",
+    "guardian_icon": "basewar_battle_icon_604_002",
+    "icon_good_blue": "basewar_build_level02_blue",
+    "icon_good_red": "basewar_build_level02_red",
+    "icon_destroyed_blue": "basewar_build_destroyed_level02_blue",
+    "icon_destroyed_red": "basewar_build_destroyed_level02_red",
+    "small_icon": "basewar_battle_icon_008_002",
+    "small_icon_blue": "basewar_battle_icon_009_002"
+   }
+  },
+  {
+   "row": 7,
+   "layout_id": 2,
+   "serial_number": 3,
+   "level": 2,
+   "guardian_level": 2,
+   "troops_garrison_req": 20,
+   "pre_build": [
+    5,
+    6,
+    2
+   ],
+   "troop_property": [
+    2,
+    5
+   ],
+   "guardian_extra_property": [
+    2,
+    1
+   ],
+   "defender_star": 2,
+   "defender_max_hp": 5,
+   "guardian_extra_star": 2,
+   "guardian_extra_max_hp": 1,
+   "destroy_reward": [
+    [
+     100081,
+     4
+    ],
+    [
+     510027,
+     4
+    ],
+    [
+     200103,
+     4
+    ]
+   ],
+   "icons": {
+    "battle_log_icon_red": "basewar_battle_bg_607_002",
+    "battle_log_icon_blue": "basewar_battle_bg_607_005",
+    "build_reward_show_icon": "basewar_icon_604_002",
+    "guardian_icon": "basewar_battle_icon_604_002",
+    "icon_good_blue": "basewar_build_level02_blue",
+    "icon_good_red": "basewar_build_level02_red",
+    "icon_destroyed_blue": "basewar_build_destroyed_level02_blue",
+    "icon_destroyed_red": "basewar_build_destroyed_level02_red",
+    "small_icon": "basewar_battle_icon_008_002",
+    "small_icon_blue": "basewar_battle_icon_009_002"
+   }
+  },
+  {
+   "row": 8,
+   "layout_id": 2,
+   "serial_number": 4,
+   "level": 1,
+   "guardian_level": 1,
+   "troops_garrison_req": 20,
+   "pre_build": [],
+   "troop_property": [
+    1,
+    5
+   ],
+   "guardian_extra_property": [
+    1,
+    1
+   ],
+   "defender_star": 1,
+   "defender_max_hp": 5,
+   "guardian_extra_star": 1,
+   "guardian_extra_max_hp": 1,
+   "destroy_reward": [
+    [
+     100081,
+     2
+    ],
+    [
+     510027,
+     2
+    ],
+    [
+     200103,
+     2
+    ]
+   ],
+   "icons": {
+    "battle_log_icon_red": "basewar_battle_bg_607_001",
+    "battle_log_icon_blue": "basewar_battle_bg_607_004",
+    "build_reward_show_icon": "basewar_icon_604_001",
+    "guardian_icon": "basewar_battle_icon_604_001",
+    "icon_good_blue": "basewar_build_level01_blue",
+    "icon_good_red": "basewar_build_level01_red",
+    "icon_destroyed_blue": "basewar_build_destroyed_level01_blue",
+    "icon_destroyed_red": "basewar_build_destroyed_level01_red",
+    "small_icon": "basewar_battle_icon_008_001",
+    "small_icon_blue": "basewar_battle_icon_009_001"
+   }
+  },
+  {
+   "row": 9,
+   "layout_id": 2,
+   "serial_number": 5,
+   "level": 1,
+   "guardian_level": 1,
+   "troops_garrison_req": 20,
+   "pre_build": [],
+   "troop_property": [
+    1,
+    5
+   ],
+   "guardian_extra_property": [
+    1,
+    1
+   ],
+   "defender_star": 1,
+   "defender_max_hp": 5,
+   "guardian_extra_star": 1,
+   "guardian_extra_max_hp": 1,
+   "destroy_reward": [
+    [
+     100081,
+     2
+    ],
+    [
+     510027,
+     2
+    ],
+    [
+     200103,
+     2
+    ]
+   ],
+   "icons": {
+    "battle_log_icon_red": "basewar_battle_bg_607_001",
+    "battle_log_icon_blue": "basewar_battle_bg_607_004",
+    "build_reward_show_icon": "basewar_icon_604_001",
+    "guardian_icon": "basewar_battle_icon_604_001",
+    "icon_good_blue": "basewar_build_level01_blue",
+    "icon_good_red": "basewar_build_level01_red",
+    "icon_destroyed_blue": "basewar_build_destroyed_level01_blue",
+    "icon_destroyed_red": "basewar_build_destroyed_level01_red",
+    "small_icon": "basewar_battle_icon_008_001",
+    "small_icon_blue": "basewar_battle_icon_009_001"
+   }
+  },
+  {
+   "row": 10,
+   "layout_id": 2,
+   "serial_number": 6,
+   "level": 1,
+   "guardian_level": 1,
+   "troops_garrison_req": 20,
+   "pre_build": [],
+   "troop_property": [
+    1,
+    5
+   ],
+   "guardian_extra_property": [
+    1,
+    1
+   ],
+   "defender_star": 1,
+   "defender_max_hp": 5,
+   "guardian_extra_star": 1,
+   "guardian_extra_max_hp": 1,
+   "destroy_reward": [
+    [
+     100081,
+     2
+    ],
+    [
+     510027,
+     2
+    ],
+    [
+     200103,
+     2
+    ]
+   ],
+   "icons": {
+    "battle_log_icon_red": "basewar_battle_bg_607_001",
+    "battle_log_icon_blue": "basewar_battle_bg_607_004",
+    "build_reward_show_icon": "basewar_icon_604_001",
+    "guardian_icon": "basewar_battle_icon_604_001",
+    "icon_good_blue": "basewar_build_level01_blue",
+    "icon_good_red": "basewar_build_level01_red",
+    "icon_destroyed_blue": "basewar_build_destroyed_level01_blue",
+    "icon_destroyed_red": "basewar_build_destroyed_level01_red",
+    "small_icon": "basewar_battle_icon_008_001",
+    "small_icon_blue": "basewar_battle_icon_009_001"
+   }
+  }
+ ],
+ "base_index": {
+  "1": {
+   "1": 1,
+   "2": 2,
+   "3": 3,
+   "4": 4
+  },
+  "2": {
+   "1": 5,
+   "2": 6,
+   "3": 7,
+   "4": 8,
+   "5": 9,
+   "6": 10
+  }
+ },
+ "guardian_c": [
+  {
+   "guardian_icon": "baseWar_icon_05",
+   "guardian_level": 3,
+   "guardian_extra_property": [
+    3,
+    1
+   ]
+  },
+  {
+   "guardian_icon": "baseWar_icon_04",
+   "guardian_level": 2,
+   "guardian_extra_property": [
+    2,
+    1
+   ]
+  },
+  {
+   "guardian_icon": "baseWar_icon_03",
+   "guardian_level": 1,
+   "guardian_extra_property": [
+    1,
+    1
+   ]
+  }
+ ],
+ "status": [
+  {
+   "status_icon": "basewar_status_icon_01"
+  },
+  {
+   "status_icon": "basewar_status_icon_02"
+  }
+ ],
+ "status_c": [
+  {
+   "status_per_decrease": 500,
+   "status_icon": "basewar_icon_601_001",
+   "status_req": 9000
+  },
+  {
+   "status_per_decrease": 200,
+   "status_icon": "basewar_icon_601_002",
+   "status_req": 6000
+  },
+  {
+   "status_per_decrease": 0,
+   "status_icon": "basewar_icon_601_003",
+   "status_req": 0
+  }
+ ],
+ "dan": [
+  {
+   "base_war_dan_c": 1,
+   "name": "base_war_title_45",
+   "star": 1,
+   "dan_up_award": []
+  },
+  {
+   "base_war_dan_c": 2,
+   "name": "base_war_ui_142",
+   "star": 3,
+   "dan_up_award": [
+    [
+     101,
+     100
+    ],
+    [
+     510027,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     200203,
+     2
+    ],
+    [
+     100095,
+     10
+    ]
+   ]
+  },
+  {
+   "base_war_dan_c": 2,
+   "name": "base_war_ui_143",
+   "star": 6,
+   "dan_up_award": []
+  },
+  {
+   "base_war_dan_c": 3,
+   "name": "base_war_ui_144",
+   "star": 9,
+   "dan_up_award": [
+    [
+     101,
+     200
+    ],
+    [
+     510027,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     200203,
+     2
+    ],
+    [
+     100095,
+     20
+    ]
+   ]
+  },
+  {
+   "base_war_dan_c": 3,
+   "name": "base_war_ui_145",
+   "star": 12,
+   "dan_up_award": []
+  },
+  {
+   "base_war_dan_c": 3,
+   "name": "base_war_ui_146",
+   "star": 15,
+   "dan_up_award": []
+  },
+  {
+   "base_war_dan_c": 4,
+   "name": "base_war_ui_164",
+   "star": 18,
+   "dan_up_award": [
+    [
+     101,
+     300
+    ],
+    [
+     510027,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     200203,
+     2
+    ],
+    [
+     100095,
+     30
+    ]
+   ]
+  },
+  {
+   "base_war_dan_c": 4,
+   "name": "base_war_ui_147",
+   "star": 21,
+   "dan_up_award": []
+  },
+  {
+   "base_war_dan_c": 4,
+   "name": "base_war_ui_148",
+   "star": 24,
+   "dan_up_award": []
+  },
+  {
+   "base_war_dan_c": 4,
+   "name": "base_war_ui_149",
+   "star": 27,
+   "dan_up_award": []
+  },
+  {
+   "star": 30,
+   "name": "base_war_ui_165",
+   "dan_up_award": [
+    [
+     101,
+     500
+    ],
+    [
+     510027,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     200203,
+     2
+    ],
+    [
+     100095,
+     50
+    ]
+   ],
+   "base_war_dan_c": 5
+  },
+  {
+   "star": 33,
+   "name": "base_war_ui_150",
+   "base_war_dan_c": 5,
+   "dan_up_award": []
+  },
+  {
+   "star": 36,
+   "name": "base_war_ui_151",
+   "base_war_dan_c": 5,
+   "dan_up_award": []
+  },
+  {
+   "star": 39,
+   "name": "base_war_ui_152",
+   "base_war_dan_c": 5,
+   "dan_up_award": []
+  },
+  {
+   "star": 42,
+   "name": "base_war_ui_153",
+   "base_war_dan_c": 5,
+   "dan_up_award": []
+  },
+  {
+   "base_war_dan_c": 6,
+   "name": "common_quality_desc_06",
+   "star": 45,
+   "dan_up_award": [
+    [
+     101,
+     800
+    ],
+    [
+     510027,
+     2
+    ],
+    [
+     500231,
+     1
+    ],
+    [
+     200203,
+     2
+    ],
+    [
+     100095,
+     80
+    ]
+   ]
+  }
+ ],
+ "dan_c": [
+  {
+   "dan_gear_num_max": 2,
+   "name": "base_war_title_45",
+   "prefab": "BaseWarGradeItem01",
+   "background05": "mail_single_baseware_bg_602",
+   "background01": "basewar_single_bg_003_001",
+   "background02": "basewar_single_bg_602_001",
+   "background04": "mail_single_baseware_bg_602",
+   "background03": "mail_single_baseware_bg_601_001"
+  },
+  {
+   "background05": "mail_single_baseware_bg_602",
+   "name": "base_war_title_46",
+   "prefab": "BaseWarGradeItem02",
+   "background01": "basewar_single_bg_003_001",
+   "background02": "basewar_single_bg_602_001",
+   "background04": "mail_single_baseware_bg_602",
+   "dan_gear_num_max": 3,
+   "background03": "mail_single_baseware_bg_601_001"
+  },
+  {
+   "background05": "mail_single_baseware_bg_604_001",
+   "name": "base_war_title_47",
+   "prefab": "BaseWarGradeItem03",
+   "background01": "basewar_single_bg_003_001",
+   "background02": "basewar_single_bg_602_001",
+   "background04": "mail_single_baseware_bg_602",
+   "dan_gear_num_max": 3,
+   "background03": "mail_single_baseware_bg_601_001"
+  },
+  {
+   "background01": "basewar_single_bg_003_002",
+   "background02": "basewar_single_bg_602_002",
+   "background04": "mail_single_baseware_bg_603_001",
+   "prefab": "BaseWarGradeItem04",
+   "name": "base_war_title_48",
+   "background05": "mail_single_baseware_bg_604_002",
+   "background03": "mail_single_baseware_bg_601_002",
+   "dan_gear_num_max": 3
+  },
+  {
+   "background01": "basewar_single_bg_003_003",
+   "background02": "basewar_single_bg_602_003",
+   "background04": "mail_single_baseware_bg_603_002",
+   "prefab": "BaseWarGradeItem05",
+   "name": "common_quality_desc_05",
+   "background03": "mail_single_baseware_bg_601_003",
+   "background05": "mail_single_baseware_bg_604_003",
+   "dan_gear_num_max": 3
+  },
+  {
+   "background01": "basewar_single_bg_003_004",
+   "background02": "basewar_single_bg_602_004",
+   "background04": "mail_single_baseware_bg_603_003",
+   "prefab": "BaseWarGradeItem06",
+   "name": "common_quality_desc_06",
+   "background03": "mail_single_baseware_bg_601_004",
+   "background05": "mail_single_baseware_bg_604_003",
+   "dan_gear_num_max": 3
+  }
+ ],
+ "dan_reward": [
+  {
+   "star": 4,
+   "dan": 1,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     8000
+    ],
+    [
+     510001,
+     10
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 1,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     8000
+    ],
+    [
+     510001,
+     10
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 1,
+   "star": 1,
+   "award": [
+    [
+     700032,
+     4000
+    ],
+    [
+     510001,
+     5
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "star": 4,
+   "dan": 2,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     9600
+    ],
+    [
+     510001,
+     12
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 2,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     9600
+    ],
+    [
+     510001,
+     12
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 2,
+   "star": 1,
+   "award": [
+    [
+     700032,
+     4800
+    ],
+    [
+     510001,
+     6
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "star": 4,
+   "dan": 3,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     9600
+    ],
+    [
+     510001,
+     12
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 3,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     9600
+    ],
+    [
+     510001,
+     12
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 3,
+   "star": 1,
+   "award": [
+    [
+     700032,
+     4800
+    ],
+    [
+     510001,
+     6
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "star": 3,
+   "dan": 4,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     11500
+    ],
+    [
+     510001,
+     15
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 4,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     11500
+    ],
+    [
+     510001,
+     15
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 4,
+   "star": 0,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     5750
+    ],
+    [
+     510001,
+     7
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "star": 3,
+   "dan": 5,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     11500
+    ],
+    [
+     510001,
+     15
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 5,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     11500
+    ],
+    [
+     510001,
+     15
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 5,
+   "star": 0,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     5750
+    ],
+    [
+     510001,
+     7
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "star": 3,
+   "dan": 6,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     11500
+    ],
+    [
+     510001,
+     15
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 6,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     11500
+    ],
+    [
+     510001,
+     15
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 6,
+   "star": 0,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     5750
+    ],
+    [
+     510001,
+     7
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "dan": 7,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     13800
+    ],
+    [
+     510001,
+     18
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "star": 1,
+   "dan": 7,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     13800
+    ],
+    [
+     510001,
+     18
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 7,
+   "star": 0,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     6900
+    ],
+    [
+     510001,
+     9
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "dan": 8,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     13800
+    ],
+    [
+     510001,
+     18
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "star": 1,
+   "dan": 8,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     13800
+    ],
+    [
+     510001,
+     18
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 8,
+   "star": 0,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     6900
+    ],
+    [
+     510001,
+     9
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "dan": 9,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     13800
+    ],
+    [
+     510001,
+     18
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "star": 1,
+   "dan": 9,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     13800
+    ],
+    [
+     510001,
+     18
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 9,
+   "star": 0,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     6900
+    ],
+    [
+     510001,
+     9
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "dan": 10,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     13800
+    ],
+    [
+     510001,
+     18
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "star": 1,
+   "dan": 10,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     13800
+    ],
+    [
+     510001,
+     18
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 10,
+   "star": 0,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     6900
+    ],
+    [
+     510001,
+     9
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "dan": 11,
+   "type": 1,
+   "award": []
+  },
+  {
+   "star": 1,
+   "dan": 11,
+   "type": 2,
+   "award": []
+  },
+  {
+   "dan": 11,
+   "star": -1,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     8250
+    ],
+    [
+     510001,
+     10
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "dan": 12,
+   "type": 1,
+   "award": []
+  },
+  {
+   "star": 1,
+   "dan": 12,
+   "type": 2,
+   "award": []
+  },
+  {
+   "dan": 12,
+   "star": -1,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     8250
+    ],
+    [
+     510001,
+     10
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "dan": 13,
+   "type": 1,
+   "award": []
+  },
+  {
+   "star": 1,
+   "dan": 13,
+   "type": 2,
+   "award": []
+  },
+  {
+   "dan": 13,
+   "star": -1,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     8250
+    ],
+    [
+     510001,
+     10
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "dan": 14,
+   "type": 1,
+   "award": []
+  },
+  {
+   "star": 1,
+   "dan": 14,
+   "type": 2,
+   "award": []
+  },
+  {
+   "dan": 14,
+   "star": -1,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     8250
+    ],
+    [
+     510001,
+     10
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "dan": 15,
+   "type": 1,
+   "award": []
+  },
+  {
+   "star": 1,
+   "dan": 15,
+   "type": 2,
+   "award": []
+  },
+  {
+   "dan": 15,
+   "star": -1,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     8250
+    ],
+    [
+     510001,
+     10
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  },
+  {
+   "type": 1,
+   "award": [
+    [
+     7141,
+     3
+    ],
+    [
+     700032,
+     20000
+    ],
+    [
+     510001,
+     25
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "star": 1,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     3
+    ],
+    [
+     700032,
+     20000
+    ],
+    [
+     510001,
+     25
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "star": -1,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     10000
+    ],
+    [
+     510001,
+     12
+    ],
+    [
+     100004,
+     1
+    ]
+   ]
+  }
+ ],
+ "dan_reward_c": [
+  {
+   "star": "+4",
+   "dan": 1,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     8000
+    ],
+    [
+     510001,
+     10
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 1,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     8000
+    ],
+    [
+     510001,
+     10
+    ],
+    [
+     100004,
+     2
+    ]
+   ],
+   "star": "+2"
+  },
+  {
+   "dan": 1,
+   "star": "+1",
+   "award": [
+    [
+     700032,
+     4000
+    ],
+    [
+     510001,
+     5
+    ],
+    [
+     100004,
+     1
+    ]
+   ],
+   "type": 3
+  },
+  {
+   "star": "+4",
+   "dan": 2,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     9600
+    ],
+    [
+     510001,
+     12
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 2,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     9600
+    ],
+    [
+     510001,
+     12
+    ],
+    [
+     100004,
+     2
+    ]
+   ],
+   "star": "+2"
+  },
+  {
+   "dan": 2,
+   "star": "+1",
+   "award": [
+    [
+     700032,
+     4800
+    ],
+    [
+     510001,
+     6
+    ],
+    [
+     100004,
+     1
+    ]
+   ],
+   "type": 3
+  },
+  {
+   "star": "+3",
+   "dan": 3,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     11500
+    ],
+    [
+     510001,
+     15
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 3,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     11500
+    ],
+    [
+     510001,
+     15
+    ],
+    [
+     100004,
+     2
+    ]
+   ],
+   "star": "+2"
+  },
+  {
+   "dan": 3,
+   "star": "+0",
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     5750
+    ],
+    [
+     510001,
+     7
+    ],
+    [
+     100004,
+     1
+    ]
+   ],
+   "type": 3
+  },
+  {
+   "dan": 4,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     13800
+    ],
+    [
+     510001,
+     18
+    ],
+    [
+     100004,
+     2
+    ]
+   ],
+   "star": "+2"
+  },
+  {
+   "star": "+1",
+   "dan": 4,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     2
+    ],
+    [
+     700032,
+     13800
+    ],
+    [
+     510001,
+     18
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 4,
+   "star": "+0",
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     6900
+    ],
+    [
+     510001,
+     9
+    ],
+    [
+     100004,
+     1
+    ]
+   ],
+   "type": 3
+  },
+  {
+   "dan": 5,
+   "type": 1,
+   "award": [
+    [
+     7141,
+     3
+    ],
+    [
+     700032,
+     16500
+    ],
+    [
+     510001,
+     21
+    ],
+    [
+     100004,
+     2
+    ]
+   ],
+   "star": "+2"
+  },
+  {
+   "star": "+1",
+   "dan": 5,
+   "type": 2,
+   "award": [
+    [
+     7141,
+     3
+    ],
+    [
+     700032,
+     16500
+    ],
+    [
+     510001,
+     21
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "dan": 5,
+   "star": "-1",
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     8250
+    ],
+    [
+     510001,
+     10
+    ],
+    [
+     100004,
+     1
+    ]
+   ],
+   "type": 3
+  },
+  {
+   "type": 1,
+   "star": "+2",
+   "dan": 6,
+   "award": [
+    [
+     7141,
+     3
+    ],
+    [
+     700032,
+     20000
+    ],
+    [
+     510001,
+     25
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "star": "+1",
+   "type": 2,
+   "dan": 6,
+   "award": [
+    [
+     7141,
+     3
+    ],
+    [
+     700032,
+     20000
+    ],
+    [
+     510001,
+     25
+    ],
+    [
+     100004,
+     2
+    ]
+   ]
+  },
+  {
+   "star": "-1",
+   "award": [
+    [
+     7141,
+     1
+    ],
+    [
+     700032,
+     10000
+    ],
+    [
+     510001,
+     12
+    ],
+    [
+     100004,
+     1
+    ]
+   ],
+   "dan": 6,
+   "type": 3
+  }
+ ],
+ "init_dan": [
+  {
+   "showdown_dan": 1,
+   "base_war_init_dan": 1
+  },
+  {
+   "showdown_dan": 16,
+   "base_war_init_dan": 4
+  },
+  {
+   "showdown_dan": 31,
+   "base_war_init_dan": 9
+  },
+  {
+   "showdown_dan": 51,
+   "base_war_init_dan": 12
+  },
+  {
+   "showdown_dan": 66,
+   "base_war_init_dan": 15
+  },
+  {
+   "showdown_dan": 76,
+   "base_war_init_dan": 18
+  }
+ ],
+ "soldiers_fly_c": [
+  {
+   "wounded_soldiers_proportion": 0,
+   "soldiers_fly_away_num": 0
+  },
+  {
+   "wounded_soldiers_proportion": 2000,
+   "soldiers_fly_away_num": 1
+  },
+  {
+   "wounded_soldiers_proportion": 4000,
+   "soldiers_fly_away_num": 2
+  },
+  {
+   "wounded_soldiers_proportion": 6000,
+   "soldiers_fly_away_num": 3
+  },
+  {
+   "wounded_soldiers_proportion": 8000,
+   "soldiers_fly_away_num": 4
+  }
+ ]
+}

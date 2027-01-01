@@ -1,4 +1,4 @@
-# Savaş / PvP Motor Entegrasyonu Denetimi (01.01.2027, Bölüm 82 sonrası)
+# Savaş / PvP Motor Entegrasyonu Denetimi (01.01.2027, Bölüm 83 sonrası)
 
 Amaç: Hangi PvP/savaş uçlarının orijinal savaş motoruna (`tools/battle_engine.py` + `tools/battle_stats.py`)
 bağlı olduğunu, hangilerinin hâlâ placeholder/hash/projeksiyon olduğunu ve `battle_report` /
@@ -22,26 +22,45 @@ bağlı olduğunu, hangilerinin hâlâ placeholder/hash/projeksiyon olduğunu ve
 | `arsenal_battle.py`, `fort_war.py`, `frostfire_war.py`, `brawl_war.py` | Arsenal Battle, Fort, Frostfire, Brawl War | `duel_with_power` (battletype 2) | Sonuç + `wire` (`me_expert_effect_map`); tam `battle_report` yok |
 | `supremacy.py` | Supremacy War spire contest'leri | `make_battle` + `simulate(with_units)` (**battletype 801 Supremacy_War_Guard**) | Tam `battle_report` + `battle_troops_info` (`enemy_expert_effect_map`), `battle_reports` state + audit |
 | `supremacy.py` | Supremacy War capital/palace contest'leri (Bölüm 82) | `make_battle` + `simulate(with_units)` (**battletype 802 Supremacy_War_Palace**) | Tam `battle_report` + `battle_troops_info` (`enemy_expert_effect_map`), `battle_reports` state + audit |
+| `base_war.py` | Base War / Castle Battle (Bölüm 83) | `make_battle` + `simulate(with_units)` (**battletype 31 Base_War**) | Tam `battle_report` + `me_expert_effect_map`; binary `content` (`get_report_detail`, `get_alliance_report_detail`, `share_report_detail`) + cover listeleri (my/base/alliance) |
 
 Ortak: `build_report_payload` kullanan tüm raporlarda `statistics` (`stat_type 1`) ve `battle_buff`
 motor sonucundan doldurulur (Bölüm 80).
 
 ## 2) Motor dışı kalan PvP / savaş uçları
 
-### 2.1 Base War / Castle Battle — en büyük açık (motor yok)
-- Proto: `req_base_war_*` **36 uç**; aktif handler'lar `features_war.py` (34) + `legacy_cleanup.py` (2 ödül blok).
-- `req_base_war_attack_base` (`features_war.h_bw_attack_base`, satır ~1290): her istekte `win=True`,
-  `score += 100`, `battle_result.ret=1`, `battle_report_cover={}`, sentetik `reports` kaydı; formasyon/
-  savunma/asker doğrulaması ve motor savaşı yok.
-- `req_base_war_get_report_detail` / `req_base_war_get_alliance_report_detail`: proto `content : binary`
-  (sproto `battle_report`) beklerken `h_bw_misc` boş `detail={}` döner.
-- `get_my_reports` / `get_alliance_reports` / `get_base_reports`: sentetik/boş; `get_base_troops`,
-  `get_troop_detail`, `get_defense_formation`, `get_self_troop_formation`, `base_detail` boş;
-  `mvp_rank_list` boş; `rank` placeholder; `set_troop`/`dispatch_troop` doğrulamasız state yazıyor.
-- Config: `tools/base_war_config.json` henüz yok; client `research/luachunks/game_config_default_base_war_*`
-  parçaları mevcut (`build`, `config`, `dan`, `dan_reward`, `fight_points`, `guardian_c`, `status`).
-- Sonuç: Base War savaş akışı orijinal motor entegrasyonu için ayrı tur gerektirir (config çıkarımı +
-  `set_troop` formasyon doğrulaması + `attack_base` motor savaşı + `battle_report` üretimi + rapor uçları).
+### 2.1 Base War / Castle Battle — motor entegre edildi (Bölüm 83), kalan 6 uç
+- Config: `tools/base_war_config.json` + `tools/gen_base_war_config.py`; client
+  `base_war_build/config/guardian_c/status_c/status/dan/dan_c/dan_reward/dan_reward_c/init_dan/soldiers_fly_c`
+  çıkarıldı (`base_war_fight_points` read-only metatable olduğu için atlandı, meta'da açık).
+- Motorlu/gerçek state uçları (30/36 `req_base_war_*`):
+  - `set_troop`: 3 farklı recruited hero (iki troop arasında hero tekrarı yok), base lock, gerçek owned
+    idle asker sayıları (iki troop toplamı dahil), `total <= capacity <= troop_limit`, gerçek engine
+    side rating güç, audit.
+  - `dispatch_troop` / `relocate_troops`: formasyon revalide, base sahipliği/kilidi, garrison state,
+    operation log, audit.
+  - `attack_base` (fight_type 1 normal / 2 practice): gerçek saldıran formasyon vs hedef enemy base
+    defender'ı (projected), `battletype 31 Base_War`, tam `battle_report`; normal saldırıda HP -1
+    (hp<=0 takım ölür, 0 canlı takımda base yıkılır), yenilgide `status_c` ile state düşüşü
+    (500/200/0), base yıldızları `troop_property`/`guardian_extra_property`, saldırı hakkı
+    `initial_attack_times=3` + `[7200,7]` recovery, `kill_score` gerçek düşman kayıpları, `last_result`
+    ve audit; practice kalıcı state/atk_cnt değiştirmez.
+  - `base_detail` / `get_base_troops` / `get_base_reports` / `get_troop_detail` /
+    `get_defense_formation` / `get_self_troop_formation` / `get_garrison_threshold` /
+    `get_guardian_details` / `guardians_detail` / `get_guardian_logs` / `set_guardian` /
+    `get_my_reports` / `get_alliance_reports` / `get_report_detail` /
+    `get_alliance_report_detail` / `share_report_detail` / `get_last_battlefield_result` /
+    `get_operation_logs` / `get_match_status` / `enter/exit_battlefield` / `rank` /
+    `mvp_rank_list` / `like_mvp` / `get_prepare_invite_uids` / `send_prepare_invite`.
+- Kalan 6 uç (savaş motoruyla ilgili değil):
+  - `req_base_war_modify_alliance_tab`, `req_base_war_delete_alliance_tab`: legacy boş `h_bw_misc`.
+  - `req_base_war_history_brief`, `req_base_war_history_detail`: geçmiş sezon kaydı üretilmiyor.
+  - `req_base_war_get_base_reward`, `req_base_war_get_task_reward`: `legacy_cleanup` tarafından
+    bloklu (gerçek ödül/task tablosu ve doğrulaması yok).
+- Sınırlar: hedef enemy alliance oyuncuları gerçek formasyon olarak saklanmadığından `enemy_projected`
+  (base `guardian_level` kadar takım: 1..3; takım hedef rating = oyuncunun en iyi 3-hero/500-asker
+  takım rating'i * (0.10 + 0.25*base_level)); `kill_score` = gerçek düşman kaybı (fight_points
+  tablosu düz veri değil); kendi birlikleri de saldırıda rezerve/eksiltilmez; enemy AI karşı saldırısı yok.
 
 ### 2.2 Cross Capital / SvS (`req_cross_capital_*`, 18 uç)
 - Aktif: `features_war.py` + `legacy_cleanup.py`; proto'da saldırı/formasyon/savaş raporu isteği yok.
@@ -63,7 +82,7 @@ motor sonucundan doldurulur (Bölüm 80).
 - Sıralama/ödül etkinliği; savaş endpoint'i yok, skorlar placeholder.
 
 ### 2.6 Supremacy War kalan kapsam
-- Spire (801) ve Capital (802) contest'leri artık motor savaşı; kalanlar:
+- Spire (801) ve Capital (802) contest'leri motor savaşı; kalanlar:
   - **Old Guard defenders**: resmi metin ("Claimants to the Capital must also defeat the Old Guard
     defenders") gereği ilk işgalde NPC koruma savaşı; client config'te güç/roster tablosu yok
     (`default_defense` 0) — ayrı model/config gerekli.
@@ -87,12 +106,12 @@ motor sonucundan doldurulur (Bölüm 80).
 
 | Alan | Durum | Neden |
 |---|---|---|
-| `battle_side.statistics` | Dolu (motorlu `build_report_payload` raporlarında) | `stat_type 1`; cast sayısı + doğrudan Judge hasar/iyileşme. Buff tick/DoT/reflect atfedilmiyor; başka `stat_type` semantiği config'te yok. |
+| `battle_side.statistics` | Dolu (motorlu `build_report_payload` raporlarında; Base War 31 dahil) | `stat_type 1`; cast sayısı + doğrudan Judge hasar/iyileşme. Buff tick/DoT/reflect atfedilmiyor; başka `stat_type` semantiği config'te yok. |
 | `battle_side.battle_buff` | Dolu (asker birimlerine uygulanan buff'lar) | `buff_define` id + level; hero buff'ları kapsam dışı. |
 | `battle_side.skill_change_infos` | **Boş** | Ölü/yaralı dönüşümü yapan skill state/config modeli yok. |
 | `member.ext_soldier_skills` | **Boş** | Asker yıldız/refine skill state'i yok (`battle_soldier.star` her yerde 0). |
 | `battle_troops_info.me/enemy_expression_info` | **Boş** | Savaş ifadesi state'i yok; Supremacy `send_map_expression` bina ifadesi, savaş expression'ı değil. |
-| `battle_troops_info.me_expert_effect_map` | Kısmi | `attach_expert_effect_map`: arena, arena_slg, explore, radar, features_live; `duel_with_power` (truck, triangle, fort, frostfire, brawl, arsenal_battle). `travel`, `arsenal_war`, `arsenal_league`, `alliance_showdown`, `slg3_league` wire sunmuyor / eklenmedi. |
+| `battle_troops_info.me_expert_effect_map` | Kısmi | `attach_expert_effect_map`: arena, arena_slg, explore, radar, features_live, base_war (flat), `duel_with_power` (truck, triangle, fort, frostfire, brawl, arsenal_battle). `travel`, `arsenal_war`, `arsenal_league`, `alliance_showdown`, `slg3_league` wire sunmuyor / eklenmedi. |
 | `battle_troops_info.enemy_expert_effect_map` | Yalnız Supremacy | Oyuncu savunan (`enemy`) tarafta; rakip ittifakın uzmanı yok. Diğer modüllerde rakip NPC olduğundan boş. |
 | `side.buff` / `buff_provider_idx` | Boş / varsayılan 1 | Modüller meta'da aktif savaş buff listesi sağlamıyor. |
 | Fallback raporlar | Minimal şema | Motor side kuramadığında `arena_slg`/`slg3_league`/`triangle` fallback payload'ları `statistics`/`skill_infos` içermez. |
