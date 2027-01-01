@@ -62,8 +62,18 @@ Single real account policy (no rival Chiefs / fake players are invented):
     soldiers; qualifiers are a single game, knockout/finals best-of-3
     (win_his up to 3). It produces battle_result_overview and battle_report
     binaries for get_battle_result_overview / get_battle_report /
-    share_report_detail. Solo bye matches have no battle reports (40961 /
-    40960) as expected by the client bye path.
+    share_report_detail. Each relay round report is the full engine-derived
+    battle_report (battle_stats.build_report_payload from the engine units /
+    kill_events of that round): overview counts/kills/casualties + result_data
+    atk (blue) / def (red) battle_side built from the pre-round formation
+    snapshots (hero_list id/star/lv/training_lv, soldier details with real
+    soldier ids/counts/kills/casualties, playerinfo uid = blue_uid/red_uid,
+    member id = formation id, battletype 7, randomseed = relay seed). The
+    snapshots store no gear/skills/experts (the engine relay builds sides from
+    hero id/lv/star/training_lv + soldier counts only), so report
+    hero_equipment/arr_skill_lv/expert_list stay empty; casualty split
+    (35/35/30) and stat-based loss_power are estimated. Solo bye matches have
+    no battle reports (40961 / 40960) as expected by the client bye path.
   * Guess (bet) and champion like endpoints implement the complete config
     rules (bet_item 700101 stake, min 1 / max 200 per match, 5 matches,
     300 s cancel cooldown, odds 2, win mail second_type 341 / loss 342;
@@ -991,8 +1001,78 @@ def _soldier_info_list(soldier: dict) -> list[dict]:
             if _int(cnt) > 0]
 
 
+def _default_relay_soldier_id(stype: int) -> int:
+    """Lowest-tier real soldier id of an army type (arena soldier table)."""
+    best = None
+    for sid_s, info in (_soldier_type_config() or {}).items():
+        if not isinstance(info, dict) or _int(info.get("type")) != int(stype):
+            continue
+        key = (_int(info.get("lv"), 99), _int(sid_s))
+        if best is None or key < best[0]:
+            best = (key, _int(sid_s))
+    return best[1] if best else int(stype) * 10000 + 100
+
+
+def _relay_report_meta(form: dict, uid: int, *, power: int = 0,
+                       member_id: int = 0, name: str = "Dave",
+                       abbr: str = "TST", lv: int = 30) -> dict:
+    """Formation snapshot -> build_report_payload side meta.
+
+    The relay snapshot stores hero id/star/lv/training_lv and soldier counts
+    per type only (no gear/skills/experts); the report shows exactly the units
+    the engine relay round fights with."""
+    heroes = []
+    for i, (_k, h) in enumerate(sorted((form.get("heroes") or {}).items(),
+                                       key=lambda kv: _int(kv[0])), 1):
+        if not isinstance(h, dict):
+            continue
+        hid = _int(h.get("id"))
+        if hid <= 0:
+            continue
+        heroes.append({
+            "idx": i, "id": hid, "star": max(0, _int(h.get("star"))),
+            "lv": max(1, _int(h.get("lv"), 1)), "arr_skill_lv": [],
+            "hero_equipment": {"skill": [], "equip_detail": []},
+            "training_lv": max(0, _int(h.get("training_lv"))),
+        })
+    soldier_ids = {}
+    for sid_s, cnt in (form.get("soldier") or {}).items():
+        if _int(cnt) <= 0:
+            continue
+        sid = _int(sid_s); stype = (abs(sid) // 10000) or 0
+        if stype in (1, 2, 3) and str(stype) not in soldier_ids:
+            soldier_ids[str(stype)] = {"id": sid, "star": 0}
+    for stype in (1, 2, 3):
+        soldier_ids.setdefault(str(stype),
+                               {"id": _default_relay_soldier_id(stype), "star": 0})
+    return {
+        "player": {"uid": _int(uid), "lv": max(1, _int(lv, 30)), "nickName": str(name),
+                   "image": 1001, "abbr": str(abbr), "power": _int(power),
+                   "custom_image": "", "skin_map": [], "kid": WORLD_KID},
+        "member_id": _int(member_id),
+        "heroes": heroes,
+        "experts": [],
+        "equipment_info": [],
+        "ext_soldier_skills": [],
+        "buff": [],
+        "slots": {},
+        "soldier_ids": soldier_ids,
+    }
+
+
+def _relay_meta_with_alloc(meta: dict, alloc) -> dict:
+    slots = {}
+    for a in alloc or []:
+        slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
+                                           "army": _int(a.get("army")),
+                                           "count": _int(a.get("count"))}
+    meta["slots"] = slots
+    return meta
+
+
 def _battle_report_payload(m: dict, game_idx: int, round_idx: int, rr: dict,
                            blue_uid: int, red_uid: int) -> dict:
+    """Fallback minimal battle_report when the engine could not build a side."""
     seed = (_int(m.get("match_id")) * 1009 + game_idx * 97 + round_idx * 13) & 0x7FFFFFFF
 
     def side(uid: int, fid: int, soldiers: list) -> dict:
@@ -1033,15 +1113,20 @@ def _battle_report_payload(m: dict, game_idx: int, round_idx: int, rr: dict,
     }
 
 
-def _engine_relay_round(bf: dict, rf: dict, seed: int) -> int | None:
+def _engine_relay_round_ex(bf: dict, rf: dict, seed: int) -> dict | None:
     """Resolve one relay round with the original battle engine.
 
-    Formation snapshots carry heroes {slot:{id,lv,star}} and soldier
-    {sid:count}; both sides are built with the real stat pipeline and the
-    winner is the engine's is_victory result. Returns SIDE_BLUE/SIDE_RED or
-    None when a side has no buildable units."""
+    Formation snapshots carry heroes {slot:{id,lv,star,training_lv}} and
+    soldier {sid:count}; both sides are built with the real stat pipeline
+    (side_from_soldier_list_alloc keeps the slot allocation for the report)
+    and the winner is the engine's is_victory result.
+
+    Returns {"winner": SIDE_BLUE/SIDE_RED, "seed", "flat", "result",
+    "blue_alloc", "red_alloc", "engine": meta} or None when a side has no
+    buildable units."""
     try:
         import battle_stats as _bs
+
         def side_of(f):
             heroes = f.get("heroes") or {}
             pairs = []
@@ -1053,24 +1138,72 @@ def _engine_relay_round(bf: dict, rf: dict, seed: int) -> int | None:
                 if hid <= 0:
                     continue
                 pairs.append([i, hid])
-                fake_heroes[str(hid)] = {"id": hid, "lev": max(1, _int(h.get("lv"), 1)),
-                                         "star": max(0, _int(h.get("star"))),
-                                         "training_lev": 0, "elv": 0}
+                fake_heroes[str(hid)] = {
+                    "id": hid, "lev": max(1, _int(h.get("lv"), 1)),
+                    "star": max(0, _int(h.get("star"))),
+                    "training_lev": max(0, _int(h.get("training_lv"))),
+                    "elv": 0}
             if not pairs:
-                return {}
+                return {}, []
             soldiers = [{"id": _int(sid), "count": _int(cnt)}
                         for sid, cnt in (f.get("soldier") or {}).items() if _int(cnt) > 0]
-            return _bs.side_from_soldier_list({"heroes": fake_heroes}, pairs, soldiers)
-        bs_side = side_of(bf)
-        rs_side = side_of(rf)
+            return _bs.side_from_soldier_list_alloc({"heroes": fake_heroes}, pairs, soldiers)
+
+        bs_side, bs_alloc = side_of(bf)
+        rs_side, rs_alloc = side_of(rf)
         if not bs_side or not rs_side:
             return None
         flat = _bs.make_battle(bs_side, rs_side, seed=seed, battle_type=7,
                                limit_time=120000, battle_id=seed % 100000)
-        er = _bs.simulate(flat)
-        return SIDE_BLUE if er.get("is_victory") else SIDE_RED
+        er = _bs.simulate(flat, with_units=True)
+        return {
+            "winner": SIDE_BLUE if er.get("is_victory") else SIDE_RED,
+            "seed": seed, "flat": flat, "result": er,
+            "blue_alloc": bs_alloc, "red_alloc": rs_alloc,
+            "engine": {"engine": "original_v1.35.46", "seed": seed,
+                       "time": int(er.get("battle_time") or 0),
+                       "frames": int(er.get("frames") or 0),
+                       "timeout": bool(er.get("is_timeout")),
+                       "end_data": er.get("end_data") or [],
+                       "kill_events": len(er.get("kill_events") or [])},
+        }
     except Exception:  # noqa: BLE001
         return None
+
+
+def _engine_relay_round(bf: dict, rf: dict, seed: int) -> int | None:
+    """Backward-compatible wrapper: winner side or None."""
+    res = _engine_relay_round_ex(bf, rf, seed)
+    return res["winner"] if res else None
+
+
+def _relay_round_report(match_id: int, game_idx: int, round_idx: int, seed: int,
+                        blue_uid: int, red_uid: int, blue_won: bool,
+                        bf_pre: dict, rf_pre: dict, bf_power: int, rf_power: int,
+                        er: dict | None) -> dict:
+    """Full battle_report for one relay round from the engine result and the
+    pre-round formation snapshots; legacy minimal body if no engine round."""
+    if er:
+        try:
+            import battle_stats as _bs
+            bm = _relay_meta_with_alloc(
+                _relay_report_meta(bf_pre, blue_uid, power=bf_power,
+                                   member_id=_int(bf_pre.get("id"))),
+                er.get("blue_alloc"))
+            rm = _relay_meta_with_alloc(
+                _relay_report_meta(rf_pre, red_uid, power=rf_power,
+                                   member_id=_int(rf_pre.get("id"))),
+                er.get("red_alloc"))
+            return _bs.build_report_payload(
+                battletype=7, seed=seed, kid=WORLD_KID, atk_won=bool(blue_won),
+                flat=er["flat"], result=er["result"], atk_meta=bm, def_meta=rm)
+        except Exception:  # noqa: BLE001
+            pass
+    rr = {"ret": SIDE_BLUE if blue_won else SIDE_RED,
+          "blue": {"formation_id": _int(bf_pre.get("id")), "soldier_info": []},
+          "red": {"formation_id": _int(rf_pre.get("id")), "soldier_info": []}}
+    return _battle_report_payload({"match_id": match_id}, game_idx, round_idx, rr,
+                                  blue_uid, red_uid)
 
 
 def simulate_game(blue_forms: list[dict], red_forms: list[dict],
@@ -1087,6 +1220,8 @@ def simulate_game(blue_forms: list[dict], red_forms: list[dict],
     red_total = sum(f["initial_power"] for f in reds)
     bi = ri = 0
     rounds = []
+    round_reports = []
+    m = {"match_id": match_id}
     max_rounds = max(1, min(5, len(blues) + len(reds) - 1))
     rnd = 1
     while rnd <= max_rounds and bi < len(blues) and ri < len(reds):
@@ -1095,8 +1230,13 @@ def simulate_game(blue_forms: list[dict], red_forms: list[dict],
         bp = max(1, _cur_form_power(bf))
         rp = max(1, _cur_form_power(rf))
         _seed = 970000 + ((_int(match_id) * 1009 + _int(game_idx) * 97 + rnd * 13) & 0xFFFFF)
-        _eret = _engine_relay_round(bf, rf, _seed)
+        _er = _engine_relay_round_ex(bf, rf, _seed)
+        _eret = _er["winner"] if _er else None
         _blue_wins = (_eret == SIDE_BLUE) if _eret in (SIDE_BLUE, SIDE_RED) else (bp >= rp)
+        # full engine report built from pre-round formations before losses apply
+        round_reports.append(_relay_round_report(
+            _int(match_id), _int(game_idx), rnd, _seed, _int(blue_uid), _int(red_uid),
+            bool(_blue_wins), bf, rf, bp, rp, _er))
         if _blue_wins:
             ret = SIDE_BLUE
             loser_power = rp
@@ -1131,11 +1271,7 @@ def simulate_game(blue_forms: list[dict], red_forms: list[dict],
         winner = SIDE_BLUE if b_end >= r_end else SIDE_RED
     blue_end = sum(_cur_form_power(f) for f in blues[bi:])
     red_end = sum(_cur_form_power(f) for f in reds[ri:])
-    m = {"match_id": match_id}
-    reports = {}
-    for idx, rr in enumerate(rounds, 1):
-        reports[str(idx)] = _battle_report_payload(m, game_idx, idx, rr,
-                                                   blue_uid, red_uid)
+    reports = {str(idx): rep for idx, rep in enumerate(round_reports, 1)}
 
     def wire_prefab(f: dict) -> dict:
         return {"id": f["id"], "prefab": _prefab_build(f)}

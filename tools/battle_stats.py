@@ -855,8 +855,12 @@ def mirror_enemy_side(template_side: dict, enemy_rating: int) -> dict:
         out[str(slot)] = ne
     return out
 
-def side_from_soldier_list(data: dict, hero_pairs, soldier_list, tech: dict | None = None) -> dict:
-    """Build flat side from hero pairs and a soldier list [{id,count}] / {sid:count}."""
+def side_from_soldier_list_alloc(data: dict, hero_pairs, soldier_list,
+                                 tech: dict | None = None) -> tuple[dict, list[dict]]:
+    """Build flat side from hero pairs and a soldier list [{id,count}] / {sid:count}.
+
+    Returns (side, alloc) where alloc is the per-slot allocation from
+    side_with_counts_alloc."""
     counts = {1: 0, 2: 0, 3: 0}
     if isinstance(soldier_list, dict):
         items = []
@@ -880,7 +884,12 @@ def side_from_soldier_list(data: dict, hero_pairs, soldier_list, tech: dict | No
         t = (sid // 10000) or 1
         if t in counts:
             counts[t] += cnt
-    return side_with_counts(data, hero_pairs, counts, tech)
+    return side_with_counts_alloc(data, hero_pairs, counts, tech)
+
+
+def side_from_soldier_list(data: dict, hero_pairs, soldier_list, tech: dict | None = None) -> dict:
+    """Build flat side from hero pairs and a soldier list [{id,count}] / {sid:count}."""
+    return side_from_soldier_list_alloc(data, hero_pairs, soldier_list, tech)[0]
 
 
 def duel_with_power(data: dict, hero_ids, enemy_power: int, player_power: int | None = None,
