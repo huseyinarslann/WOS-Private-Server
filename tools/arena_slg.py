@@ -76,8 +76,15 @@ Implemented mechanics:
   * rank_range: score desc / score_time asc / uid asc ranking; data row
     value = [score, score_time, defence power]; list_data rows.
   * get_defence_team_info: robot config hero_list/soldier_map/power; player
-    defence formation with real state heroes/soldiers; get_battle_data/
-    get_share_battle_data return a valid encoded battle_report binary.
+    defence formation with real state heroes/soldiers; fight runs the original
+    engine (seed = report id, battle_type 5) and stores the full
+    battle_report payload with the battle: overview counts (kills from engine
+    kill_events, battle casualties from destroyed soldier sub-units),
+    result_data atk/def battle_side (playerinfo, one battle_member with real
+    hero_list recon info incl. gear/exclusive/skills, formation soldier
+    details per army type, lord equipment_info, expert_list, member
+    loss_power).  get_battle_data/get_share_battle_data encode that stored
+    payload; battle_troops_info wire (battle_data) is kept for the engine.
   * weekly season settlement: state season_start = Monday 00:00 UTC of the
     current week (season_serial = week index, season_version increments on
     rollover). On the first ensure/tick/request after the Monday boundary the
@@ -107,16 +114,22 @@ Documented limits (kept honest, not faked):
     rows in players map are ranked by the same ELO map before settlement.
   * troop_limit uses the config base (500) only; attribute/research/alliance
     bonuses to GetUpperLimitOfFight are not modelled yet.
-  * arena battles do not wound/consume soldiers (wound counts 0) - arena is a
-    formation contest; hero gear/star/skills and experts are not in the power
+  * Expedition Arena battles cause no real troop losses: fight_result and the
+    report show the engine-simulated casualties, but state soldiers are never
+    consumed/wounded (zero-loss mode).  The report casualty split (35% dead /
+    35% wounded / 30% lightly wounded) and stat-based loss_power are
+    estimated (35% death rate is the published player-city figure; the exact
+    Expedition Arena table is not in client config).  Hero gear/star/skills
+    and experts are used by the battle engine but are not in the ELO power
     formula yet (same as regular arena's hero_level-only power).
   * cross-server is a single real group (cross_groupid 1): no other real
     kingdoms/players exist on this server, so cross rank is still self rank 1
     and opponents are the same config robots.
   * regular explore arena cross-server mode (arena_type 2, explore rank
     types 3/4 settlement) is a separate subsystem and not changed here.
-  * battle_report binary contains overview/result metadata (not a full
-    client battle playback timeline).
+  * battle_report statistics/skill_change_infos/battle_buff/ext_soldier_skills
+    are empty (skill-cast statistics and skill casualty-modifier logs are not
+    tracked by the engine port yet).
   * legacy non-natural fixtures delegate to the previous handlers unchanged.
 """
 from __future__ import annotations
@@ -1205,10 +1218,173 @@ def set_defence(st, hero_raw, soldier_raw, now: int | None = None) -> dict:
         return {"code": 0, "troop_limit": _troop_limit(st.data), "power": power}
 
 
+def _alliance_abbr(data: dict) -> str:
+    al = data.get("alliance") or {}
+    if isinstance(al, dict):
+        for k in ("abbr", "short_name", "tag", "name"):
+            v = al.get(k)
+            if v:
+                return str(v)
+    return ""
+
+
+def _default_soldier_id(stype: int) -> int:
+    """Lowest-tier real soldier id of an army type (arena_slg soldier_types)."""
+    best = None
+    for sid_s, info in _soldier_types().items():
+        if not isinstance(info, dict) or _int(info.get("type")) != int(stype):
+            continue
+        key = (_int(info.get("lv"), 99), _int(sid_s))
+        if best is None or key < best[0]:
+            best = (key, _int(sid_s))
+    return best[1] if best else 0
+
+
+def _soldier_id_map(data: dict) -> dict:
+    """army type (1..3) -> real soldier {id, star} for the report formation.
+
+    Highest-tier owned idle soldier of the type (same rule as
+    get_defence_team_info / _soldier_entries_for_type); when none is owned the
+    lowest config tier id of the army type is used so hero-only slots still
+    have a real soldier id for their kill rows."""
+    out = {}
+    for stype in (1, 2, 3):
+        ents = _soldier_entries_for_type(data, stype, 1)
+        sid = _int(ents[0]["id"]) if ents else 0
+        out[str(stype)] = {"id": sid or _default_soldier_id(stype), "star": 0}
+    return out
+
+
+def _report_playerinfo(st, power: int, uid: int | None = None,
+                       nick: str | None = None) -> dict:
+    data = st.data
+    return {
+        "uid": _int(MOCK_UID if uid is None else uid),
+        "lv": max(1, _furnace_lv(data)),
+        "nickName": str(nick if nick is not None else (data.get("nickname") or "Governor")),
+        "image": _int(live_state.player_image(data)),
+        "abbr": _alliance_abbr(data),
+        "power": _int(power),
+        "custom_image": "",
+        "skin_map": [],
+        "kid": int(live_state.WORLD_KID),
+    }
+
+
+def _experts_battle_list(data: dict) -> list[dict]:
+    out = []
+    for k, e in (data.get("experts") or {}).items():
+        if k == "system" or not isinstance(e, dict):
+            continue
+        lvl = _int(e.get("level"))
+        if lvl <= 0:
+            continue
+        skills = []
+        for skid, sk in (e.get("skills") or {}).items():
+            if isinstance(sk, dict) and _int(sk.get("lv")) > 0:
+                skills.append({"k": _int(sk.get("id") or skid), "v": _int(sk.get("lv"))})
+        skills.sort(key=lambda p: p["k"])
+        out.append({"id": _int(e.get("id") or k), "level": lvl,
+                    "break_lv": _int(e.get("break_lv")), "skills": skills})
+    out.sort(key=lambda x: x["id"])
+    return out
+
+
+def _lords_equipment_report(data: dict) -> list[dict]:
+    try:
+        import lords_equipment as _le
+        items = (_le.push_payload(data) or {}).get("lords_equipments") or []
+        return [x for x in items if isinstance(x, dict)]
+    except Exception as e:  # noqa: BLE001
+        print("[arena_slg report] lords equipment failed: %r" % (e,), flush=True)
+        return []
+
+
+def _player_report_meta(st, form: dict, alloc: list, power: int, *,
+                        uid: int | None = None, nick: str | None = None) -> dict:
+    import battle_stats as _bs
+    data = st.data
+    heroes = []
+    for p in (form or {}).get("hero_ids") or []:
+        try:
+            pos, hid = _int(p[0]), _int(p[1])
+        except Exception:
+            continue
+        info = _bs.hero_recon_info(data, hid, idx=pos)
+        if info:
+            heroes.append(info)
+    heroes.sort(key=lambda h: h["idx"])
+    slots = {}
+    for a in alloc or []:
+        slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
+                                           "army": _int(a.get("army")),
+                                           "count": _int(a.get("count"))}
+    return {
+        "player": _report_playerinfo(st, power, uid=uid, nick=nick),
+        "member_id": _int(MOCK_UID if uid is None else uid),
+        "heroes": heroes,
+        "experts": _experts_battle_list(data),
+        "equipment_info": _lords_equipment_report(data),
+        "ext_soldier_skills": [],
+        "buff": [],
+        "slots": slots,
+        "soldier_ids": _soldier_id_map(data),
+    }
+
+
+def _robot_report_meta(robot: dict, alloc: list, power: int) -> dict:
+    heroes = []
+    lvmax = 1
+    for i, g in enumerate(robot.get("hero_groups") or [], 1):
+        if not isinstance(g, (list, tuple)) or len(g) < 3:
+            continue
+        hid, star = _int(g[0]), _int(g[1])
+        lv = max(1, _int(g[2], 1))
+        lvmax = max(lvmax, lv)
+        heroes.append({
+            "idx": i, "id": hid, "star": star, "lv": lv,
+            "arr_skill_lv": [],
+            "hero_equipment": {"skill": [], "equip_detail": []},
+            "training_lv": 0,
+        })
+    soldier_ids = {}
+    for g in robot.get("soldier_groups") or []:
+        if not isinstance(g, (list, tuple)) or len(g) < 3:
+            continue
+        sid = _int(g[0]); stype = (abs(sid) // 10000) or 0
+        if stype in (1, 2, 3) and str(stype) not in soldier_ids:
+            soldier_ids[str(stype)] = {"id": sid, "star": _int(g[1])}
+    for stype in (1, 2, 3):
+        soldier_ids.setdefault(str(stype), {"id": _default_soldier_id(stype), "star": 0})
+    slots = {}
+    for a in alloc or []:
+        slots[str(_int(a.get("slot")))] = {"hid": _int(a.get("hid")),
+                                           "army": _int(a.get("army")),
+                                           "count": _int(a.get("count"))}
+    return {
+        "player": {"uid": 0, "lv": lvmax, "nickName": "", "image": 0, "abbr": "",
+                   "power": _int(power), "custom_image": "", "skin_map": [], "kid": 0},
+        "member_id": _int(robot.get("id")),
+        "heroes": heroes,
+        "experts": [],
+        "equipment_info": [],
+        "ext_soldier_skills": [],
+        "buff": [],
+        "slots": slots,
+        "soldier_ids": soldier_ids,
+    }
+
+
 def _report_battle_payload(st, report: dict) -> dict:
-    """Minimal valid battle_report body (client ProtoDecode('battle_report'))."""
+    """Full battle_report body stored with the engine fight (falls back to a
+    minimal valid body for reports without a stored payload)."""
     rid = _int(report.get("id"))
     win = bool(report.get("win"))
+    a = st.data.get(STATE_KEY) if isinstance(st.data, dict) else None
+    if isinstance(a, dict):
+        b = (a.get("battles") or {}).get(str(rid))
+        if isinstance(b, dict) and isinstance(b.get("report_payload"), dict):
+            return b["report_payload"]
     return {
         "overview": {
             "result": 1 if win else 2,
@@ -1292,30 +1468,59 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
         # --- original client battle engine (v1.35.46 logic port) ---
         import battle_stats as _bs
         rid = _int(a.get("next_report"), 781001)
-        atk_side = _bs.side_with_counts(st.data, atk_form.get("hero_ids"),
-                                        atk_form.get("soldier_setting"))
+        atk_side, atk_alloc = _bs.side_with_counts_alloc(
+            st.data, atk_form.get("hero_ids"), atk_form.get("soldier_setting"))
         if otype == 1:
-            def_side = _bs.robot_side_slg(robot)
+            def_side, def_alloc = _bs.robot_side_slg_alloc(robot)
         else:
-            def_side = _bs.side_with_counts(st.data, (def_form or {}).get("hero_ids"),
-                                            (def_form or {}).get("soldier_setting"))
+            def_side, def_alloc = _bs.side_with_counts_alloc(
+                st.data, (def_form or {}).get("hero_ids"),
+                (def_form or {}).get("soldier_setting"))
         engine_used = bool(atk_side and def_side)
         engine_meta = None
         battle_wire = None
+        report_payload = None
         if engine_used:
             flat = _bs.make_battle(
                 atk_side, def_side, seed=rid, battle_type=5,
                 limit_time=120000, battle_id=rid,
                 version=int((st.data.get("misc") or {}).get("client_version") or 1))
-            eres = _bs.simulate(flat)
+            eres = _bs.simulate(flat, with_units=True)
             win = bool(eres["is_victory"])
             battle_wire = _bs.to_wire(flat)
+            atk_meta = _player_report_meta(st, atk_form, atk_alloc, atk_power)
+            if otype == 1:
+                def_meta = _robot_report_meta(robot, def_alloc, def_power)
+            else:
+                def_meta = _player_report_meta(
+                    st, def_form or {}, def_alloc, def_power, uid=oid,
+                    nick=str((p or {}).get("nickName") or ""))
+            try:
+                report_payload = _bs.build_report_payload(
+                    battletype=5, seed=rid, kid=int(live_state.WORLD_KID),
+                    atk_won=win, flat=flat, result=eres,
+                    atk_meta=atk_meta, def_meta=def_meta)
+            except Exception as e:  # noqa: BLE001
+                print("[arena_slg report] payload build failed: %r" % (e,), flush=True)
+                report_payload = None
+            ov = (report_payload or {}).get("overview") or {}
             engine_meta = {
                 "engine": "original_v1.35.46", "seed": rid,
                 "time": int(eres.get("battle_time") or 0),
                 "frames": int(eres.get("frames") or 0),
                 "timeout": bool(eres.get("is_timeout")),
                 "end_data": eres.get("end_data") or [],
+                "kill_events": len(eres.get("kill_events") or []),
+                "casualties": {
+                    "atk": {"kill": _int((ov.get("atk") or {}).get("kill_count")),
+                            "dead": _int((ov.get("atk") or {}).get("dead_count")),
+                            "wound": _int((ov.get("atk") or {}).get("wound_count")),
+                            "minor_wound": _int((ov.get("atk") or {}).get("minor_wound_count"))},
+                    "def": {"kill": _int((ov.get("def") or {}).get("kill_count")),
+                            "dead": _int((ov.get("def") or {}).get("dead_count")),
+                            "wound": _int((ov.get("def") or {}).get("wound_count")),
+                            "minor_wound": _int((ov.get("def") or {}).get("minor_wound_count"))},
+                },
             }
         else:
             win = atk_power >= def_power
@@ -1383,6 +1588,7 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
             "id": rid, "battle_data": battle_wire, "win": bool(win),
             "engine": engine_meta, "atk_power": int(atk_power),
             "def_power": int(def_power),
+            "report_payload": report_payload,
         }
         keep_ids = {str(_int(r.get("id"))) for r in reports if isinstance(r, dict)}
         for stale in [k for k in battles if k not in keep_ids]:
@@ -1405,12 +1611,25 @@ def fight(st, req: dict, now: int | None = None, rng=None) -> dict:
                          "revenge": revenged, "battle": engine_meta})
         base_copy = base_out(a)
         report_copy = copy.deepcopy(report)
+        ov = (report_payload or {}).get("overview") or {}
+        atk_ov = ov.get("atk") or {}
+        def_ov = ov.get("def") or {}
+        if report_payload:
+            atk_total_out = _int(atk_ov.get("count"), atk_total)
+            def_total_out = _int(def_ov.get("count"), def_total)
+            atk_wound_out = (_int(atk_ov.get("dead_count")) + _int(atk_ov.get("wound_count"))
+                             + _int(atk_ov.get("minor_wound_count")))
+            def_wound_out = (_int(def_ov.get("dead_count")) + _int(def_ov.get("wound_count"))
+                             + _int(def_ov.get("minor_wound_count")))
+        else:
+            atk_total_out, def_total_out = atk_total, def_total
+            atk_wound_out = def_wound_out = 0
         fight_result = {
             "win": bool(win),
-            "atk_total_soldier_count": atk_total,
-            "atk_wound_soldier_count": 0,
-            "def_total_soldier_count": def_total,
-            "def_wound_soldier_count": 0,
+            "atk_total_soldier_count": atk_total_out,
+            "atk_wound_soldier_count": atk_wound_out,
+            "def_total_soldier_count": def_total_out,
+            "def_wound_soldier_count": def_wound_out,
             "atk_expression_info": [],
             "def_expression_info": [],
         }

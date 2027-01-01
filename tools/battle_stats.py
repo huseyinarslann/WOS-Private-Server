@@ -582,7 +582,8 @@ def stage_is_estimated(stage_cfg: dict) -> bool:
             return True
     return False
 
-def side_with_counts(data: dict, hero_pairs, counts: dict, tech: dict | None = None) -> dict:
+def side_with_counts_alloc(data: dict, hero_pairs, counts: dict,
+                           tech: dict | None = None) -> tuple[dict, list[dict]]:
     """Build flat side from hero pairs and total troop counts per army type.
 
     hero_pairs: [[pos, hid], ...] or list of hids.
@@ -594,6 +595,10 @@ def side_with_counts(data: dict, hero_pairs, counts: dict, tech: dict | None = N
     count / num so the total squad attributes equal count * per-soldier stats.
     (Unit-group split is an estimated projection of persisted troop counts
     onto the client battle_troops_info num field, max 10 from team_formation.)
+
+    Returns (side, alloc) where alloc lists the fielded soldier slots:
+    [{"slot": engine team slot (1..5), "hid": hero id, "army": leader_type,
+      "count": troop count in the slot, "num": spawned sub-units}].
     """
     cfg = BE.get_config()
     if tech is None:
@@ -622,7 +627,7 @@ def side_with_counts(data: dict, hero_pairs, counts: dict, tech: dict | None = N
             if hid > 0:
                 pairs.append((i, hid))
     if not pairs:
-        return {}
+        return {}, []
 
     # group slots by army type
     by_type: dict[int, list[int]] = {1: [], 2: [], 3: []}
@@ -637,7 +642,7 @@ def side_with_counts(data: dict, hero_pairs, counts: dict, tech: dict | None = N
         by_type[lt].append(len(valid))
         valid.append((pos, hid, lt))
     # distribute counts among heroes of the matching army type
-    alloc: dict[int, int] = {}
+    share_map: dict[int, int] = {}
     leftover = 0
     for t, idxs in by_type.items():
         cnt = ct.get(t, 0)
@@ -646,20 +651,21 @@ def side_with_counts(data: dict, hero_pairs, counts: dict, tech: dict | None = N
             continue
         shares = _split_counts(cnt, len(idxs))
         for idx, c in zip(idxs, shares):
-            alloc[idx] = c
+            share_map[idx] = c
     # Troops of a type with no matching hero in the formation are folded into
     # the first hero slot so the full allocated army still takes the field
     # (battle_troops_info allows only one soldier type per hero slot).
     if leftover > 0 and valid:
-        alloc[0] = alloc.get(0, 0) + leftover
+        share_map[0] = share_map.get(0, 0) + leftover
 
     out: dict = {}
+    alloc_out: list[dict] = []
     for idx, (pos, hid, lt) in enumerate(valid):
         info = hero_battle_info(data, hid, tech)
         if not info:
             continue
         ent = {"hero": copy.deepcopy(info["hero"])}
-        cnt = alloc.get(idx, 0)
+        cnt = share_map.get(idx, 0)
         if cnt > 0:
             base_sol = info["soldier"]
             num = max(1, min(10, cnt))
@@ -672,14 +678,21 @@ def side_with_counts(data: dict, hero_pairs, counts: dict, tech: dict | None = N
             sol["hp"] = max(1, math.floor(sol["hp"] * scale + 1e-9))
             sol["skills"] = [SOLDIER_SKILL.get(lt, 100001)]
             ent["soldier"] = sol
+            alloc_out.append({"slot": int(pos), "hid": int(hid), "army": int(lt),
+                              "count": int(cnt), "num": int(num)})
         out[str(pos)] = ent
-    return out
+    return out, alloc_out
 
 
-def robot_side_slg(robot: dict) -> dict:
-    """Build flat side from arena_slg_config robot hero_groups/soldier_groups."""
+def side_with_counts(data: dict, hero_pairs, counts: dict, tech: dict | None = None) -> dict:
+    """Build flat side from hero pairs and total troop counts per army type."""
+    return side_with_counts_alloc(data, hero_pairs, counts, tech)[0]
+
+
+def robot_side_slg_alloc(robot: dict) -> tuple[dict, list[dict]]:
+    """Robot hero_groups/soldier_groups -> (flat side, slot allocation)."""
     if not isinstance(robot, dict):
-        return {}
+        return {}, []
     hg = robot.get("hero_groups") or []
     sg = robot.get("soldier_groups") or []
     heroes: dict = {}
@@ -694,7 +707,7 @@ def robot_side_slg(robot: dict) -> dict:
         heroes[str(hid)] = {"id": hid, "lev": lv, "star": star, "training_lev": 0, "elv": 0}
         pairs.append([i + 1, hid])
     if not pairs:
-        return {}
+        return {}, []
     counts = {1: 0, 2: 0, 3: 0}
     for g in sg:
         if not isinstance(g, (list, tuple)) or len(g) < 3:
@@ -705,7 +718,12 @@ def robot_side_slg(robot: dict) -> dict:
             counts[t] += max(0, cnt)
     fake = {"heroes": heroes}
     tech = tech_from_buff_pairs(robot.get("buff_pairs") or [])
-    return side_with_counts(fake, pairs, counts, tech)
+    return side_with_counts_alloc(fake, pairs, counts, tech)
+
+
+def robot_side_slg(robot: dict) -> dict:
+    """Build flat side from arena_slg_config robot hero_groups/soldier_groups."""
+    return robot_side_slg_alloc(robot)[0]
 
 def side_from_specs(specs, tech: dict | None = None) -> dict:
     """Build a flat side from synthetic hero specs.
@@ -918,3 +936,261 @@ def team_power(data: dict, hero_ids, tech: dict | None = None) -> int:
         total += h["atk"] * 3 + h["def"] * 3 + h["hp"]
         total += _int(s.get("num")) * (s["atk"] * 2 + s["def"] * 2 + s["hp"])
     return int(total)
+
+
+# ---------------------------------------------------------------------------
+# battle_report payload builder (battle_overview / battle_result / battle_side)
+# ---------------------------------------------------------------------------
+
+# Casualty split used for simulated battle report numbers (percent, sum 100):
+# dead / severely wounded / lightly wounded.  Expedition Arena (arena_slg) is
+# a zero-loss mode in game state, but its report still shows the simulated
+# casualty breakdown; the exact server percentages are not in client tables.
+# 35% dead is the only publicly documented casualty rate (official Combat FAQ
+# for player-city battles); the remaining 65% is split 35% wounded / 30%
+# lightly wounded (estimated).
+REPORT_CASUALTY_SPLIT = (35, 35, 30)
+
+
+def _split_casualties(n: int, pct=REPORT_CASUALTY_SPLIT) -> tuple[int, int, int]:
+    """Deterministic largest-remainder split of n casualties into 3 buckets."""
+    n = max(0, _int(n))
+    if n <= 0:
+        return (0, 0, 0)
+    tot = sum(pct) or 1
+    raw = [n * p / tot for p in pct]
+    base = [int(x) for x in raw]
+    rem = n - sum(base)
+    order = sorted(range(len(pct)), key=lambda i: (-(raw[i] - base[i]), i))
+    for i in order[:rem]:
+        base[i] += 1
+    return (base[0], base[1], base[2])
+
+
+def _unit_power(u: dict, stat_weight: int) -> int:
+    """Estimated unit power from engine unit stats (atk*w + def*w + maxhp)."""
+    return (_int(round(float(u.get("atk") or 0))) * stat_weight
+            + _int(round(float(u.get("def") or 0))) * stat_weight
+            + _int(round(float(u.get("maxhp") or u.get("hp") or 0))))
+
+
+def hero_recon_info(data: dict, hid: int, idx: int = 0) -> dict | None:
+    """Persisted hero state -> proto recon_hero_info (report hero_list entry)."""
+    hid = _int(hid)
+    h = (data.get("heroes") or {}).get(str(hid))
+    if not isinstance(h, dict):
+        return None
+    skills = []
+    for sk in h.get("skills") or []:
+        if not isinstance(sk, dict):
+            continue
+        sid = _int(sk.get("id")); lv = _int(sk.get("lv"))
+        if sid > 0:
+            skills.append({"k": sid, "v": lv})
+    skills.sort(key=lambda p: p["k"])
+    equip = []
+    gear = ((data.get("equipment") or {}).get("hero_gear") or {})
+    for uid_s, g in (gear.items() if isinstance(gear, dict) else []):
+        if not isinstance(g, dict) or _int(g.get("hid")) != hid:
+            continue
+        equip.append({
+            "uid": _int(g.get("uid") or uid_s), "eid": _int(g.get("eid")),
+            "slv": _int(g.get("slv")), "exp": _int(g.get("exp")),
+            "rlv": _int(g.get("rlv")), "sid": _int(g.get("sid")), "hid": hid,
+            "chg": bool(g.get("chg")), "slv_ts": _int(g.get("slv_ts")),
+            "rlv_ts": _int(g.get("rlv_ts")), "rstage": _int(g.get("rstage")),
+        })
+    equip.sort(key=lambda d: (d["sid"], d["uid"]))
+    out = {
+        "idx": _int(idx), "id": hid, "star": max(0, _int(h.get("star"))),
+        "lv": max(1, _int(h.get("lev"), 1)), "arr_skill_lv": skills,
+        "hero_equipment": {"skill": [], "equip_detail": equip},
+        "training_lv": max(0, _int(h.get("training_lev"))),
+    }
+    elv = _int(h.get("elv"))
+    if elv > 0:
+        ex = ((_load("hero_gear_advanced_config.json").get("exclusive") or {}).get(str(hid)) or {})
+        out["exclusive_equipemnt"] = {"id": _int(ex.get("exclusive_id"), hid), "elv": elv}
+    return out
+
+
+def build_report_payload(*, battletype: int, seed: int, kid: int, atk_won: bool,
+                         flat: dict, result: dict, atk_meta: dict, def_meta: dict,
+                         point: dict | None = None) -> dict:
+    """Build a full battle_report dict from an engine run.
+
+    ``result`` must come from simulate(flat, with_units=True) so every unit's
+    final hp and the engine kill_events (killer unitIndex, victim unitIndex)
+    are available.  ``atk_meta`` / ``def_meta`` carry the side snapshots:
+
+      player / member_id / heroes (recon_hero_info list) / experts /
+      equipment_info / ext_soldier_skills / buff / slots {slot: {hid, army,
+      count}} / soldier_ids {army_type: {id, star}}
+
+    Unit layout (client BLMain): unitIndex = teamIndex * 100 + teamPosIndex;
+    teamIndex 1..5 = battle "me" (atk) slots, 6..10 = battle "enemy" (def)
+    slots; teamPosIndex 1 = hero, 2..num+1 = spawned soldier sub-units.  Each
+    soldier sub-unit stands for count/num troops (first count%num sub-units
+    carry one extra troop).  Destroyed sub-units are battle casualties; they
+    are split dead/wounded/lightly wounded by REPORT_CASUALTY_SPLIT, and kill
+    counts are the victim sub-unit troop weights attributed through the
+    engine's kill_events (estimated report projection, engine outcome exact).
+    """
+    point = point or {"x": 1, "y": 1}
+    units = {}
+    for u in (result.get("units") or []):
+        if isinstance(u, dict):
+            units[_int(u.get("index"))] = u
+    kill_events = []
+    for ev in (result.get("kill_events") or []):
+        try:
+            kill_events.append((int(ev[0]), int(ev[1])))
+        except Exception:
+            continue
+    hcfg_all = BE.get_config().heroes
+
+    def collect(flat_key, base_team, meta):
+        fs = flat.get(flat_key) or {}
+        slots_meta = meta.get("slots") or {}
+        rows = []
+        for s in range(1, 6):
+            ent = fs.get(str(s))
+            if not isinstance(ent, dict) or not ent.get("hero"):
+                continue
+            team = base_team + s - 1
+            hcid = _int((ent.get("hero") or {}).get("cid"))
+            hcfg = hcfg_all.get(str(hcid)) or {}
+            army_hero = _int(hcfg.get("leader_type"), 1) or 1
+            if army_hero not in (1, 2, 3):
+                army_hero = 1
+            sm = slots_meta.get(str(s)) or {}
+            cnt = _int(sm.get("count"))
+            army = _int(sm.get("army")) or army_hero
+            if army not in (1, 2, 3):
+                army = army_hero
+            sol = ent.get("soldier")
+            weights = {}
+            if isinstance(sol, dict) and cnt > 0:
+                num = max(1, min(10, _int(sol.get("num")) or 10))
+                base_w, rem = divmod(cnt, num)
+                for j in range(1, num + 1):
+                    weights[j + 1] = base_w + (1 if j <= rem else 0)
+            rows.append({"slot": s, "team": team, "army": army, "count": cnt,
+                         "weights": weights})
+        return rows
+
+    atk_rows = collect("me", 1, atk_meta)
+    def_rows = collect("enemy", 6, def_meta)
+    team_side = {}
+    team_weights = {}
+    for r in atk_rows:
+        team_side[r["team"]] = "atk"
+        if r["weights"]:
+            team_weights[r["team"]] = r["weights"]
+    for r in def_rows:
+        team_side[r["team"]] = "def"
+        if r["weights"]:
+            team_weights[r["team"]] = r["weights"]
+
+    kills_by_team: dict[int, int] = {}
+    for killer, victim in kill_events:
+        kt, vt = killer // 100, victim // 100
+        ks, vs = team_side.get(kt), team_side.get(vt)
+        if ks is None or vs is None or ks == vs:
+            continue
+        w = (team_weights.get(vt) or {}).get(victim % 100)
+        if not w:
+            continue  # hero victim: hero defeat is not a troop kill
+        kills_by_team[kt] = kills_by_team.get(kt, 0) + int(w)
+
+    def build_side(rows, meta):
+        groups: dict[int, dict] = {}
+        member_loss_power = 0
+        for r in rows:
+            team, army, cnt, weights = r["team"], r["army"], r["count"], r["weights"]
+            kills = int(kills_by_team.get(team, 0))
+            hu = units.get(team * 100 + 1)
+            if hu is not None and float(hu.get("hp") or 0) <= 0:
+                member_loss_power += _unit_power(hu, 3)
+            g = groups.get(army)
+            if weights or kills > 0:
+                if g is None:
+                    g = groups[army] = {"count": 0, "kills": 0, "cas": 0, "power": 0}
+                g["kills"] += kills
+            if not weights:
+                continue
+            dead_troops = 0
+            power_total = 0
+            for pos, w in weights.items():
+                u = units.get(team * 100 + pos)
+                hp = 0.0 if u is None else float(u.get("hp") or 0)
+                if hp <= 0:
+                    dead_troops += int(w)
+                if u is not None:
+                    power_total += _unit_power(u, 2)
+            g["count"] += int(cnt)
+            g["cas"] += dead_troops
+            g["power"] += power_total
+
+        formation = []
+        ov = {"count": 0, "kill_count": 0, "dead_count": 0, "wound_count": 0,
+              "minor_wound_count": 0, "point": dict(point), "loss_power": 0}
+        for army in sorted(groups.keys()):
+            g = groups[army]
+            sd = (meta.get("soldier_ids") or {}).get(str(army)) or {}
+            dead, wound, minor = _split_casualties(g["cas"])
+            loss_power = 0
+            if g["count"] > 0 and g["cas"] > 0:
+                loss_power = int(round(g["power"] * g["cas"] / float(g["count"])))
+            detail = {
+                "id": _int(sd.get("id")), "star": _int(sd.get("star")),
+                "count": int(g["count"]), "kill_count": int(g["kills"]),
+                "dead_count": dead, "wound_count": wound,
+                "minor_wound_count": minor, "loss_power": loss_power,
+                "skill_change_infos": [],
+            }
+            formation.append({"soldier_type": army, "detail": [detail]})
+            ov["count"] += int(g["count"])
+            ov["kill_count"] += int(g["kills"])
+            ov["dead_count"] += dead
+            ov["wound_count"] += wound
+            ov["minor_wound_count"] += minor
+            ov["loss_power"] += loss_power
+        ov["loss_power"] += int(member_loss_power)
+        member = {
+            "id": _int(meta.get("member_id")),
+            "playerinfo": meta.get("player") or {},
+            "formation": formation,
+            "hero_list": meta.get("heroes") or [],
+            "equipment_info": meta.get("equipment_info") or [],
+            "loss_power": int(ov["loss_power"]),
+            "expert_list": meta.get("experts") or [],
+            "ext_soldier_skills": meta.get("ext_soldier_skills") or [],
+        }
+        side = {
+            "formations": [member],
+            "buff": meta.get("buff") or [],
+            "buff_provider_idx": _int(meta.get("buff_provider_idx"), 1) or 1,
+            "statistics": meta.get("statistics") or [],
+            "skill_change_infos": [],
+            "battle_buff": [],
+        }
+        return side, ov
+
+    atk_side, atk_ov = build_side(atk_rows, atk_meta)
+    def_side, def_ov = build_side(def_rows, def_meta)
+    return {
+        "overview": {
+            "result": 1 if atk_won else 2,
+            "kid": _int(kid),
+            "atk": atk_ov,
+            "def": def_ov,
+            "point": dict(point),
+        },
+        "result_data": {
+            "battletype": _int(battletype),
+            "randomseed": _int(seed),
+            "atk": atk_side,
+            "def": def_side,
+        },
+    }

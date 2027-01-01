@@ -3774,6 +3774,10 @@ class Unit:
         self.unitSkillManager.OnDeath()
         if killer is not None:
             killer.OnKillOne(self)
+            try:
+                self.BLMain.kill_log.append((int(killer.unitIndex), int(self.unitIndex)))
+            except Exception:
+                pass
         if self.isHero:
             self.BLMain.on_hero_death(self)
         ev = {"t": self.BLMain.battle_time, "unit": self.unitIndex}
@@ -4566,6 +4570,7 @@ class BattleMain:
         self._has_operate_data = False
         self.trace = None
         self.events = []
+        self.kill_log = []
 
     def event(self, name, **fields):
         if self.trace is not None:
@@ -4651,6 +4656,7 @@ class BattleMain:
         self.is_victory = False
         self.is_auto_fight = True
         self.end_data = None
+        self.kill_log = []
         self.battle_type = int(battle.get("battle_type") or 0)
         self.battle_id = int(battle.get("id") or 0)
         self.version = int(battle.get("version") or 0)
@@ -4724,6 +4730,7 @@ def run_battle(battle: dict, cfg: BattleConfig | None = None, with_units: bool =
         "frames": main.frame_count,
         "seed": main.seed,
         "end_data": [{"index": int(e["index"]), "hp": int(e["hp"])} for e in (end or [])],
+        "kill_events": [[int(k), int(v)] for k, v in (getattr(main, "kill_log", None) or [])],
     }
     if with_units:
         units = []
