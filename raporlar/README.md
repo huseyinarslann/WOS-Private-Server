@@ -1014,3 +1014,66 @@ dosyasının ilk bölümüne bakın.
   `notify_fourteen_purchase` yalnız fixture ile), 7505/7506 ayrımı UI eşiğinden
   `estimated`; 2/21 eşya adı biçimlendirilmiş anahtar; gerçek Android UI
   doğrulaması bekliyor.
+- **Home & Beyond / Home & Beyond Epic Pass (bölüm 70, 01.01.2027):**
+  `twentyone_sign.py` + `twentyone_sign_config.json` + `gen_twentyone_sign_config.py`
+  (6.610 bayt, sha256 `8a8df52e…`): TwentyoneSign (ActivityType/Id 14;
+  activity_prefab girdisi 14, ad `twentyone_signin_ui_01` = **"Home & Beyond"**,
+  slogan "Log in daily and fight alongside your heroes!", ikon activity_icon_14,
+  banner activity_banner_14, func_des 330; systemconfig.twentyone_sign
+  server_open_day 8, day_count 21, day_duration 30, twentyone_sign_unlock 6,
+  mail_id 10139, fourteen_sign_receive_all 3; systemconfig.activity
+  .function_open_conditon [1, 6] = Stove 6). Tek server_index 4002721
+  (`twentyone_config`: payment_id 190499, stamp ["1","4500%"], paid_rewards
+  yok). `twentyone_signin` 21 satır (400272101..400272121 = server_index*100+gün;
+  reward_1 ücretsiz, reward_2 Epic Pass; BuildMeta varsayılanları type_1/type_2 1,
+  server_index 4002721, reward_1 [500029,10], reward_2 [500027,10,101,100]).
+  Gün 1/4/7 ücretsiz `reward_1` **hero kartı**: 50028 Jasser / 50027 Seo-yoon /
+  50029 Lumak Bokan (IDSection 50000..51999 → IDType.Hero; dublör client
+  `recruit_return` = [shard, 10] → 500028/500027/500029); pass track shard +
+  101 Gems + 306501 Action Emote: Tears + 500201/500211 manual + 500220 hero
+  shard verir. Mail 10139 (life 2592000 = 30 gün, subType 139, "[Home & Beyond]
+  Event Rewards" + mail_03 metni), hatalar 11501..11507 `err_21day_*`, protolar
+  req_sign_21day_get_reward 15301 / req_sign_21day_get_all_reward 15302 +
+  notify_sign_21day_info 15311 / notify_sign_21day_purchase 15312 + cheat
+  req_cheat_unlock_sign_21day 14005, 11 eşya. Runtime: tek seferlik pencere
+  (estimated) sunucu açılış gününe çapalı (hesap `created` UTC gece yarısı =
+  gün 1 00:00): `start_ts` = anchor + 7 gün (sunucu günü 8 00:00 UTC), `end_ts`
+  = start_ts + 30 gün (client GetEndTs formülü), Fırın ≥ 6 kilidi
+  (`twentyone_sign_unlock`). Read-only init `notify_sign_21day_info` (start_ts
+  dahil); tick state oluşturur ve gün 1 otomatik giriş yapar, her yeni UTC
+  gününde bir kez +1 (sign_days max 21, kaçan günler geri yüklenmez, info push
+  + `twentyone_sign_daily` audit); `end_ts` expiry'de alınmamış kazanılmış
+  ödüller (ücretsiz + has_pay ise paid) mail 10139 + `notify_new_mail_syn` +
+  history + `twentyone_sign_expire` audit ile postalanır, yeniden açılmaz.
+  `req_sign_21day_get_reward {day}`: 11501 not open, 11504 conf_not_exist,
+  11502 exceed_sign_day, 11503 already_get, 11506 empty_reward; ücretsiz
+  reward_1 ve `has_pay` ise reward_2 verilir; hero kartı eksikse hero açar
+  (`notify_hero_update`, lev 1 star 0 6 skill), sahipse `recruit_return`
+  shard'ına dönüşür; ledger `twentyone_sign_reward`, audit.
+  `req_sign_21day_get_all_reward` en az 3 açık gün varsa hepsini tek istekte alır
+  (yoksa 11505 reward_count_not_enough; 0 ise 11506), birleştirilmiş `rewards`
+  döner. Epic Pass satın alımı iç `apply_purchase()` callback'i (payment_id
+  190499): `has_pay=true`, `notify_sign_21day_purchase {}` push, audit; ödeme
+  sağlayıcısı olmadığından doğal oyunda tetiklenmez (fixture ile test).
+  `hero_recruit.grant_hero_card` ortak helper'ı + `features.h_mail_receive` hero
+  kartı desteği (mail 10139 hero kartı hero'yu açar veya shard'a dönüşür).
+  Natural `req_cheat_unlock_sign_21day` → 3503; legacy non-natural hesaplar eski
+  handler'lara delege eder. Yeni test 60 check PASS; 60/60 natural test PASS;
+  smoke 2089/2089 legacy+natural (11501..11507 allowlist); test_daily 38,
+  daily_hooks 15, new_player_start 51, furniture 41, garden_activity 34,
+  event_calendar 14, alliance_core 79, capital_war 108, heroes 30,
+  hero_skills 36 PASS. Canlı sunucu 01.01.2027 18:23 local'de PID 3632 olarak
+  yeniden başlatıldı (yedek `backups\20270101_home_beyond\before_mock_state.*`);
+  canlı state hash `82c96fc1790c…` değişmedi, sunucu günü 2 (pencere
+  2027-01-07 00:00 UTC → 2027-02-06 00:00 UTC) `twentyone_sign` yok; state
+  kopyasında sunucu günü 8 simülasyonu: read-only init 1 push, tick state
+  (sign_days 1, server_index 4002721, start_ts 1799280000), gün 9 girişi,
+  get_all 11505, gün 1 ücretsiz hero 50028 + notify_hero_update, gün 2 ücretsiz
+  500028×10, gün 3 11502, gün 12 get_all gün 3-5 (500028×10 + hero 50027 +
+  500027×10), purchase fixture push'u, gün 1 paid-only claim ve expiry mail
+  10139. Sınır: çizelge (sunucu günü 8 + 30 gün, Fırın 6 kilidi) `estimated`;
+  Epic Pass satın alınamaz (`has_pay` doğal oyunda false,
+  `notify_sign_21day_purchase` yalnız fixture ile), 11505/11506 ayrımı
+  receive_all (3) eşiğinden `estimated`; dublör hero kartı client
+  `recruit_return` ile dönüşür; `err_21day_sign_11507` client lang'de metinsiz;
+  gerçek Android UI doğrulaması bekliyor.
